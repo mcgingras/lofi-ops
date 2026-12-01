@@ -336,7 +336,7 @@ export function buildAfghan(): MapData {
     }
   };
   const crate = (x: number, z: number, y: number, s = 1.2, mat = 'crate') => k.slab(x - s / 2, y, z - s / 2, x + s / 2, y + s, z + s / 2, mat, { uv: 'raw' });
-  const barrel = (x: number, z: number, y: number, m = 'barrel') => k.cyl(0.32, 0.9, 8, m, x, y + 0.45, z);
+  const barrel = (x: number, z: number, y: number, m = 'barrel') => k.explosive('barrel', () => k.cyl(0.32, 0.9, 8, m, x, y + 0.45, z));
   /** Tuft of dry grass (two crossed cards, render only). */
   const tuft = (x: number, z: number, y: number, s = 1) => {
     const a = hash(x, z) * PI;
@@ -932,6 +932,7 @@ export function buildAfghan(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     objectives: {
       // A by the Batteries (team 0's side), B at the plane like MW2, C in the Canyon (team 1's side).

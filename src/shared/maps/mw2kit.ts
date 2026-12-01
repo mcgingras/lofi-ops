@@ -5,7 +5,8 @@
  * collision, bots and the renderer read it like any other map.
  */
 import type { RampDir } from '../collision';
-import type { Brush, BoxOpts, CylinderProp, Decal, MapLight, Prop, RGB, SpawnPoint } from './types';
+import { explosiveOf } from './explosives';
+import type { Brush, BoxOpts, CylinderProp, Decal, Explosive, MapLight, Prop, RGB, SpawnPoint } from './types';
 
 /** A hole in a wall: [from, to] along the wall, [bottom, top] in world y. */
 export type Hole = [number, number, number, number];
@@ -15,6 +16,16 @@ export class MapKit {
   readonly decals: Decal[] = [];
   readonly props: Prop[] = [];
   readonly lights: MapLight[] = [];
+  readonly explosives: Explosive[] = [];
+
+  /** Build an exploding car or barrel: everything solid `fn` adds is bounded into one `Explosive`. */
+  explosive(kind: Explosive['kind'], fn: () => void): void {
+    const b0 = this.brushes.length;
+    const p0 = this.props.length;
+    fn();
+    const e = explosiveOf(kind, this.brushes.slice(b0), this.props.slice(p0));
+    if (e) this.explosives.push(e);
+  }
 
   add(b: Brush): Brush {
     this.brushes.push(b);

@@ -238,7 +238,7 @@ export interface ServerMessages {
   };
   killfeed: { attacker: string | null; victim: string; weapon: string; headshot: boolean; means: string; attackerTeam: Team | null; victimTeam: Team | null; pen?: boolean; pap?: boolean };
   /** To the shooter: hitmarker. */
-  hit: { victim: string; part: string; damage: number; kill: boolean; pen?: boolean };
+  hit: { victim: string; part: string; damage: number; kill: boolean; pen?: boolean; /** A tactical (flash / concussion) caught them: hitmarker, no blood. */ tac?: boolean };
   /** To the victim: damage direction. */
   hurt: { attacker: string | null; amount: number; from: [number, number, number] | null; health: number };
   /** To the victim. */

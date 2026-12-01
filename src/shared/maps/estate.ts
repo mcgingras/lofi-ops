@@ -287,6 +287,12 @@ function pane(k: MapKit, axis: 'x' | 'z', a: number, b: number, at: number, y0: 
 
 /** A car: body, cabin, wheels (players stop on the wheel skirt; bullets pass under). */
 function car(k: MapKit, x: number, z: number, alongX: boolean, mat: string, y = groundAt(x, z), suv = false): void {
+  // The burnt-out wreck has already gone up.
+  if (mat === 'charred') carBody(k, x, z, alongX, mat, y, suv);
+  else k.explosive('car', () => carBody(k, x, z, alongX, mat, y, suv));
+}
+
+function carBody(k: MapKit, x: number, z: number, alongX: boolean, mat: string, y: number, suv: boolean): void {
   const hl = 2.3;
   const hw = 0.95;
   const [hx, hz] = alongX ? [hl, hw] : [hw, hl];
@@ -1003,6 +1009,7 @@ export function buildEstate(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     modeSpawns: { sd: { attackers: sdAttack, defenders: sdDefend } },
     objectives: {
