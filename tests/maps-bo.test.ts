@@ -19,6 +19,9 @@ import { floodFill, walkRoute, type Reach } from './maps-bo-nav';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const IDS = ['nuketown', 'firingrange'] as const;
+/** Original maps built with the same kit and the same mode data (not recreations). */
+const ORIGINAL = ['lockgate', 'vacancy', 'terrace'] as const;
+const ALL = [...IDS, ...ORIGINAL] as const;
 const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
 
 const allSpawns = (m: MapData): SpawnPoint[] => [...m.spawns.teams[0], ...m.spawns.teams[1], ...m.spawns.ffa, ...Object.values(m.modeSpawns ?? {}).flatMap((set) => Object.values(set).flat())];
@@ -62,9 +65,18 @@ describe('maps-bo registry', () => {
     expect(MAP_BY_ID.get('firingrange')!.size).toBe('medium');
   });
 
+  it('the original maps are registered as originals with every mode but Zombies and Blackout', () => {
+    for (const id of ORIGINAL) {
+      const def = MAP_BY_ID.get(id)!;
+      expect(def, id).toBeTruthy();
+      expect(def.inspiredBy).toMatch(/^Original/);
+      for (const mode of MODES) if (mode.id !== 'blackout' && mode.id !== 'zombies') expect(def.modes, `${id} ${mode.id}`).toContain(mode.id);
+    }
+  });
+
   it('every material texture has a client recipe, and every photo it needs is in assets/textures', () => {
     const { ids, prefixes } = recipeIds();
-    for (const id of IDS) {
+    for (const id of ALL) {
       const m = getMapData(id);
       for (const [name, mat] of Object.entries(m.materials)) {
         if (mat.texture === 'none') continue;
@@ -73,7 +85,7 @@ describe('maps-bo registry', () => {
       }
       for (const t of m.times) expect(ids.has(t.sky), `${id}: sky ${t.sky}`).toBe(true);
     }
-    for (const f of ['nuketown.ts', 'firingrange.ts', 'bo-common.ts']) {
+    for (const f of ['nuketown.ts', 'firingrange.ts', 'bo-common.ts', ...ORIGINAL.map((id) => `${id}.ts`)]) {
       const src = readFileSync(resolve(ROOT, 'src/client/render/recipes', f), 'utf8');
       const photos = new Set([...src.matchAll(/fromPhoto\('([^']+)'/g), ...src.matchAll(/c\.photo\('([^']+)'/g)].map((x) => x[1]!));
       for (const p of photos) expect(existsSync(resolve(ROOT, 'assets/textures', `${p}.jpg`)), `${f}: photo ${p}`).toBe(true);
@@ -142,7 +154,7 @@ describe('maps-bo kit', () => {
   });
 });
 
-for (const id of IDS) {
+for (const id of ALL) {
   describe(`maps-bo: ${id}`, () => {
     const map = getMapData(id);
     const world = buildCollisionWorld(map);
@@ -362,6 +374,29 @@ describe('maps-bo bot nav: nuketown', () => {
     expect(nav.cellAt(v(17, 3, 0))!.y).toBeCloseTo(3, 1);
   });
 });
+
+for (const id of ORIGINAL) {
+  describe(`maps-bo bot nav: ${id}`, () => {
+    it('the bots NavGrid finds a path from both team spawns to every objective, hotspot and spawn', () => {
+      const map = getMapData(id);
+      const nav = new NavGrid(map);
+      const targets: { name: string; p: Vec3; r: number }[] = [
+        ...Object.entries(map.objectives).flatMap(([kind, list]) => list.map((o) => ({ name: `${kind} ${o.id}`, p: v(o.x, o.y, o.z), r: o.radius }))),
+        ...(map.hotspots ?? []).map((h, i) => ({ name: `hotspot ${i}`, p: h, r: 1.5 })),
+        ...allSpawns(map).map((s, i) => ({ name: `spawn ${i}`, p: v(s.x, s.y, s.z), r: 1.2 })),
+      ];
+      for (const from of [map.spawns.teams[0][0]!, map.spawns.teams[1][0]!]) {
+        for (const t of targets) {
+          const path = nav.path(from, t.p);
+          expect(path, `${id}: ${t.name} from ${from.x},${from.z}`).not.toBeNull();
+          const end = path!.at(-1)!;
+          expect(Math.hypot(end.x - t.p.x, end.z - t.p.z), `${id}: ${t.name}`).toBeLessThan(t.r + 0.6);
+          expect(Math.abs(end.y - t.p.y), `${id}: ${t.name}`).toBeLessThan(0.6);
+        }
+      }
+    });
+  });
+}
 
 describe('maps-bo sightlines', () => {
   const eye = PLAYER.eye;

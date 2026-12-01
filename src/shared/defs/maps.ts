@@ -11,12 +11,15 @@ import { buildHijacked } from '../maps/hijacked';
 import { buildHighrise } from '../maps/highrise';
 import { buildJungle } from '../maps/jungle';
 import { buildLaunch } from '../maps/launch';
+import { buildLockgate } from '../maps/lockgate';
 import { buildNacht } from '../maps/nacht';
 import { buildNuketown } from '../maps/nuketown';
 import { buildRust } from '../maps/rust';
 import { buildScrapyard } from '../maps/scrapyard';
 import { buildSummit } from '../maps/summit';
 import { buildTerminal } from '../maps/terminal';
+import { buildTerrace } from '../maps/terrace';
+import { buildVacancy } from '../maps/vacancy';
 import { buildYard } from '../maps/yard';
 import type { MapData } from '../maps/types';
 import { MODE_BY_ID, MODES } from './modes';
@@ -73,6 +76,10 @@ export const MAPS: MapDef[] = [
   // Blackout only: the classic maps' landmarks stitched into one big island.
   { id: 'blackout', name: 'Blackout', inspiredBy: 'Call of Duty: Black Ops 4 (2018), Blackout: the classic maps stitched into one big battle royale map', build: buildBlackout, modes: ['blackout'], size: 'huge' },
   { id: 'launch', name: 'Launch', inspiredBy: 'Call of Duty: Black Ops (2010), Launch: the Baikonur cosmodrome pad (rocket, flame trench, stair towers, the track, the Centrifuge, the Fuel Yard)', build: buildLaunch, modes: BO_MODES, size: 'large' },
+  // Original maps (not recreations): same mode data as the maps-bo maps.
+  { id: 'lockgate', name: 'Lockgate', inspiredBy: 'Original: a drained canal lock between two brick warehouses (small, point-symmetric)', build: buildLockgate, modes: BO_MODES, size: 'small' },
+  { id: 'vacancy', name: 'Vacancy', inspiredBy: 'Original: a roadside desert motel with a drained pool, a diner and a trading post (medium, three lanes)', build: buildVacancy, modes: BO_MODES, size: 'medium' },
+  { id: 'terrace', name: 'Terrace', inspiredBy: 'Original: a whitewashed hill village in three levels with a bell tower on top and a tunnel underneath (medium, vertical)', build: buildTerrace, modes: BO_MODES, size: 'medium' },
 ];
 
 export const MAP_BY_ID = indexById(MAPS);
