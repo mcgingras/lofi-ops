@@ -253,7 +253,7 @@ function crate(k: MapKit, x: number, z: number, s = 1.2, y = 0): void {
 }
 
 function barrels(k: MapKit, pts: [number, number, string?][]): void {
-  for (const [x, z, m] of pts) k.cyl(0.32, 0.9, 8, m ?? 'barrel', x, 0.45, z);
+  for (const [x, z, m] of pts) k.explosive('barrel', () => k.cyl(0.32, 0.9, 8, m ?? 'barrel', x, 0.45, z));
 }
 
 /** A jersey barrier (waist-high concrete cover). */
@@ -1006,6 +1006,7 @@ export function buildLaunch(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     objectives: { dom, sd, hq },
     modeSpawns: { sd: { attackers, defenders } },

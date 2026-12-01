@@ -224,6 +224,17 @@ export interface ObjectivePoint {
   team?: 0 | 1;
 }
 
+/**
+ * A parked car or a barrel that blows up when an explosion catches it (BO1 style): its own blast,
+ * a fireball, and it stays a burnt-out wreck for the rest of the match. `min`/`max` bound the
+ * pieces it is drawn and collides with.
+ */
+export interface Explosive {
+  kind: 'car' | 'barrel';
+  min: Vec3;
+  max: Vec3;
+}
+
 export interface MapData {
   id: string;
   name: string;
@@ -251,6 +262,8 @@ export interface MapData {
   defaultTime: string;
   /** Places bots like to roam to (optional). */
   hotspots?: Vec3[];
+  /** Cars and barrels that explode (optional). */
+  explosives?: Explosive[];
   /**
    * Big maps (Blackout): split the renderer's merged meshes into square chunks of this size (m),
    * so they are culled by distance and frustum. Absent: one mesh per material (the default).

@@ -114,7 +114,7 @@ export function buildRust(): MapData {
   };
   const post = (x: number, z: number, y0: number, y1: number, r = 0.15, mat = 'beam') => k.slab(x - r, y0, z - r, x + r, y1, z + r, mat);
   const crate = (x: number, z: number, y = 0, s = 1.2) => k.slab(x - s / 2, y, z - s / 2, x + s / 2, y + s, z + s / 2, 'crate', { uv: 'raw' });
-  const barrel = (x: number, z: number, m: string) => k.cyl(0.32, 0.9, 8, m, x, 0.45, z);
+  const barrel = (x: number, z: number, m: string) => k.explosive('barrel', () => k.cyl(0.32, 0.9, 8, m, x, 0.45, z));
 
   // =============================================================================================
   // Ground, perimeter, scenery
@@ -541,6 +541,7 @@ export function buildRust(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     objectives: {
       // A on team 0's side (south, between the derrick and the south container), B east of the tower,

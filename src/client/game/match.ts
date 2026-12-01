@@ -381,7 +381,7 @@ export class Match {
         this.hitHead = m.part === 'head';
         this.hitPen = !!m.pen;
         sfx.play('tick', { volume: m.kill ? 0.5 : 0.35, rate: m.kill ? 0.94 : 1 });
-        const v = this.remotes.views.get(m.victim);
+        const v = m.tac ? null : this.remotes.views.get(m.victim);
         if (v) this.effects.puff('blood', { x: v.x, y: v.y + (m.part === 'head' ? 1.65 : m.part === 'legs' ? 0.6 : 1.2) * (v.crouch > 0.5 ? 0.67 : 1), z: v.z });
       }),
       s.on('hurt', (m) => {

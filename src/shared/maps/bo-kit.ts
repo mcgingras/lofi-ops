@@ -9,7 +9,8 @@
  */
 import type { RampDir } from '../collision';
 import type { AABB, Vec3 } from '../math';
-import { type Brush, type Decal, type Face, type MapLight, type Prop, type RGB, type SpawnPoint } from './types';
+import { explosiveOf } from './explosives';
+import { type Brush, type Decal, type Explosive, type Face, type MapLight, type Prop, type RGB, type SpawnPoint } from './types';
 
 /** An opening in a wall, in wall-local coordinates: `a0..a1` along the wall, `y0..y1` above its base. */
 export interface Hole {
@@ -34,7 +35,17 @@ export class MapKit {
   decals: Decal[] = [];
   props: Prop[] = [];
   lights: MapLight[] = [];
+  explosives: Explosive[] = [];
   xf: Xf = 'id';
+
+  /** Build an exploding car or barrel: everything solid `fn` adds is bounded into one `Explosive`. */
+  explosive(kind: Explosive['kind'], fn: () => void): void {
+    const b0 = this.brushes.length;
+    const p0 = this.props.length;
+    fn();
+    const e = explosiveOf(kind, this.brushes.slice(b0), this.props.slice(p0));
+    if (e) this.explosives.push(e);
+  }
 
   /** Run `fn` with a transform applied to everything it adds. */
   with(xf: Xf, fn: () => void): void {

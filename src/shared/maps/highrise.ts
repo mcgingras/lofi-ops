@@ -195,7 +195,7 @@ export function buildHighrise(): MapData {
     for (const r of rectsMinus(rects, holes)) slab(r.x0, y0, r.z0, r.x1, y1, r.z1, mat, o);
   };
   const crate = (x: number, z: number, y = 0, s = 1.2) => slab(x - s / 2, y, z - s / 2, x + s / 2, y + s, z + s / 2, 'crate', { uv: 'raw' });
-  const barrel = (x: number, z: number, m = 'barrel', y = 0) => k.cyl(0.32, 0.9, 8, m, x, y + 0.45, z);
+  const barrel = (x: number, z: number, m = 'barrel', y = 0) => k.explosive('barrel', () => k.cyl(0.32, 0.9, 8, m, x, y + 0.45, z));
   const post = (x: number, z: number, y0: number, y1: number, r = 0.12, mat = 'steel') => slab(x - r, y0, z - r, x + r, y1, z + r, mat);
   const clip = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => k.playerClip(x0, y0, z0, x1, y1, z1);
   const RAW = new Set(['elevator', 'star', 'sign', 'wkm', 'hmark']);
@@ -943,6 +943,7 @@ export function buildHighrise(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     objectives: {
       // MWIII letters them A Phonic (north), B centre, C Actibase (south); re-lettered so A is on

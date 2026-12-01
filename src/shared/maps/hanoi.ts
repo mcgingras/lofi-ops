@@ -571,6 +571,10 @@ function bulb(k: MapKit, x: number, y: number, z: number, radius = 8): void {
 
 /** A car: body, cabin, wheels. `along` is its long axis. */
 function car(k: MapKit, x: number, z: number, along: 'x' | 'z', mat: string): void {
+  k.explosive('car', () => carBody(k, x, z, along, mat));
+}
+
+function carBody(k: MapKit, x: number, z: number, along: 'x' | 'z', mat: string): void {
   const L = 4.4;
   const W = 1.75;
   const [w, d] = along === 'z' ? [W, L] : [L, W];
@@ -1365,6 +1369,7 @@ export function buildHanoi(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     objectives: { dom, sd, hq },
     modeSpawns: { sd: { attackers, defenders } },

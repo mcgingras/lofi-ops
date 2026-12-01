@@ -379,7 +379,10 @@ describe('maps-bo sightlines', () => {
     expect(w.lineOfSight(v(24, eye, 5.4), v(40, eye, 5.4))).toBe(true);
     // Garden to garden is blocked by both houses; the bus and the trailer block across the circle.
     expect(w.lineOfSight(v(-37, eye, -6), v(44, eye, 0))).toBe(false);
-    expect(w.lineOfSight(v(-5, eye, 4), v(0.5, eye, 4))).toBe(false);
+    expect(w.lineOfSight(v(-5, eye, 1.5), v(0.5, eye, 1.5))).toBe(false);
+    expect(w.lineOfSight(v(-5, eye, 6.5), v(0.5, eye, 6.5))).toBe(false);
+    // ...except through the hole in the middle of the bus.
+    expect(w.lineOfSight(v(-5, eye, 3.85), v(0.5, eye, 3.85))).toBe(true);
     expect(w.lineOfSight(v(0, eye, -6), v(6, eye, -6))).toBe(false);
   });
 

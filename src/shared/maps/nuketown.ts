@@ -24,7 +24,7 @@
  * Metres, +x east, +z south, yaw 0 faces north (-z). Circle centre (0, 0).
  *   green house   main x -23.2 .. -9.6, z -12.4 .. -2.8; garage x -19.8 .. -12.6, z -2.8 .. 4.0
  *   yellow house  main x 13.6 .. 27.2,  z -5.7 .. 3.9;   garage x 13.6 .. 23.6,  z -13.9 .. -5.7
- *   bus           x -3.6 .. -1.0, z -0.5 .. 9.7      truck  x 1.7 .. 4.4, z -10.2 .. 2.6
+ *   bus           x -3.6 .. -1.0, z -0.5 .. 9.7 (hole z 3.0 .. 4.7)  truck  x 1.7 .. 4.4, z -10.2 .. 2.6
  *   lots          green backyard x -41 .. -23, yellow backyard x 27 .. 47; side yards north/south
  *   street        exit stub x -5.3 .. 7.9 out to z 17.4 (barrier); Welcome sign at z -17.5
  */
@@ -323,6 +323,10 @@ function house(k: MapKit, o: HouseOpts) {
 
 /** A car: lower body and cabin, wheels. `along` is its long axis. */
 function car(k: MapKit, x: number, z: number, along: 'x' | 'z', mat: string, wagon = false) {
+  k.explosive('car', () => carBody(k, x, z, along, mat, wagon));
+}
+
+function carBody(k: MapKit, x: number, z: number, along: 'x' | 'z', mat: string, wagon: boolean) {
   const L = wagon ? 4.9 : 4.6;
   const W = 1.95;
   const [w, d] = along === 'z' ? [W, L] : [L, W];
@@ -506,12 +510,22 @@ function street(k: MapKit) {
   k.flatDecal(8.1, 120, 'asphalt', 1.35, 0.02, 100);
 
   // School bus (green side of the circle, hood to the south): body, hood, roof, windows, wheels.
+  // A hole blown through the middle of the body (HZ0..HZ1, ground to HY) makes a walk-through
+  // lane between the green side and the truck.
   const BX0 = -3.6;
   const BX1 = -1.0;
-  k.aabb(BX0, 0.45, -0.5, BX1, 3.0, 8.2, 'bus');
+  const HZ0 = 3.0;
+  const HZ1 = 4.7;
+  const HY = 2.2;
+  k.aabb(BX0, 0.45, -0.5, BX1, 3.0, HZ0, 'bus');
+  k.aabb(BX0, 0.45, HZ1, BX1, 3.0, 8.2, 'bus');
+  k.aabb(BX0, HY, HZ0, BX1, 3.0, HZ1, 'bus');
   k.aabb(BX0 + 0.2, 0.45, 8.2, BX1 - 0.2, 1.9, 9.7, 'bus');
   k.trim(2.5, 0.1, 8.5, 'bus', (BX0 + BX1) / 2, 3.0, 3.85);
-  for (const [x, ry] of [[BX0 - 0.01, -PI / 2], [BX1 + 0.01, PI / 2]] as const) k.wallDecal(7.6, 0.8, 'busWin', x, 1.85, 3.6, ry);
+  // Window strip (z -0.2 .. 7.4), broken by the hole.
+  const winRuns = [[-0.2, HZ0 - 0.1], [HZ1 + 0.1, 7.4]] as const;
+  for (const [x, ry] of [[BX0 - 0.01, -PI / 2], [BX1 + 0.01, PI / 2]] as const)
+    for (const [z0, z1] of winRuns) k.wallDecal(z1 - z0, 0.8, 'busWin', x, 1.85, (z0 + z1) / 2, ry);
   k.wallDecal(2.2, 0.85, 'glass', (BX0 + BX1) / 2, 1.95, 8.21, PI);
   k.wallDecal(2.2, 0.8, 'busWin', (BX0 + BX1) / 2, 1.85, -0.51, 0);
   for (const z of [0.6, 2.4, 8.6])
@@ -679,6 +693,7 @@ export function buildNuketown(): MapData {
     decals: k.decals,
     props: k.props,
     lights: k.lights,
+    explosives: k.explosives,
     spawns: { teams: [team0, team1], ffa },
     objectives: { dom, sd, hq },
     modeSpawns: { sd: { attackers, defenders } },
