@@ -3,6 +3,7 @@
  * is on the approved manifest), and the pure mix helpers (variants, pitch/volume jitter, distance
  * mix, voice cap, decoder-delay trim, footstep surfaces).
  */
+import { clipFiles, LINES, type LineId } from '../src/client/features/callouts/lines';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -68,9 +69,11 @@ describe('sfx recipes -> shipped files', () => {
     }
   });
 
-  it('every recipe has its output in assets/sfx and nothing else ships there (MP3, MPEG-1 layer III, 44.1 kHz, mono)', () => {
+  it('every recipe and voice callout take has its output in assets/sfx and nothing else ships there (MP3, MPEG-1 layer III, 44.1 kHz, mono)', () => {
     const shipped = readdirSync(OUT).sort();
-    expect(shipped).toEqual(SFX_RECIPES.map((r) => `${r.file}.mp3`).sort());
+    // Callout takes come from scripts/gen-callouts.ts (ElevenLabs), not a recipe.
+    const voice = (Object.keys(LINES) as LineId[]).flatMap((id) => clipFiles(id).map((f) => `${f}.mp3`));
+    expect(shipped).toEqual([...SFX_RECIPES.map((r) => `${r.file}.mp3`), ...voice].sort());
     for (const f of shipped) {
       const head = readFileSync(join(OUT, f)).subarray(0, 4);
       // MPEG audio frame sync (no ID3 tag is written).

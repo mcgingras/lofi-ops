@@ -37,7 +37,8 @@ function plane(kind: 'uav' | 'cuav' | 'blackbird' | 'jet' | 'bomber') {
   return (_e: EntitySnap, m: Match): EntityView => {
     const kit = new Kit();
     buildPlane(kit, kind);
-    const snd = kind === 'jet' ? null : looper('ks_prop', 0.45, kind === 'bomber' ? 1.6 : 0.8);
+    // Props: a faint drone overhead (the squad calls the plane out; it shouldn't buzz for 45 s).
+    const snd = kind === 'jet' ? null : looper('ks_prop', 0.45, kind === 'bomber' ? 0.6 : 0.2);
     let jetPlayed = false;
     return {
       object: kit.root,
@@ -68,7 +69,7 @@ function heli(kind: 'heli' | 'gunner' | 'drop') {
       flash.position.set(0, kind === 'gunner' ? -1.4 : -0.9, kind === 'gunner' ? -0.6 : -3.3);
       kit.root.add(flash);
     }
-    const thump = looper('ks_rotor', 0.11, kind === 'drop' ? 1.6 : 1.2);
+    const thump = looper('ks_rotor', 0.11, kind === 'drop' ? 1.0 : 0.7);
     const gun = looper(kind === 'gunner' ? 'ks_gunner' : 'ks_sentry', 0.16, 1.4);
     let spin = 0;
     return {
@@ -251,7 +252,9 @@ registerEntityRenderer(KS_ENTITY.rcxd, (_e, m) => {
   const kit = new Kit();
   const wheels = buildRcxd(kit);
   const mark = hackerMark(kit, 0.8);
-  const buzz = looper('ks_buzz', 0.1, 0.7);
+  // A low, quiet motor hum: close enough to hear it coming, not a buzz across the map (the
+  // "Enemy R C X D incoming!" callout is the warning).
+  const buzz = looper('ks_buzz', 0.1, 0.18);
   const last = new THREE.Vector3();
   let roll = 0;
   return {
@@ -263,7 +266,7 @@ registerEntityRenderer(KS_ENTITY.rcxd, (_e, m) => {
       last.copy(p);
       roll += speed * dt * 10;
       for (const w of wheels) w.rotation.x = roll;
-      buzz(dt, p, 0.8 + Math.min(1, speed / 8) * 0.6);
+      buzz(dt, p, 0.85 + Math.min(1, speed / 8) * 0.25);
       mark.visible = iHave('hacker') && !isFriendly(e);
     },
     dispose: () => kit.dispose(),

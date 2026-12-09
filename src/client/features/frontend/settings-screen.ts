@@ -2,7 +2,7 @@
  * Settings (replaces the core 'settings' screen): tabs for Graphics (Retro strength preset with
  * an Advanced panel for its knobs, grade, time of day, FOV), Controls (sensitivity, ADS sensitivity, invert, crouch
  * toggle), Key bindings (rebind any action, incl. the class menu key), Controller (aim assist,
- * look sensitivity, invert, deadzone, vibration, and the button layout) and Audio (volume, plus a Sound
+ * look sensitivity, invert, deadzone, vibration, and the button layout) and Audio (volume, voice callouts, plus a Sound
  * test listing every sound with Play / Flag). Same persisted
  * settings as core (settings.ts); works as a page or as an overlay over a match.
  */
@@ -16,6 +16,8 @@ import { back } from '../../router';
 import { knobPatch, presetSettings, RETRO_BLURBS, RETRO_LABELS, RETRO_RANGES, type RetroKnobs, type RetroPreset } from '../../render/retro';
 import { settings, updateSettings, type Settings } from '../../settings';
 import { BINDABLE, conflictFor, keyFor, keyLabel, resetBinds, setBind, type BindAction } from './keybinds';
+import { PRIORITY } from '../callouts/lines';
+import { calloutSettings, say } from '../callouts/voice';
 import { soundTestPane } from './sound-test';
 import { h, seg, slider } from './ui';
 
@@ -180,6 +182,13 @@ registerScreen('settings', (root, params) => {
   };
   addEventListener('keydown', onKey, true);
 
+  // Voice callouts live under settings.ext.callouts (callouts/voice.ts).
+  const setCallouts = (patch: Partial<ReturnType<typeof calloutSettings>>) => updateSettings({ ext: { ...settings.ext, callouts: { ...calloutSettings(), ...patch } } });
+  const calloutsOn = h('input', { type: 'checkbox', 'aria-label': 'Voice callouts' });
+  calloutsOn.addEventListener('change', () => setCallouts({ on: calloutsOn.checked }));
+  updates.push(() => (calloutsOn.checked = calloutSettings().on));
+  const calloutLevel = slider(0, 1, 0.05, () => calloutSettings().level, (v) => setCallouts({ level: v }), (v) => `${Math.round(v * 100)}%`, 'calloutLevel');
+  updates.push(() => calloutLevel.update());
   const audio = h(
     'div',
     {},
@@ -188,6 +197,9 @@ registerScreen('settings', (root, params) => {
       { class: 'fe-form' },
       ...row('Master volume', rangeOf('volume', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`)),
       ...row('Test', h('button', { class: 'lf-btn small', type: 'button', onclick: () => (sfx.unlock(), sfx.gunshot('m16')) }, 'Play a shot')),
+      ...row('Voice callouts', calloutsOn),
+      ...row('Callout volume', calloutLevel),
+      ...row('', h('button', { class: 'lf-btn small', type: 'button', onclick: () => (sfx.unlock(), say({ line: 'frag_out', priority: PRIORITY.danger, key: `test:${performance.now()}` })) }, 'Hear a callout')),
     ),
     soundTestPane(),
   );

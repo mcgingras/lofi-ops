@@ -64,6 +64,14 @@ export class VoicePool<V> {
     return this.byId.get(id)?.length ?? 0;
   }
 
+  /** Remove and return every voice of an id. */
+  takeAll(id: string): V[] {
+    const list = this.byId.get(id) ?? [];
+    this.byId.delete(id);
+    this.count -= list.length;
+    return list.map((e) => e.v);
+  }
+
   add(id: string, v: V, maxPerId: number, t: number): V[] {
     const out: V[] = [];
     const list = this.byId.get(id) ?? [];
