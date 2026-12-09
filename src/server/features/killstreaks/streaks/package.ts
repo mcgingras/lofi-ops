@@ -116,6 +116,7 @@ export function callCarePackage(ctx: KsRoom, p: PlayerState, args: CallArgs, opt
     ctx.damageable(h, {
       hp: PACKAGE.heliHp,
       air: true,
+      samProof: true,
       radius: 3.5,
       yOff: 0,
       active: act,

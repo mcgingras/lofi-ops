@@ -221,6 +221,7 @@ class ValkyrieRun {
     this.ctx.damageable(ent, {
       hp: VALKYRIE.hp,
       air: true,
+      samProof: true,
       radius: VALKYRIE.hitRadius,
       yOff: 0,
       active: this.act,

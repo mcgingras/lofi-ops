@@ -12,11 +12,11 @@
 import type { AABB } from '../math';
 import type { KillstreakDef } from './killstreaks';
 
-/** Footprints and timings (BO1: napalm releases ~4 s after the call, Rolling Thunder ~7 s; mortar rounds ~7 m across). */
+/** Footprints and timings (BO1: napalm releases ~4 s after the call, Rolling Thunder ~7 s; mortar rounds ~10 m across). */
 export const STRIKE = {
   napalm: { drops: [-6, 0, 6] as const, blastR: 7, fireR: 4.5, speed: 70, releaseSec: 4 },
   rolling_thunder: { bombs: 14, spacing: 4, blastR: 6.5, speed: 32, releaseSec: 7 },
-  mortar: { blastR: 3.5, spread: 2 },
+  mortar: { blastR: 5, spread: 2.5 },
   attack_helicopter: { patrolR: 14 },
 } as const;
 

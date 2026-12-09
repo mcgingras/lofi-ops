@@ -66,6 +66,9 @@ export function pickBotCamo(def: WeaponDef | undefined, rating: number, rnd: () 
   return open.length ? open[Math.floor(rnd() * open.length)]!.id : 'none';
 }
 
+/** Streaks few players bring, as a weight on how often bots pick them (default 1). */
+const BOT_STREAK_RARITY: Record<string, number> = { sam_turret: 0.15 };
+
 /** A random but sensible class for a bot of overall skill `rating` (0..1). */
 export function chooseBotLoadout(rating: number, rnd0: () => number = Math.random): Loadout {
   // Remember the last draw: the machine pistol's attachment rolls from it (below) instead of taking
@@ -82,12 +85,12 @@ export function chooseBotLoadout(rating: number, rnd0: () => number = Math.rando
     const list = PERKS.filter((p) => p.tier === tier);
     if (list.length) perks.push(list[Math.floor(rnd() * list.length)]!.id);
   }
-  // Three streaks, cheaper ones more often for weaker bots.
+  // Three streaks, cheaper ones more often for weaker bots; niche ones (the SAM Turret) rarely.
   const streaks = [...KILLSTREAKS].sort((a, b) => a.kills - b.kills);
   const chosen: string[] = [];
   const pool = [...streaks];
   while (chosen.length < 3 && pool.length) {
-    const pick = weighted(pool, (k) => 1 / (1 + Math.max(0, k.kills - 3) * (1.2 - rating)), rnd)!;
+    const pick = weighted(pool, (k) => (BOT_STREAK_RARITY[k.id] ?? 1) / (1 + Math.max(0, k.kills - 3) * (1.2 - rating)), rnd)!;
     chosen.push(pick.id);
     pool.splice(pool.indexOf(pick), 1);
   }

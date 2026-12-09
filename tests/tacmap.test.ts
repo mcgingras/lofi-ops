@@ -58,7 +58,7 @@ describe('tactical map maths (shared)', () => {
     const t = strikeFootprint('rolling_thunder', [{ x: 0, z: 0 }], 0);
     expect(t).toHaveLength(STRIKE.rolling_thunder.bombs);
     expect(t[0]!.z).toBeCloseTo(((STRIKE.rolling_thunder.bombs - 1) / 2) * STRIKE.rolling_thunder.spacing); // first bomb south of the spot
-    expect(strikeFootprint('mortar', [{ x: 1, z: 1 }, { x: 2, z: 2 }, { x: 3, z: 3 }]).map((c) => c.r)).toEqual([3.5, 3.5, 3.5]); // ~7 m across (BO1)
+    expect(strikeFootprint('mortar', [{ x: 1, z: 1 }, { x: 2, z: 2 }, { x: 3, z: 3 }]).map((c) => c.r)).toEqual([5, 5, 5]); // ~10 m across
     expect(strikeFootprint('attack_helicopter', [{ x: 0, z: 0 }])[0]!.r).toBe(STRIKE.attack_helicopter.patrolR);
   });
 
