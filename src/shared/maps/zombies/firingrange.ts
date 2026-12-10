@@ -1,7 +1,7 @@
 /**
  * Firing Range Zombies layer, in the evening: survivors start west of the tower crossroads with the
  * box. Guns hang on the north building by the crossroads (Olympia), the Showers (MP5K), the Garage
- * (AK-74u and Stakeout) and the Range house (M16); Quick Revive waits at the Showers, Juggernog in
+ * (AK-74u and Stakeout) and the Storage shed (M16, on its west wall; the stairs run up the east one); Quick Revive waits at the Showers, Juggernog in
  * the Garage yard, Speed Cola on the Range and Double Tap by the south containers. Zombies come out
  * of the jungle edges, the north road and the south fields.
  *
@@ -29,7 +29,7 @@ export const FIRINGRANGE_ZOMBIES: ZombiesLayer = {
     { weapon: 'mp5k', x: -28.75, y: 0, z: -24.67, yaw: N },
     { weapon: 'ak74u', x: 22.25, y: 0, z: 12.72, yaw: S },
     { weapon: 'stakeout', x: 18.75, y: 0, z: 12.72, yaw: S },
-    { weapon: 'm16a4', x: 23.98, y: 0, z: -7.25, yaw: W },
+    { weapon: 'm16a4', x: 19.62, y: 0, z: -9.0, yaw: E },
   ],
   boxSpots: [
     { x: -12.25, y: 0, z: 4.75, yaw: E },

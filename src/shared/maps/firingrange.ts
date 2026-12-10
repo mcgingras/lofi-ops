@@ -832,6 +832,8 @@ function building7(k: MapKit): void {
   f.floor(-0.2, -0.2, W + 0.2, D + 0.2, H + 0.15, 0.15, 'tin', [], { faceMats: { ny: 'planksDark' } });
   f.vis(-0.4, -0.5, W + 0.4, D / 2, H + 0.15, H + 1.3, 'tin', { hide: ['ny'] });
   f.vis(-0.4, D / 2, W + 0.4, D + 0.5, H + 0.15, H + 1.3, 'tin', { hide: ['ny'] });
+  // Player clip between the east end and the rock outcrop, so the slot there isn't a pocket.
+  f.solid(W + t / 2, 2.0, W + 1.2, D + 1.0, 0, 12, 'clip', { bullets: false, sight: false });
   const [sx, sz] = f.w(12.2, -0.17);
   k.wallDecal(1.0, 1.3, 'lane4', sx, 1.9, sz, PI - 14.5 * DEG, { uv: 'raw' });
   // Inside: workbench, tyre stacks, shelving; crates and a cot upstairs.
