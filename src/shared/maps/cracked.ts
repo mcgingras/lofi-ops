@@ -9,27 +9,36 @@
  * faces north (-z).
  *
  *   Riverfront       the north edge (A2/A3/A4) overlooking the Perfume River & sampan boats;
- *                    MACV-SOG (team 0) spawn yard, flanked by the River House and NW Long Shed
- *   NW Courtyard     open cobbled yard south of the Long Shed, B2 Shack & Corrugated Workshop
+ *                    MACV-SOG (team 0) spawn yard, flanked by the River House and Butcher Warehouse
+ *   Butcher Shed     pitched-roof corrugated warehouse (A2) with interior tiled butcher counter &
+ *                    hanging ceiling hooks, opening south onto the NW Courtyard & B2 Workshop
  *   Mỹ Toàn House    two-storey NW colonial house (B2) with red MỸ TOÀN rooftop sign and ground-
  *                    floor wall clock beside the stairs; overlooks the Main Boulevard
  *   Green Truck      central-north avenue (B2/B3) with the parked military truck; Domination A
- *   Checkered Ruin   bombed-out two-storey building (B3) with exposed black-and-white checkered
- *                    tile floor and upper sniper deck overlooking Main Boulevard & Center
- *   NE Concrete      flat-roofed damaged corner block (B4) framing the east boulevard approach
- *   Main Boulevard   wide east-west street (C1..C4) littered with wrecked cars and sandbags
- *   Cinema Street    west avenue (C1/D1/E1) past the RẠP HÁT cinema arcade down to the SW alley
+ *   Checkered Ruin   two-storey building (B3) with checkered tile floors, acoustic drop-ceiling &
+ *                    ceiling fans over the intact south gallery, brick blast breach hole through
+ *                    the 2F dividing wall, sandbagged NW terrace, and blasted NE roof with rafters
+ *   NE Concrete      flat-roofed damaged corner block (B4) with shutters & parapet
+ *   Main Boulevard   wide east-west street (C1..C4) littered with wrecked cars (incl. green-grey &
+ *                    teal sedans), sandbags, South Vietnamese banners, and PHỞ BÒ / TIỆM LAN signs
+ *   Cinema Street    west avenue (C1/D1/E1) past the RẠP HÁT cinema marquee down to the SW alley
  *   West Arch (C2)   two-storey colonial shop blown open on its east side into the central crater
- *   Cracked Center   the signature bombed-out archway (C2/C3): broken concrete pillars & angled
- *                    upper slab over a walkable stepped rubble mound and flipped car; Domination B
- *   Center Hall (C3) two-storey ochre building east of the crater with exterior east staircase
- *   Monument Plaza   east courtyard (C4) with stone pedestal monument (S&D A) and Teal Corner Villa
+ *   Cracked Center   the signature bombed-out overpass archway (C2/C3): balustraded concrete bridge
+ *                    deck on iconic angled V-columns, arched wrought-iron gate, walkable stepped
+ *                    rubble mound, and flipped car; Domination B
+ *   Center Hall (C3) two-storey ochre building east of the crater with exterior east staircase,
+ *                    2F checkered floor, sandbag cover, and fluorescent ceiling lamps
+ *   Monument Plaza   raised stepped stone terrace (C4, y = 0.48 m) with carved balustrades, stone
+ *                    obelisk (S&D A), and scalloped-parapet Teal Corner Villa with 2F iron balconies
  *   Wrecked Bus      shattered Vietnam city bus (D2) parked across the south-west street (S&D B)
- *   Burnt Ruins      roofless fire-blackened red-brick compound (D2/E2) south of the bus
- *   Terracotta Manor L-shaped two-storey French-colonial villa (D3) with clay-tile gabled roofs
- *                    and interior staircase overlooking the bus street and South Spawn
- *   SE Courtyard     dark-tile house and courtyard shack (D3/D4) linking Monument Plaza to South
- *   South Spawn      cobbled yard behind the Terracotta Manor (E2/E3); NVA (team 1) spawn
+ *   Burnt Ruins      war-torn scorched red-brick compound (D2/E2) with jagged wall heights, charred
+ *                    roof rafters, partial collapsed corrugated sheeting, and smoldering embers
+ *   Terracotta Manor 3-storey weathered ochre & clay-tile colonial manor (D3) with heavy upper
+ *                    cornice/parapet, full-width 2F balustraded balcony, and arched 1F portico
+ *   East Dirt Rise   walkable sloped dirt-and-rubble hillside (D4, y = 0 -> 0.85 m) beside a
+ *                    sandbag-and-wire barricade linking Monument Plaza to the SE Courtyard
+ *   South Spawn      cobbled yard behind the Terracotta Manor (E2/E3) with yellow metal dumpster
+ *                    and PHẢI TRẢ NỢ MÁU perimeter wall mural; NVA (team 1) spawn
  */
 import type { Vec3 } from '../math';
 import { MapKit, yawTo, type Hole } from './bo-kit';
@@ -114,7 +123,11 @@ const MATERIALS: Record<string, MaterialDef> = {
   tileFloor: { texture: 'nt_tile', tint: 0xb6ae9c, uvMul: [1 / 2.0, 1 / 2.0] },
   planks: { texture: 'bo_planks', tint: 0xa2907a, uvMul: [1 / 2.4, 1 / 2.4] },
   ceiling: { texture: 'bo_planks', tint: 0x807260, uvMul: [1 / 2.4, 1 / 2.4] },
+  acousticCeiling: { texture: 'ck_acousticCeiling', uvMul: [1 / 1.6, 1 / 1.6] },
+  balustrade: { texture: 'ck_balustrade', uvMul: [1 / 1.8, 1 / 0.9] },
+  ironGate: { texture: 'ck_ironGate', side: 'double' },
   wood: { texture: 'bo_wood', uvMul: [1 / 1.2, 1 / 1.2] },
+  charredWood: { texture: 'bo_wood', tint: 0x3a322c, uvMul: [1 / 1.2, 1 / 1.2] },
   shutter: { texture: 'ck_shutter', uvMul: [1 / 2.0, 1 / 2.0] },
   stairs: { texture: 'rust_stairs', tint: 0x9c968c, uvMul: [1 / 1.4, 1 / 1.4] },
   steel: { texture: 'steel', uvMul: [1 / 2, 1 / 2] },
@@ -122,12 +135,14 @@ const MATERIALS: Record<string, MaterialDef> = {
   crate: { texture: 'crate', uvMul: [1 / 1.2, 1 / 1.2] },
   barrel: { texture: 'barrel', tint: 0x6c7a58, uvMul: [2, 1] },
   barrelRust: { texture: 'barrel', tint: 0x9a543c, uvMul: [2, 1] },
+  dumpsterYellow: { texture: 'bo_carpaint', tint: 0xbaa44a },
   rubber: { texture: 'rubber', uvMul: [1 / 0.4, 1 / 0.4] },
   glass: { texture: 'bo_glass', tint: 0x9aaab0 },
   busCream: { texture: 'bo_carpaint', tint: 0xc8c0a6 },
   busOlive: { texture: 'bo_carpaint', tint: 0x6a7662 },
   truckGreen: { texture: 'bo_carpaint', tint: 0x5c6848 },
   carGrey: { texture: 'bo_carpaint', tint: 0x8e908c },
+  carOliveGrey: { texture: 'bo_carpaint', tint: 0x6e786c },
   carTeal: { texture: 'bo_carpaint', tint: 0x5c847c },
   carRust: { texture: 'bo_carpaint', tint: 0x865644 },
   carWhite: { texture: 'bo_carpaint', tint: 0xcac6b8 },
@@ -135,9 +150,13 @@ const MATERIALS: Record<string, MaterialDef> = {
   bark: { texture: 'fr_bark', uvMul: [1, 1 / 2] },
   window: { texture: 'hn_window' },
   facade: { texture: 'hn_facade' },
+  flagSVN: { texture: 'ck_flagSVN', side: 'double' },
   signMyToan: { texture: 'ck_signMyToan', emissive: 0.12 },
   signRapHat: { texture: 'ck_signRapHat', emissive: 0.15 },
   signTamPhuong: { texture: 'ck_signTamPhuong', emissive: 0.12 },
+  signTiemLan: { texture: 'ck_signTiemLan', emissive: 0.1 },
+  signPho: { texture: 'ck_signPho', emissive: 0.12 },
+  muralSouth: { texture: 'ck_muralSouth' },
   clock: { texture: 'ck_clock' },
   skyline: { texture: 'ck_skyline', side: 'double', fog: false, tint: 0xa6a89c },
   lamp: { texture: 'lamp', emissive: 1 },
@@ -325,8 +344,9 @@ function ground(k: MapKit): void {
   // North Riverfront cobbled yard & NW courtyard.
   road(120, 102, 163, 168, 'cobble');
   road(265, 40, 316, 101, 'cobble');
-  // East Monument Plaza flagstones.
-  road(285, 250, 319, 306, 'flags');
+  // East Monument Plaza ground aprons north & south of the raised stone terrace (non-overlapping).
+  road(285, 250, 319, 254, 'flags');
+  road(285, 298, 319, 306, 'flags');
   // South Spawn cobbled plaza.
   road(193, 405, 290, 454, 'cobble');
   // Cracked Central Rubble pit surface.
@@ -351,7 +371,12 @@ function outline(k: MapKit): void {
   k.aabb(px(344), 0, pz(304), px(344) + 0.6, 3.2, pz(366), 'stone', { collide: false });
   k.aabb(px(90) - 0.6, 0, pz(276), px(90), 3.8, pz(446), 'plasterGrey', { collide: false });
   k.aabb(px(90), 0, pz(446), px(118), 3.4, pz(446) + 0.6, 'brickRuins', { collide: false });
-  k.aabb(px(192), 0, pz(456), px(276), 3.2, pz(456) + 0.6, 'stone', { collide: false });
+  // South Spawn Plaza perimeter concrete wall with gate, barbed-wire top rail & PHẢI TRẢ NỢ MÁU mural.
+  k.aabb(px(192), 0, pz(456), px(252), 3.2, pz(456) + 0.6, 'plasterOchre', { collide: false });
+  k.aabb(px(252), 0, pz(456), px(276), 3.2, pz(456) + 0.6, 'corr', { collide: false });
+  k.trim(px(276) - px(192), 0.14, 0.14, 'steel', (px(192) + px(276)) / 2, 3.42, pz(456) + 0.25);
+  k.trim(0.42, 3.45, 0.72, 'concrete', px(252), 0, pz(456) + 0.3);
+  k.wallDecal(6.2, 2.3, 'muralSouth', px(236), 0.55, pz(456) - 0.04, PI, { uv: 'raw', seg: 1 });
   k.aabb(px(318), 0, pz(38), px(318) + 0.6, 3.2, pz(102), 'stone', { collide: false });
 }
 
@@ -372,17 +397,26 @@ function northZone(k: MapKit): void {
   });
   interiorLamp(k, px(242), L.eave1, pz(70), 10);
 
-  // 2. North-West Long Shed (A2): flush with north y=70 and west x=118.
+  // 2. North-West Butcher Warehouse / Long Shed (A2): solid pitched corrugated gable roof, tiled counter & ceiling hooks.
   pxRoom(k, 118, 70, 176, 100, L.eave1, 'plasterOchre', {
     n: [],
     w: [],
     s: [door(px(136), 2.2), door(px(160), 2.2)],
     e: [door(pz(85), 2.2)],
     inner: 'plasterCream',
-    roof: 'corr',
-    floor: 'planks',
+    gable: { ridge: 'x', rise: 1.5, mat: 'corr' },
+    floor: 'tileFloor',
   });
   k.wall('z', pz(70) + T, pz(100) - T, px(148), 0, L.eave1, 0.25, 'plasterCream', [door(pz(85), 2.2)]);
+  // Interior tiled butcher counter flush against the north wall + overhead tie-beams & hanging meat hooks.
+  k.aabb(px(124), 0, pz(70) + T, px(142), 0.95, pz(70) + T + 1.0, 'tileFloor', { faceMats: { py: 'concrete' }, hide: ['ny'] });
+  for (const bx of [px(133), px(162)]) {
+    k.trim(0.18, 0.18, pz(100) - pz(70) - 2 * T, 'charredWood', bx, L.eave1 - 0.18, pz(85));
+  }
+  for (const hx of [px(128), px(136), px(160)]) {
+    k.trim(0.05, 1.15, 0.05, 'steel', hx, 2.65, pz(81));
+    k.trim(0.24, 0.05, 0.05, 'steel', hx, 2.62, pz(81));
+  }
   interiorLamp(k, px(133), L.eave1, pz(85), 9);
 
   // 3. North-West Corner House (B1/B2): flush with west x=86 and north y=104.
@@ -407,14 +441,14 @@ function northZone(k: MapKit): void {
     floor: 'planks',
   });
 
-  // 5. B2 Corrugated Workshop (west of the Green Truck).
+  // 5. B2 Corrugated Workshop (west of the Green Truck): solid pitched corrugated gable roof.
   pxRoom(k, 164, 140, 192, 188, 4.0, 'plasterGrey', {
     n: [door(px(178), 2.2)],
     s: [door(px(178), 2.2)],
     w: [door(pz(164), 2.2)],
     e: [door(pz(164), 2.2), win(pz(150), 1.8), win(pz(178), 1.8)],
     inner: 'plasterCream',
-    roof: 'corr',
+    gable: { ridge: 'z', rise: 1.3, mat: 'corr' },
     floor: 'tileFloor',
   });
 
@@ -429,7 +463,7 @@ function northZone(k: MapKit): void {
     floor: 'tileFloor',
   });
 
-  // 7. NE L-Shaped Ruin (A3/B3): roofless bombed-out red-brick compound.
+  // 7. NE L-Shaped Ruin (A3/B3): bombed-out red-brick shell with jagged walls, charred rafters & partial collapsed tin roof.
   pxRoom(k, 256, 104, 294, 148, 3.3, 'brickRuins', {
     n: [door(px(275), 3.2)],
     s: [door(px(275), 3.0)],
@@ -439,6 +473,15 @@ function northZone(k: MapKit): void {
     roof: null,
     floor: 'rubble',
   });
+  // Jagged scorched brick upper stubs, exposed charred roof rafters & partial collapsed corrugated corner.
+  k.aabb(px(256), 3.3, pz(104), px(270), 4.35, pz(104) + T, 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(282), 3.3, pz(104), px(294), 4.1, pz(104) + T, 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(294) - T, 3.3, pz(132), px(294), 4.45, pz(148), 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(256), 3.3, pz(134), px(256) + T, 4.2, pz(148), 'brickRuins', { collide: false, hide: ['ny'] });
+  k.ramp(px(256), 3.25, pz(104), px(274), 3.95, pz(120), '-x', 'corr', { collide: false });
+  for (const rz of [pz(114), pz(126), pz(138)]) {
+    k.trim(px(294) - px(256) - 0.5, 0.16, 0.16, 'charredWood', px(275), 3.35, rz);
+  }
 
   // Green Military Truck (B2/C2, iconic landmark in Bird's Eye View).
   const tx = px(204);
@@ -470,16 +513,18 @@ function northZone(k: MapKit): void {
 // ---------------------------------------------------------------------------------------------
 
 function northFrontage(k: MapKit): void {
-  // 8. NW Corner Shop (B1): single-storey ochre colonial shop.
+  // 8. NW Corner Shop (B1): single-storey ochre colonial shop with pitched roof & PHỞ BÒ sign.
   pxRoom(k, 78, 166, 114, 208, 4.2, 'plasterOchre', {
     n: [door(px(96), 2.2)],
     s: [door(px(96), 2.4), win(px(86), 1.8)],
     w: [door(pz(187), 2.0)],
     e: [door(pz(187), 2.0)],
     inner: 'plasterCream',
-    roof: 'roofDark',
+    gable: { ridge: 'z', rise: 1.4, mat: 'roofDark' },
     floor: 'tileFloor',
   });
+  k.trim(3.4, 0.95, 0.14, 'wood', px(96), 3.1, pz(208) + 0.07);
+  k.wallDecal(3.2, 0.85, 'signPho', px(96), 3.15, pz(208) + 0.16, 0, { uv: 'raw', seg: 1 });
 
   // 9. Mỹ Toàn Two-Storey House (B2): red MỸ TOÀN rooftop sign + ground-floor wall clock!
   const mx0 = px(124);
@@ -513,7 +558,7 @@ function northFrontage(k: MapKit): void {
   interiorLamp(k, px(142), L.upper - 0.25, pz(188), 9);
   interiorLamp(k, px(142), L.eave2, pz(188), 9);
 
-  // 10. B3 Bombed-Out Checkered-Floor Two-Storey Building (iconic open roof + checker floor!).
+  // 10. B3 Checkered-Floor Two-Storey Ruin (acoustic drop-ceiling + ceiling fans + brick blast breach + blasted NE roof!).
   const bx0 = px(222);
   const bz0 = pz(158);
   const bx1 = px(280);
@@ -527,24 +572,51 @@ function northFrontage(k: MapKit): void {
     roof: null,
     floor: 'checker',
   });
-  // Partial blown-out roof only over the south sniper gallery (center left open to the sky!).
-  k.aabb(bx0 - 0.15, L.eave2, bz1 - 4.4, bx1 + 0.15, L.eave2 + 0.25, bz1 + 0.15, 'concreteCracked', { faceMats: { ny: 'ceiling' } });
-  k.clip(bx0 - 0.15, L.eave2 + 0.25, bz1 - 4.4, bx1 + 0.15, 14, bz1 + 0.15, 'roof');
+  // Partial solid roof with acoustic drop-ceiling over intact south gallery & NW corner; NE quadrant blasted open with exposed rafters!
+  k.aabb(bx0 - 0.15, L.eave2, -15.6, bx1 + 0.15, L.eave2 + 0.28, bz1 + 0.15, 'concreteCracked', { faceMats: { ny: 'acousticCeiling' } });
+  k.clip(bx0 - 0.15, L.eave2 + 0.28, -15.6, bx1 + 0.15, 14, bz1 + 0.15, 'roof');
+  k.aabb(bx0 - 0.15, L.eave2, bz0 - 0.15, bx0 + 5.2, L.eave2 + 0.28, -15.6, 'concreteCracked', { faceMats: { ny: 'acousticCeiling' } });
+  k.clip(bx0 - 0.15, L.eave2 + 0.28, bz0 - 0.15, bx0 + 5.2, 14, -15.6, 'roof');
+  // Exposed charred roof rafters & jagged broken roof stubs across the blasted NE opening.
+  for (const rz of [-21.6, -19.6, -17.6]) {
+    k.trim(bx1 - (bx0 + 5.2) - 0.3, 0.18, 0.18, 'charredWood', (bx0 + 5.2 + bx1) / 2, L.eave2 + 0.06, rz);
+  }
+  k.aabb(bx1 - 3.6, L.eave2, bz0 - 0.15, bx1 + 0.15, L.eave2 + 0.25, bz0 + 2.4, 'concreteCracked', { collide: false });
+  // Two hanging ceiling fans mounted under the 2F acoustic drop-ceiling.
+  for (const fx of [px(234), px(262)]) {
+    k.cyl(0.06, 0.38, 6, 'steel', fx, L.eave2 - 0.19, pz(196), { collide: false });
+    k.trim(1.35, 0.04, 0.16, 'wood', fx, L.eave2 - 0.38, pz(196));
+    k.trim(0.16, 0.04, 1.35, 'wood', fx, L.eave2 - 0.38, pz(196));
+  }
   // Interior stairs along east inner wall rising +z to south sniper gallery.
   const bsx0 = bx1 - T - 1.8;
   const bsx1 = bx1 - T;
   const bsz0 = -20.6;
   const bsz1 = -15.2;
   k.stairs(bsx0, 0, bsz0, bsx1, L.upper, bsz1, '+z', 'stairs', 14);
-  // L-shaped upper sniper deck (south along Main Boulevard + west wing; open drop into checkered hall!).
-  k.aabb(bx0 + T, L.upper - 0.25, bsz1, bx1 - T, L.upper, bz1 - T, 'concreteCracked', { faceMats: { ny: 'ceiling' } });
-  k.aabb(bx0 + T, L.upper - 0.25, bz0 + T, bx0 + T + 4.4, L.upper, bsz1, 'concreteCracked', { faceMats: { ny: 'ceiling' } });
-  // Waist-high broken masonry cover along half of the open inner balcony edge (leaving wide drop gap).
-  k.aabb(bx0 + T + 4.4, L.upper, bsz1, bx0 + T + 8.6, L.upper + 1.0, bsz1 + 0.3, 'brickRuins', { hide: ['ny'] });
+  // L-shaped upper checkered-tile deck (south gallery + west sandbagged terrace; open drop into ground hall!).
+  k.aabb(bx0 + T, L.upper - 0.25, bsz1, bx1 - T, L.upper, bz1 - T, 'checker', { faceMats: { ny: 'ceiling' } });
+  k.aabb(bx0 + T, L.upper - 0.25, bz0 + T, bx0 + T + 4.8, L.upper, bsz1, 'checker', { faceMats: { ny: 'ceiling' } });
+  // Dramatic brick blast breach hole blown through the 2F interior dividing wall (x = px(244), step_26_shot_2).
+  const bwx = px(244);
+  k.aabb(bwx - 0.18, L.upper, bsz1, bwx + 0.18, L.eave2, -14.25, 'plasterCream', { faceMats: { pz: 'brickRuins' } });
+  k.aabb(bwx - 0.18, L.upper, -11.95, bwx + 0.18, L.eave2, bz1 - T, 'plasterCream', { faceMats: { nz: 'brickRuins' } });
+  k.aabb(bwx - 0.18, L.upper + 2.45, -14.25, bwx + 0.18, L.eave2, -11.95, 'plasterCream', { faceMats: { ny: 'brickRuins' } });
+  // Jagged exposed red-brick blast teeth framing the breach hole (render only around edges for clean passage).
+  k.aabb(bwx - 0.2, L.upper, -14.25, bwx + 0.2, L.upper + 0.55, -13.95, 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(bwx - 0.2, L.upper + 1.9, -14.25, bwx + 0.2, L.upper + 2.45, -13.85, 'brickRuins', { collide: false });
+  k.aabb(bwx - 0.2, L.upper, -12.25, bwx + 0.2, L.upper + 0.65, -11.95, 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(bwx - 0.2, L.upper + 1.85, -12.35, bwx + 0.2, L.upper + 2.45, -11.95, 'brickRuins', { collide: false });
+  // Sandbagged 2F corner terrace & waist-high broken brick cover along open inner balcony edges.
+  k.aabb(bx0 + T + 4.35, L.upper, -20.2, bx0 + T + 4.8, L.upper + 0.95, -16.0, 'sandbag', { hide: ['ny'] });
+  k.aabb(bx0 + T + 4.8, L.upper, bsz1, bx0 + T + 8.8, L.upper + 1.0, bsz1 + 0.3, 'brickRuins', { hide: ['ny'] });
+  // Green louvered colonial shutters flanking the 2F corner terrace windows.
+  k.wallDecal(0.9, 1.5, 'shutter', bx0 + T + 0.04, L.upper + 0.85, pz(178), PI / 2, { uv: 'raw', seg: 1 });
+  k.wallDecal(0.9, 1.5, 'shutter', bx0 + T + 0.04, L.upper + 0.85, pz(166), PI / 2, { uv: 'raw', seg: 1 });
   interiorLamp(k, px(250), L.upper - 0.25, pz(196), 10);
-  interiorLamp(k, px(250), L.eave2, pz(196), 10);
+  interiorLamp(k, px(256), L.eave2, pz(196), 10);
 
-  // 11. B4 NE Concrete Corner Building: flush with east outline x=348, ground-floor pass-through.
+  // 11. B4 NE Concrete Corner Building: flush with east outline x=348, weathered shutters & damaged parapet.
   pxRoom(k, 292, 158, 348, 206, 5.8, 'concrete', {
     n: [door(px(312), 2.4)],
     s: [door(px(308), 2.6), door(px(332), 2.6)],
@@ -554,7 +626,8 @@ function northFrontage(k: MapKit): void {
     roof: 'concreteCracked',
     floor: 'tileFloor',
   });
-  // Damaged roof parapet & interior crate cover.
+  k.aabb(px(292) - 0.15, 6.08, pz(206) - 0.25, px(348), 6.85, pz(206) + 0.15, 'concreteCracked', { collide: false, hide: ['ny'] });
+  k.wallDecal(1.6, 1.4, 'shutter', px(320), 3.6, pz(206) + 0.04, 0, { uv: 'raw', seg: 1 });
   crate(k, px(320), pz(182), 1.3);
   interiorLamp(k, px(320), 5.8, pz(182), 11);
 }
@@ -564,18 +637,22 @@ function northFrontage(k: MapKit): void {
 // ---------------------------------------------------------------------------------------------
 
 function mainBoulevard(k: MapKit): void {
-  // Wrecked cars at exact overhead locations (all >= 2.0 m clear of building facades).
+  // Wrecked cars at exact overhead locations (including the green-grey sedan outside East Monument Plaza!).
   car(k, px(102), pz(224), 'z', 'carRust');
   car(k, px(136), pz(232), 'z', 'carWhite');
   car(k, px(204), pz(224), 'x', 'carGrey');
   car(k, px(244), pz(222), 'x', 'carTeal');
-  car(k, px(318), pz(234), 'z', 'carRust');
+  car(k, px(312), pz(236), 'x', 'carOliveGrey');
 
   // Sandbag nests & blast rubble cover along the boulevard crossings.
   sandbags(k, px(152), pz(238), px(164), pz(242), 1.0);
   sandbags(k, px(276), pz(236), px(288), pz(240), 1.0);
   crate(k, px(84), pz(236), 1.2);
   crate(k, px(334), pz(216), 1.2);
+
+  // Hanging yellow-and-red South Vietnamese banners suspended over Main Boulevard & Monument Plaza approach.
+  k.wallDecal(1.1, 2.5, 'flagSVN', px(288), 3.1, pz(244), 0.2, { uv: 'raw', seg: 1 });
+  k.wallDecal(1.0, 2.3, 'flagSVN', px(166), 3.2, pz(216), 0, { uv: 'raw', seg: 1 });
 
   // Street lamps along the boulevard (north and south curbs).
   streetLamp(k, px(118), pz(212), 0, 1);
@@ -602,11 +679,12 @@ function crackedCenter(k: MapKit): void {
     roof: 'concrete',
     floor: 'tileFloor',
   });
-  // Iconic vertical red "RẠP HÁT" cinema sign facing south-east toward the bus street!
-  k.wallDecal(1.2, 3.8, 'signRapHat', px(102) + 0.03, 1.4, pz(268), PI / 2, { uv: 'raw', seg: 1 });
+  // Cinema projecting marquee canopy & iconic vertical red "RẠP HÁT" sign facing the bus street!
+  k.trim(1.3, 0.35, 5.8, 'concrete', px(102) + 0.65, 3.25, pz(261), { faceMats: { ny: 'concreteDark' } });
+  k.wallDecal(1.2, 3.8, 'signRapHat', px(102) + 0.03, 1.5, pz(268), PI / 2, { uv: 'raw', seg: 1 });
   interiorLamp(k, px(90), 5.6, pz(261), 9);
 
-  // 13. C2 West Cracked Two-Storey Building (blown open on east side onto the Cracked Archway!).
+  // 13. C2 West Cracked Two-Storey Building (blown open on east side onto the Cracked Archway, covered arcade & TIỆM LAN sign!).
   const wx0 = px(128);
   const wz0 = pz(254);
   const wx1 = px(168);
@@ -620,6 +698,10 @@ function crackedCenter(k: MapKit): void {
     roof: 'concreteCracked',
     floor: 'tileFloor',
   });
+  // Street-facing "TIỆM LAN" Vietnamese shophouse sign & shaded arcade cornice facing Main Boulevard.
+  k.trim(4.0, 0.95, 0.14, 'wood', px(148), 3.1, wz0 - 0.08);
+  k.wallDecal(3.8, 0.85, 'signTiemLan', px(148), 3.15, wz0 - 0.17, PI, { uv: 'raw', seg: 1 });
+  k.trim(0.85, 0.25, wz1 - wz0, 'concrete', wx0 - 0.42, 3.2, (wz0 + wz1) / 2);
   // Interior stairs along west wall rising -z to upper floor.
   const wsx0 = wx0 + T;
   const wsx1 = wsx0 + 1.8;
@@ -642,23 +724,40 @@ function crackedCenter(k: MapKit): void {
   k.aabb(rx0, 0, rz0, rx1, 0.38, rz1, 'rubble', { hide: ['ny'] });
   k.aabb(rx0 + 1.4, 0.38, rz0 + 1.2, rx1 - 1.4, 0.76, rz1 - 1.2, 'rubble', { hide: ['ny'] });
   k.aabb(rx0 + 2.8, 0.76, rz0 + 2.4, rx1 - 2.8, L.rubble, rz1 - 2.4, 'rubble', { hide: ['ny'] });
-  // Four thick shattered concrete pillars supporting the bombed-out concrete bridge/archway overhead!
-  const pillarPts: [number, number][] = [
-    [px(180), pz(262)],
-    [px(208), pz(262)],
-    [px(180), pz(286)],
-    [px(208), pz(286)],
-  ];
-  for (const [cx, cz] of pillarPts) {
-    k.box(0.85, L.upper + 0.1, 0.85, 'concreteCracked', cx, 0, cz);
-    // Jagged broken upper column stubs rising above the broken slab (just like the loading screen!).
-    k.box(0.75, 2.3, 0.75, 'concreteCracked', cx, L.upper + 0.42, cz, { collide: false });
+  // Iconic angled V-shaped concrete columns supporting the balustraded overpass bridge (step_58_shot_4!).
+  for (const cx of [px(180), px(208)]) {
+    const cz = pz(262);
+    k.box(0.82, L.upper + 0.1, 0.82, 'clip', cx, 0, cz, { noRender: true, players: true, bullets: true, sight: true });
+    k.box(0.9, 0.45, 0.9, 'concreteCracked', cx, 0, cz, { collide: false, hide: ['ny'] });
+    for (const s of [-1, 1]) {
+      k.box(0.42, 1.02, 0.56, 'concreteCracked', cx + s * 0.24, 0.45, cz, { collide: false });
+      k.box(0.42, 1.02, 0.56, 'concreteCracked', cx + s * 0.5, 1.47, cz, { collide: false });
+      k.box(0.42, 1.01, 0.56, 'concreteCracked', cx + s * 0.76, 2.49, cz, { collide: false });
+    }
+    // Concrete balustrade pier rising above the north bridge parapet.
+    k.box(0.68, 1.28, 0.68, 'concreteCracked', cx, L.upper + 0.42, pz(259) + 0.24, { collide: false, hide: ['ny'] });
   }
-  // Broken overhead concrete archway slab spanning C2 -> C3 (render + bullet overhead cover; clip keeps players off).
+  for (const cx of [px(180), px(208)]) {
+    const cz = pz(286);
+    k.box(0.85, L.upper + 0.1, 0.85, 'concreteCracked', cx, 0, cz);
+    for (const s of [-1, 1]) {
+      k.box(0.42, 0.95, 0.56, 'concreteCracked', cx + s * 0.44, 1.6, cz, { collide: false });
+      k.box(0.42, 0.95, 0.56, 'concreteCracked', cx + s * 0.72, 2.55, cz, { collide: false });
+    }
+    // Jagged broken upper column stubs rising above the broken south slab.
+    k.box(0.75, 2.1, 0.75, 'concreteCracked', cx, L.upper + 0.42, cz, { collide: false, hide: ['ny'] });
+  }
+  // Broken overhead concrete archway bridge slab spanning C2 -> C3 (render + bullet cover; clip keeps players off).
   k.aabb(px(174), L.upper + 0.1, pz(259), px(214), L.upper + 0.42, pz(266), 'concreteCracked');
   k.aabb(px(174), L.upper + 0.1, pz(282), px(214), L.upper + 0.42, pz(290), 'concreteCracked');
   k.aabb(px(184), L.upper + 0.1, pz(266), px(204), L.upper + 0.42, pz(282), 'concreteCracked');
+  // Balustraded concrete overpass bridge parapets along the north and south bridge edges (step_58_shot_4!).
+  k.aabb(px(174), L.upper + 0.42, pz(259), px(214), L.upper + 1.32, pz(259) + 0.28, 'balustrade', { collide: false, hide: ['ny'] });
+  k.aabb(px(174), L.upper + 0.42, pz(290) - 0.28, px(214), L.upper + 1.32, pz(290), 'balustrade', { collide: false, hide: ['ny'] });
   k.clip(px(174), L.upper + 0.42, pz(259), px(214), 14, pz(290), 'roof');
+  // Arched wrought-iron gate standing ajar beside the west archway entrance (step_58_shot_4!).
+  k.trim(0.08, 2.6, 0.08, 'steel', px(173), 0, pz(259));
+  k.wallDecal(1.65, 2.6, 'ironGate', px(175.6), 0, pz(257.5), 0.52, { uv: 'raw', seg: 1 });
   // Flipped wrecked sedan at the south foot of the rubble mound (from Bare Load Screen!).
   k.box(3.4, 0.9, 1.65, 'carGrey', px(194), 0.38, pz(298), { collide: false, hide: ['ny'] });
   k.aabb(px(194) - 1.7, 0.38, pz(298) - 0.85, px(194) + 1.7, 1.32, pz(298) + 0.85, 'clip', { noRender: true, players: true, bullets: true, sight: true });
@@ -666,7 +765,7 @@ function crackedCenter(k: MapKit): void {
   k.glow(px(194), 2.1, pz(274), [1.0, 0.55, 0.22], 2.8, 'fire');
   k.light(px(194), 2.4, pz(274), [1.6, 0.85, 0.35], 14, 'fire');
 
-  // 15. C3 East-Central Two-Storey Hall ("Center Hall") with exterior east staircase!
+  // 15. C3 East-Central Two-Storey Hall ("Center Hall") with exterior east staircase, 2F sandbags & shutters!
   const cx0 = px(220);
   const cz0 = pz(252);
   const cx1 = px(276);
@@ -680,8 +779,11 @@ function crackedCenter(k: MapKit): void {
     roof: 'concrete',
     floor: 'tileFloor',
   });
-  // Full 2nd-storey floor inside C3 (exterior stairs leave interior completely open!).
-  k.aabb(cx0 + T, L.upper - 0.25, cz0 + T, cx1 - T, L.upper, cz1 - T, 'planks', { faceMats: { ny: 'ceiling' } });
+  // Full 2nd-storey checkered-tile floor inside C3 + sandbag cover barrier & fluorescent lamps (step_48_shot_2!).
+  k.aabb(cx0 + T, L.upper - 0.25, cz0 + T, cx1 - T, L.upper, cz1 - T, 'checker', { faceMats: { ny: 'ceiling' } });
+  k.aabb(px(244), L.upper, pz(272), px(256), L.upper + 0.95, pz(275), 'sandbag', { hide: ['ny'] });
+  k.trim(1.6, 0.1, 0.22, 'lamp', px(248), L.eave2 - 0.14, pz(278));
+  k.wallDecal(1.1, 1.5, 'shutter', cx0 + T + 0.04, L.upper + 0.85, pz(262), PI / 2, { uv: 'raw', seg: 1 });
   // Ground-floor interior divider with wide arch.
   k.wall('z', cz0 + T, cz1 - T, px(248), 0, L.upper - 0.25, 0.28, 'plasterCream', [door(pz(270), 2.8), door(pz(294), 2.4)]);
   // Iconic EXTERIOR EAST STAIRCASE (visible in Bird's Eye View!) climbing -z up to landing at z = pz(260..272).
@@ -700,33 +802,79 @@ function crackedCenter(k: MapKit): void {
   interiorLamp(k, px(262), L.upper - 0.25, pz(278), 10);
   interiorLamp(k, px(248), L.eave2, pz(278), 11);
 
-  // 16. East Monument Plaza & Teal French-Colonial Corner Villa (C4).
-  // Stone Monument Pedestal at [298..308, 268..278].
-  const mnx = px(303);
-  const mnz = pz(273);
-  k.box(2.5, 0.45, 2.5, 'stone', mnx, 0, mnz);
-  k.box(1.7, 0.65, 1.7, 'stone', mnx, 0.45, mnz, { hide: ['ny'] });
-  k.box(1.0, 2.1, 1.0, 'concrete', mnx, 1.1, mnz, { hide: ['ny'] });
-  k.box(1.25, 0.28, 1.25, 'stone', mnx, 3.2, mnz, { collide: false, hide: ['ny'] });
-  streetLamp(k, px(294), pz(254), 1, 0);
-
-  // Teal Corner Villa (C4): flush with east outline x=348!
+  // 16. East Monument Plaza (stepped stone terrace y = 0.48 m + balustrades + obelisk, step_24_shot_4!) & Teal Corner Villa (C4).
   const tx0 = px(320);
   const tz0 = pz(256);
   const tx1 = px(348);
   const tz1 = pz(304);
+  // Two-step stone terrace (0 -> 0.24 -> 0.48 m, flush to Teal Villa west wall, wide low curbs on all sides).
+  k.aabb(px(287), 0, pz(254), tx0, 0.24, pz(298), 'stone', { faceMats: { py: 'flags' }, hide: ['ny'] });
+  const ux0 = px(290); // 21.32
+  const ux1 = px(317); // 28.34
+  const uz0 = pz(258); // 2.86
+  const uz1 = pz(294); // 12.22
+  k.aabb(ux0, 0.24, uz0, ux1, 0.48, uz1, 'stone', { faceMats: { py: 'flags' }, hide: ['ny'] });
+  // Carved stone balustrade segments & corner piers flanking wide 2.46 m central openings on north & south terrace edges.
+  for (const [za, zb] of [[uz0, uz0 + 0.36], [uz1 - 0.36, uz1]] as const) {
+    k.aabb(ux0, 0.48, za, ux0 + 0.34, 1.48, zb, 'stone', { hide: ['ny'] });
+    k.aabb(ux0 + 0.34, 0.48, za, ux0 + 1.94, 1.35, zb, 'balustrade', { hide: ['ny'] });
+    k.aabb(ux0 + 1.94, 0.48, za, ux0 + 2.28, 1.48, zb, 'stone', { hide: ['ny'] });
+    k.aabb(ux1 - 2.28, 0.48, za, ux1 - 1.94, 1.48, zb, 'stone', { hide: ['ny'] });
+    k.aabb(ux1 - 1.94, 0.48, za, ux1 - 0.34, 1.35, zb, 'balustrade', { hide: ['ny'] });
+    k.aabb(ux1 - 0.34, 0.48, za, ux1, 1.48, zb, 'stone', { hide: ['ny'] });
+  }
+  // Stone Obelisk Monument resting cleanly on the raised upper terrace (y = 0.48 m).
+  const mnx = px(303);
+  const mnz = pz(273);
+  k.box(2.5, 0.44, 2.5, 'stone', mnx, 0.48, mnz, { hide: ['ny'] });
+  k.box(1.75, 0.66, 1.75, 'stone', mnx, 0.92, mnz, { hide: ['ny'] });
+  k.box(1.12, 1.52, 1.12, 'concrete', mnx, 1.58, mnz, { hide: ['ny'] });
+  k.box(0.82, 1.05, 0.82, 'concrete', mnx, 3.1, mnz, { collide: false, hide: ['ny'] });
+  k.box(1.05, 0.25, 1.05, 'stone', mnx, 4.15, mnz, { collide: false, hide: ['ny'] });
+  streetLamp(k, px(292), pz(250), 1, 0);
+
+  // Teal Corner Villa (C4): flush with east outline x=348, scalloped parapet roof, antennas & corner 2F wrought-iron balconies!
   room(k, tx0, tz0, tx1, tz1, L.eave2, 'plasterTeal', {
     n: [door(px(332), 2.2), upWin(px(332), 2.4)],
     s: [door(px(332), 2.2), upWin(px(332), 2.2)],
-    w: [door(pz(278), 2.4), win(pz(265), 1.8), upDoor(pz(268), 2.0), upWin(pz(288), 2.4)],
+    w: [door(pz(278), 2.4, 0, 2.7), win(pz(265), 1.8), upDoor(pz(268), 2.0), upWin(pz(288), 2.4)],
     e: [],
     inner: 'plasterCream',
     roof: 'concrete',
     floor: 'tileFloor',
   });
-  // Decorative scalloped colonial cornice around the Teal Villa roof (Bird's Eye View detail!).
-  k.aabb(tx0 - 0.25, L.eave2 + 0.28, tz0 - 0.25, tx0 + 0.2, L.eave2 + 1.05, tz1 + 0.25, 'plasterCream', { collide: false, hide: ['ny'] });
-  k.aabb(tx0 + 0.2, L.eave2 + 0.28, tz0 - 0.25, tx1 + 0.15, L.eave2 + 1.05, tz0 + 0.2, 'plasterCream', { collide: false, hide: ['ny'] });
+  // Horizontal colonial stringcourse molding between 1F and 2F + dark shuttered 2F windows.
+  k.trim(0.16, 0.28, tz1 - tz0 + 0.12, 'plasterCream', tx0 - 0.06, L.upper - 0.14, (tz0 + tz1) / 2);
+  k.trim(tx1 - tx0 + 0.12, 0.28, 0.16, 'plasterCream', (tx0 + tx1) / 2, L.upper - 0.14, tz0 - 0.06);
+  k.wallDecal(0.85, 1.55, 'shutter', tx0 - 0.03, L.upper + 0.82, pz(296), -PI / 2, { uv: 'raw', seg: 1 });
+  k.wallDecal(0.85, 1.55, 'shutter', px(326), L.upper + 0.82, tz0 - 0.03, PI, { uv: 'raw', seg: 1 });
+  // Walkable west 2F wrought-iron balcony facing the Obelisk + decorative NW corner balcony (step_24_shot_4!).
+  k.aabb(tx0 - 1.08, L.upper - 0.22, pz(263), tx0, L.upper, pz(273), 'concrete', { faceMats: { ny: 'concreteDark' } });
+  k.trim(0.08, 0.88, pz(273) - pz(263), 'steel', tx0 - 1.04, L.upper, pz(268));
+  k.trim(1.08, 0.88, 0.08, 'steel', tx0 - 0.54, L.upper, pz(263) + 0.04);
+  k.trim(1.08, 0.88, 0.08, 'steel', tx0 - 0.54, L.upper, pz(273) - 0.04);
+  k.trim(px(337) - px(324), 0.22, 0.92, 'concrete', px(330.5), L.upper - 0.22, tz0 - 0.46);
+  k.trim(px(337) - px(324), 0.86, 0.08, 'steel', px(330.5), L.upper, tz0 - 0.88);
+  // Signature ornate scalloped parapet roof along west & north facades + rooftop TV/radio antennas (step_24_shot_4!).
+  const pyBase = L.eave2 + 0.28;
+  for (let i = 0; i < 4; i++) {
+    const za = tz0 + i * 3.1;
+    k.aabb(tx0 - 0.22, pyBase, za, tx0 + 0.18, pyBase + 1.12, za + 0.52, 'plasterCream', { collide: false, hide: ['ny'] });
+    k.aabb(tx0 - 0.18, pyBase, za + 0.52, tx0 + 0.16, pyBase + 0.52, za + 3.1, 'plasterCream', { collide: false, hide: ['ny'] });
+    k.aabb(tx0 - 0.2, pyBase + 0.52, za + 1.15, tx0 + 0.18, pyBase + 0.96, za + 2.45, 'plasterCream', { collide: false, hide: ['ny'] });
+  }
+  k.aabb(tx0 - 0.22, pyBase, tz1 - 0.45, tx0 + 0.18, pyBase + 1.12, tz1 + 0.15, 'plasterCream', { collide: false, hide: ['ny'] });
+  for (let i = 0; i < 2; i++) {
+    const xa = tx0 + 0.18 + i * 3.55;
+    k.aabb(xa, pyBase, tz0 - 0.18, xa + 3.05, pyBase + 0.52, tz0 + 0.16, 'plasterCream', { collide: false, hide: ['ny'] });
+    k.aabb(xa + 0.85, pyBase + 0.52, tz0 - 0.2, xa + 2.2, pyBase + 0.98, tz0 + 0.18, 'plasterCream', { collide: false, hide: ['ny'] });
+    k.aabb(xa + 3.05, pyBase, tz0 - 0.22, xa + 3.55, pyBase + 1.12, tz0 + 0.18, 'plasterCream', { collide: false, hide: ['ny'] });
+  }
+  // Rooftop wire antennas.
+  k.trim(0.06, 2.4, 0.06, 'steel', px(328), pyBase, pz(268));
+  k.trim(1.4, 0.05, 0.05, 'steel', px(328), pyBase + 1.9, pz(268));
+  k.trim(0.06, 2.1, 0.06, 'steel', px(336), pyBase, pz(284));
+  k.trim(0.05, 0.05, 1.3, 'steel', px(336), pyBase + 1.65, pz(284));
   // Interior staircase along east inner wall rising -z.
   const tsx0 = tx1 - T - 1.8;
   const tsx1 = tx1 - T;
@@ -767,7 +915,7 @@ function southZone(k: MapKit): void {
   k.aabb(bx0 - 2.6, 0, bz0 + 0.3, bx0 - 1.9, 1.05, bz1 - 0.3, 'concreteCracked', { hide: ['ny'] });
   streetLamp(k, px(124), pz(318), 0, 1);
 
-  // 18. D2 Burnt-Out Red-Brick Ruins & South Brick Shop.
+  // 18. D2 Burnt-Out Red-Brick Ruins (jagged scorched walls, charred rafters, partial collapsed sheeting & smoldering fire!).
   pxRoom(k, 118, 340, 176, 376, 3.4, 'brickRuins', {
     n: [door(px(148), 3.4)],
     s: [door(px(148), 3.4)],
@@ -777,20 +925,35 @@ function southZone(k: MapKit): void {
     roof: null,
     floor: 'rubble',
   });
+  // Jagged scorched brick upper wall heights along all four sides (render only above 3.4 m).
+  k.aabb(px(118), 3.4, pz(340), px(136), 4.7, pz(340) + T, 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(158), 3.4, pz(340), px(176), 4.35, pz(340) + T, 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(118), 3.4, pz(376) - T, px(134), 4.45, pz(376), 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(160), 3.4, pz(376) - T, px(176), 4.85, pz(376), 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(118), 3.4, pz(340) + T, px(118) + T, 4.5, pz(352), 'brickRuins', { collide: false, hide: ['ny'] });
+  k.aabb(px(176) - T, 3.4, pz(364), px(176), 4.6, pz(376) - T, 'brickRuins', { collide: false, hide: ['ny'] });
+  // Exposed charred wooden roof rafters & partial collapsed corrugated sheeting at opposite corners.
+  for (const rx of [px(128), px(142), px(158), px(168)]) {
+    k.trim(0.18, 0.18, pz(376) - pz(340) - 0.6, 'charredWood', rx, 3.44, pz(358));
+  }
+  k.ramp(px(118), 3.3, pz(340), px(138), 4.2, pz(354), '-x', 'corr', { collide: false });
+  k.ramp(px(158), 3.3, pz(362), px(176), 4.3, pz(376), '+x', 'corr', { collide: false });
   // Wrecked teal sedan inside/beside the burnt courtyard (visible in Bird's Eye View!).
   car(k, px(134), pz(358), 'x', 'carTeal');
-  // Smoldering rubble fire inside Burnt Ruins.
-  k.glow(px(160), 0.9, pz(358), [1.0, 0.48, 0.2], 2.0, 'fire');
-  k.light(px(160), 1.4, pz(358), [1.4, 0.72, 0.3], 11, 'fire');
+  // Smoldering ember pile & warm orange fire glow inside Burnt Ruins.
+  k.trim(1.4, 0.25, 1.1, 'charredWood', px(160), 0.02, pz(358));
+  k.trim(0.75, 0.14, 0.65, 'fireGlow', px(160), 0.24, pz(358));
+  k.glow(px(160), 0.95, pz(358), [1.0, 0.48, 0.18], 2.4, 'fire');
+  k.light(px(160), 1.5, pz(358), [1.55, 0.74, 0.28], 12, 'fire');
 
-  // South Brick Shop flush with south outline y=420.
+  // South Brick Shop flush with south outline y=420 (solid pitched roof).
   pxRoom(k, 128, 386, 164, 420, L.eave1, 'brickRuins', {
     n: [door(px(146), 2.2)],
     s: [],
     w: [door(pz(403), 2.2)],
     e: [door(pz(403), 2.2)],
     inner: 'plasterGrey',
-    roof: 'roofDark',
+    gable: { ridge: 'x', rise: 1.3, mat: 'roofDark' },
     floor: 'tileFloor',
   });
   // Wrecked car & sandbags on Cinema/SW Street (D1/E1).
@@ -798,41 +961,64 @@ function southZone(k: MapKit): void {
   sandbags(k, px(96), pz(414), px(110), pz(418), 1.0);
   streetLamp(k, px(94), pz(338), 1, 0);
 
-  // 19. D3 TERRACOTTA L-SHAPED MANOR (two storeys, clay-tile gabled roofs, interior stairs!).
+  // 19. D3 3-STOREY TERRACOTTA MANOR (step_48_shot_3: heavy upper cornice/parapet, full-width 2F balustraded balcony, arched 1F portico & clay-tile west wing!).
   // West Wing (N-S): [192, 336, 232, 404]
   const lx0 = px(192);
   const lz0 = pz(336);
   const lx1 = px(232);
   const lz1 = pz(404);
-  // East Wing (E-W): [232, 372, 268, 404]
+  // East Wing (E-W): [232, 372, 268, 404] — 3-storey weathered ochre facade (8.4 m) with solid parapet roof & heavy cornice!
   const ex0 = lx1;
   const ez0 = pz(372);
   const ex1 = px(268);
   const ez1 = lz1;
+  const manorH3 = 8.4;
 
   // West Wing walls: East wall stops cleanly at ez0 so it never overlaps the East Wing seam!
   room(k, lx0, lz0, lx1, lz1, L.eave2, 'plasterOchre', {
     n: [door(px(212), 2.4), win(px(200), 1.8), upWin(px(202), 2.4), upWin(px(220), 2.4)],
-    s: [door(px(212), 2.4), upWin(px(212), 2.6)],
+    s: [door(px(212), 2.4), upDoor(px(212), 2.2)],
     w: [door(pz(354), 2.2), door(pz(388), 2.2), upWin(pz(354), 2.4), upWin(pz(386), 2.4)],
     e: null,
     inner: 'plasterCream',
-    gable: { ridge: 'z', rise: 2.0, mat: 'roofTile' },
+    gable: { ridge: 'z', rise: 1.8, mat: 'roofTile' },
     floor: 'tileFloor',
   });
   // West Wing partial East wall (from lz0 + T down to ez0).
   k.wall('z', lz0 + T, ez0, lx1 - T / 2, 0, L.eave2, T, 'plasterOchre', [door(pz(354), 2.2), upWin(pz(354), 2.4)], { faceMats: { nx: 'plasterCream' } });
 
-  // East Wing walls (w = null to open seamlessly into West Wing!).
-  room(k, ex0, ez0, ex1, ez1, L.eave2, 'plasterOchre', {
+  // East Wing 3-storey parapet block (w = null below 6.6 m to open seamlessly into West Wing!).
+  room(k, ex0, ez0, ex1, ez1, manorH3, 'plasterOchre', {
     n: [door(px(250), 2.2), upDoor(px(250), 2.0)],
-    s: [door(px(250), 2.4), upWin(px(250), 2.4)],
+    s: [door(px(250), 2.4), upDoor(px(250), 2.2)],
     w: null,
     e: [door(pz(388), 2.2), upWin(pz(388), 2.4)],
     inner: 'plasterCream',
-    gable: { ridge: 'x', rise: 1.8, mat: 'roofTile' },
+    roof: 'concrete',
     floor: 'tileFloor',
   });
+  // Close the 3rd-storey west attic seam above West Wing eaves (6.6..8.4 m) & cap East Wing 2F room ceiling at 6.6 m.
+  k.wall('z', ez0 + T, ez1 - T, ex0 + T / 2, L.eave2, manorH3 - L.eave2, T, 'plasterOchre');
+  k.aabb(ex0, L.eave2, ez0 + T, ex1 - T, L.eave2 + 0.25, ez1 - T, 'ceiling', { hide: ['py'] });
+  // Heavy overhanging 3-storey concrete cornice & parapet along the Manor south/east rooflines (step_48_shot_3!).
+  k.aabb(ex0 - 0.2, manorH3 + 0.28, ez0 - 0.25, ex1 + 0.25, manorH3 + 0.72, ez1 + 0.25, 'concrete', { collide: false, hide: ['ny'] });
+  // Full-width 2F balustraded concrete balcony spanning the entire south facade (x = lx0..ex1, z = lz1..lz1 + 1.4)!
+  k.aabb(lx0, L.upper - 0.25, lz1, ex1, L.upper, lz1 + 1.4, 'concrete', { faceMats: { ny: 'concreteDark' } });
+  k.aabb(lx0, L.upper, lz1 + 1.14, ex1, L.upper + 0.92, lz1 + 1.4, 'balustrade', { hide: ['ny'] });
+  k.aabb(lx0, L.upper, lz1, lx0 + 0.26, L.upper + 0.92, lz1 + 1.14, 'balustrade', { hide: ['ny'] });
+  k.aabb(ex1 - 0.26, L.upper, lz1, ex1, L.upper + 0.92, lz1 + 1.14, 'balustrade', { hide: ['ny'] });
+  // Shaded arched 1F portico columns & arch header spandrel beneath the 2F balcony (step_48_shot_3!).
+  for (const pxCol of [lx0 + 0.22, 0.8, 6.24, 10.9, ex1 - 0.22]) {
+    k.box(0.42, L.upper - 0.25, 0.36, 'concrete', pxCol, 0, lz1 + 1.22, { hide: ['ny'] });
+  }
+  k.aabb(lx0, 2.65, lz1 + 1.04, ex1, L.upper - 0.25, lz1 + 1.4, 'plasterOchre', { faceMats: { ny: 'concreteDark' } });
+  // Shuttered 2F & 3F colonial window decals across the Manor south facade.
+  for (const sx of [px(200), px(224), px(240), px(260)]) {
+    k.wallDecal(1.15, 1.55, 'shutter', sx, L.upper + 0.9, lz1 + 0.04, 0, { uv: 'raw', seg: 1 });
+  }
+  for (const sx of [px(240), px(250), px(260)]) {
+    k.wallDecal(1.15, 1.35, 'shutter', sx, 6.65, ez1 + 0.04, 0, { uv: 'raw', seg: 1 });
+  }
   // Interior staircase in the exact overhead position: x=3.8..5.8, rising -z from z=35.0 to z=29.6!
   const lsx0 = 3.8;
   const lsx1 = 5.8;
@@ -862,16 +1048,26 @@ function southZone(k: MapKit): void {
   });
   interiorLamp(k, px(269), L.eave1, pz(342), 9);
 
-  // 21. D4 East Courtyard Shack.
+  // 21. D4 East Courtyard Shack (solid east wall bounds the walkable dirt-and-rubble hillside rise!).
   pxRoom(k, 306, 330, 326, 356, 3.6, 'plasterGrey', {
     n: [door(px(316), 2.0)],
     s: [door(px(316), 2.0)],
     w: [door(pz(343), 2.0)],
-    e: [door(pz(343), 2.0)],
+    e: [],
     inner: 'planks',
     roof: 'tin',
     floor: 'planks',
   });
+
+  // Walkable sloped dirt-and-rubble rise (y = 0 -> 0.85 m) on the East/SE flank beside the sandbag barricade (step_24_shot_5!).
+  k.ramp(px(326), 0, pz(330), px(344), 0.85, 24.08, '+z', 'rubble', { hide: ['ny'] });
+  k.aabb(px(326), 0, 24.08, px(344), 0.85, 25.84, 'rubble', { hide: ['ny'] });
+  k.ramp(px(326), 0, 25.84, px(344), 0.85, pz(356), '-z', 'rubble', { hide: ['ny'] });
+  // Sandbag & barbed-wire barricade at the north foot of the dirt rise (leaves wide 2.08 m pass on east!).
+  sandbags(k, px(327), pz(324), px(336), pz(327), 0.95);
+  k.trim(px(336) - px(327), 0.06, 0.06, 'steel', px(331.5), 1.18, pz(325.5));
+  // Distant smoldering glow just outside the east perimeter beside the hillside rise.
+  k.glow(px(347), 1.4, pz(343), [1.0, 0.5, 0.2], 2.2, 'fire');
 
   // 22. E3 South Spawn Buildings (flush with south & east outline!).
   // White-roofed SE Spawn Shed [256, 416, 292, 448].
@@ -895,11 +1091,15 @@ function southZone(k: MapKit): void {
     floor: 'planks',
   });
 
+  // Yellow metal dumpster at South Spawn Plaza (step_24_shot_8!).
+  k.box(2.2, 1.25, 1.35, 'dumpsterYellow', px(228), 0, pz(436), { hide: ['ny'] });
+  k.trim(2.28, 0.14, 1.42, 'concreteDark', px(228), 1.25, pz(436));
+
   // South street & spawn plaza cover + lamps (all >= 2.2 m clear).
   sandbags(k, px(224), pz(316), px(236), pz(320), 1.0);
   crate(k, px(236), pz(426), 1.2);
   crate(k, px(284), pz(390), 1.2);
-  streetLamp(k, px(242), pz(414), 0, 1);
+  streetLamp(k, px(244), pz(422), 0, 1);
   streetLamp(k, px(332), pz(314), -1, 0);
 }
 
@@ -1010,10 +1210,10 @@ export function buildCracked(): MapData {
     { x: px(332), y: 0, z: pz(228), yaw: PI / 2 },
     { x: px(84), y: 0, z: pz(222), yaw: -PI / 2 },
     { x: px(194), y: 0, z: pz(262), yaw: 0 },
-    { x: px(304), y: 0, z: pz(290), yaw: 0 },
+    { x: px(304), y: 0.48, z: pz(286), yaw: 0 },
     { x: px(104), y: 0, z: pz(306), yaw: -PI / 2 },
     { x: px(184), y: 0, z: pz(360), yaw: 0 },
-    { x: px(334), y: 0, z: pz(344), yaw: 0 },
+    { x: px(335), y: 0.85, z: pz(343), yaw: 0 },
     { x: px(244), y: 0, z: pz(438), yaw: 0 },
     // Upper-floor FFA spawns across iconic vantage rooms:
     { x: px(142), y: L.upper, z: pz(194), yaw: PI },
@@ -1041,16 +1241,16 @@ export function buildCracked(): MapData {
     P('B', px(194), 0, pz(264), 3),
     P('C', px(184), 0, pz(380), 3),
   ];
-  // S&D: A at East Monument Plaza (C4), B at Wrecked Bus Street (D2); defenders (team 1) hold South.
+  // S&D: A on raised East Monument Plaza terrace (C4), B at Wrecked Bus Street (D2); defenders (team 1) hold South.
   const sd: ObjectivePoint[] = [
-    P('A', px(304), 0, pz(256), 1.6, 1),
+    P('A', px(303), 0.48, pz(262), 1.6, 1),
     P('B', px(138), 0, pz(310), 1.6, 1),
   ];
   // Headquarters: 8 authentic Cracked combat zones.
   const hq: ObjectivePoint[] = [
     P('hq1', px(194), 0, pz(264), 3.2), // Cracked Central Archway
     P('hq2', px(262), 0, pz(232), 3.2), // Main Boulevard East
-    P('hq3', px(304), 0, pz(290), 3.0), // East Monument Plaza
+    P('hq3', px(304), 0.48, pz(286), 3.0), // East Monument Plaza Terrace
     P('hq4', px(146), 0, pz(132), 3.0), // NW Courtyard
     P('hq5', px(208), 0, pz(140), 3.0), // Green Truck Street
     P('hq6', px(148), 0, pz(310), 3.0), // Wrecked Bus Street
@@ -1063,7 +1263,7 @@ export function buildCracked(): MapData {
     { x: px(208), y: 0, z: pz(136) },
     { x: px(194), y: 0, z: pz(264) },
     { x: px(184), y: 0, z: pz(380) },
-    { x: px(304), y: 0, z: pz(256) },
+    { x: px(303), y: 0.48, z: pz(262) },
     { x: px(138), y: 0, z: pz(310) },
     { x: px(146), y: 0, z: pz(132) },
     { x: px(274), y: 0, z: pz(126) },

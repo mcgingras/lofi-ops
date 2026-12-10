@@ -1,8 +1,10 @@
 /**
  * Texture recipes for Cracked (`ck_*` ids, see src/shared/maps/cracked.ts): war-torn Huế City
  * colonial ochre/teal/cream plaster, charred brick ruins, blasted concrete rubble, checkered tile
- * floor, colonial shutters, iconic Vietnamese signs (MỸ TOÀN, RẠP HÁT, TÂM PHƯƠNG), wall clock,
- * distant ruined skyline, and the hazy overcast & Tet-sunset skies.
+ * floor, carved stone balustrades, acoustic drop-ceiling tiles, wrought-iron gate, colonial
+ * shutters, iconic Vietnamese signs (MỸ TOÀN, RẠP HÁT, TÂM PHƯƠNG, TIỆM LAN, PHỞ BÒ), South
+ * Vietnamese hanging banner, South Spawn propaganda mural (PHẢI TRẢ NỢ MÁU), wall clock, distant
+ * ruined skyline, and the hazy overcast & Tet-sunset skies.
  * Photos: Poly Haven CC0 (assets/textures).
  */
 import { blotch, dirtBottom, grain, stencilText, streaks } from '../developer';
@@ -176,6 +178,170 @@ registerTexture('ck_shutter', {
   photo: (c) => c.fromPhoto('rusty_metal_shutter', { filter: 'saturate(.7) brightness(.95)' }),
 });
 
+/** Carved French-colonial stone balustrade (Monument Plaza terrace, Cracked overpass, Manor 2F balcony). */
+registerTexture('ck_balustrade', {
+  w: 64,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#9e9788', 0.1);
+    // Top coping rail and base plinth.
+    g.fillStyle = '#bab3a4';
+    g.fillRect(0, 0, w, 5);
+    g.fillStyle = '#706a5e';
+    g.fillRect(0, 5, w, 2);
+    g.fillRect(0, h - 5, w, 5);
+    // Recessed dark voids between turned stone balusters.
+    for (let x = 2; x < w; x += 8) {
+      g.fillStyle = '#262420';
+      g.fillRect(x, 7, 4, h - 12);
+      g.fillStyle = '#aba494';
+      g.fillRect(x + 4, 7, 4, h - 12);
+      g.fillStyle = '#c4bdb0';
+      g.fillRect(x + 5, 11, 2, h - 20);
+    }
+    blotch(g, R, w, h, 8, '#464238', 0.3, 2, 6);
+  },
+  photos: ['stone_wall'],
+  photo: (c) =>
+    c.fromPhoto('stone_wall', {
+      w: 256,
+      h: 128,
+      filter: 'saturate(.35) brightness(1.02) contrast(1.08)',
+      over: (g, w, h) => {
+        // Top and bottom stone rails.
+        g.fillStyle = 'rgba(205,198,184,.55)';
+        g.fillRect(0, 0, w, h * 0.16);
+        g.fillStyle = 'rgba(42,38,32,.48)';
+        g.fillRect(0, h * 0.16, w, h * 0.05);
+        g.fillRect(0, h * 0.84, w, h * 0.16);
+        // Dark cutouts between balusters.
+        const step = w / 8;
+        for (let i = 0; i < 8; i++) {
+          const x = i * step + step * 0.18;
+          g.fillStyle = 'rgba(20,18,16,.78)';
+          g.fillRect(x, h * 0.21, step * 0.42, h * 0.63);
+        }
+        dirtBottom(g, w, h, 0.72, 0.45);
+      },
+    }),
+});
+
+/** Gridded acoustic drop-ceiling tiles with water stains (B3 2F interior, BO1 Cracked). */
+registerTexture('ck_acousticCeiling', {
+  w: 32,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#c4beb0', 0.06);
+    g.strokeStyle = 'rgba(64,60,54,.65)';
+    g.lineWidth = 1;
+    for (let i = 0; i < w; i += 8) {
+      g.beginPath();
+      g.moveTo(i + 0.5, 0);
+      g.lineTo(i + 0.5, h);
+      g.moveTo(0, i + 0.5);
+      g.lineTo(w, i + 0.5);
+      g.stroke();
+    }
+    blotch(g, R, w, h, 6, '#7a705c', 0.32, 3, 9);
+  },
+  photos: ['concrete_floor_worn_001'],
+  photo: (c) =>
+    c.fromPhoto('concrete_floor_worn_001', {
+      w: 256,
+      h: 256,
+      filter: 'saturate(.25) brightness(1.18) contrast(.92)',
+      over: (g, w, h) => {
+        g.strokeStyle = 'rgba(54,50,44,.65)';
+        g.lineWidth = 3;
+        const s = w / 4;
+        for (let i = 0; i <= 4; i++) {
+          g.beginPath();
+          g.moveTo(i * s, 0);
+          g.lineTo(i * s, h);
+          g.moveTo(0, i * s);
+          g.lineTo(w, i * s);
+          g.stroke();
+        }
+      },
+    }),
+});
+
+/** Alpha-cut arched wrought-iron gate standing beside the Cracked Center Archway. */
+registerTexture('ck_ironGate', {
+  w: 48,
+  h: 80,
+  wrap: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#c8c4b8';
+    g.lineWidth = 2.5;
+    // Outer frame + semicircular arched top.
+    g.beginPath();
+    g.moveTo(4, h - 2);
+    g.lineTo(4, 24);
+    g.arc(w / 2, 24, w / 2 - 4, Math.PI, 0, false);
+    g.lineTo(w - 4, h - 2);
+    g.closePath();
+    g.stroke();
+    // Horizontal crossbars.
+    g.lineWidth = 2;
+    for (const y of [24, 48, 72]) {
+      g.beginPath();
+      g.moveTo(4, y);
+      g.lineTo(w - 4, y);
+      g.stroke();
+    }
+    // Vertical pickets.
+    g.lineWidth = 1.5;
+    for (let x = 10; x <= w - 10; x += 7) {
+      g.beginPath();
+      g.moveTo(x, 24);
+      g.lineTo(x, h - 2);
+      g.stroke();
+    }
+    // Radial fan bars inside the arch.
+    for (let i = 1; i <= 5; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      g.beginPath();
+      g.moveTo(w / 2, 24);
+      g.lineTo(w / 2 + Math.cos(a) * (w / 2 - 4), 24 + Math.sin(a) * (w / 2 - 4));
+      g.stroke();
+    }
+  },
+  photo: 'none',
+});
+
+/** Hanging yellow-and-three-red-stripe South Vietnamese banner (East Monument Plaza & Boulevard). */
+registerTexture('ck_flagSVN', {
+  w: 32,
+  h: 64,
+  wrap: false,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#c8a62c', 0.09);
+    // Three vertical crimson stripes running down the hanging banner.
+    g.fillStyle = '#9c241c';
+    g.fillRect(8, 0, 3, h);
+    g.fillRect(14, 0, 4, h);
+    g.fillRect(21, 0, 3, h);
+    blotch(g, R, w, h, 8, '#4e3e1c', 0.32, 2, 8);
+    dirtBottom(g, w, h, 0.7, 0.45);
+  },
+  photos: ['rough_linen'],
+  photo: (c) =>
+    c.fromPhoto('rough_linen', {
+      w: 128,
+      h: 256,
+      filter: 'sepia(.9) saturate(2.1) hue-rotate(-5deg) brightness(.88)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(156,28,22,.88)';
+        g.fillRect(w * 0.25, 0, w * 0.1, h);
+        g.fillRect(w * 0.45, 0, w * 0.1, h);
+        g.fillRect(w * 0.65, 0, w * 0.1, h);
+        dirtBottom(g, w, h, 0.68, 0.48);
+      },
+    }),
+});
+
 /** Red rooftop sign "MỸ TOÀN" above the NW two-storey house (Full Metal Jacket / BO1 Cracked easter egg). */
 registerTexture('ck_signMyToan', {
   w: 96,
@@ -186,6 +352,8 @@ registerTexture('ck_signMyToan', {
     g.fillStyle = '#3a342c';
     g.fillRect(0, 0, w, 2);
     g.fillRect(0, h - 2, w, 2);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
     stencilText(g, ['MY TOAN'], w / 2, h / 2 + 1, [14], 'rgba(182,36,28,.96)');
   },
   photo: 'none',
@@ -201,7 +369,9 @@ registerTexture('ck_signRapHat', {
     g.strokeStyle = '#dfd4b8';
     g.lineWidth = 2;
     g.strokeRect(2, 2, w - 4, h - 4);
-    stencilText(g, ['R', 'A', 'P', 'H', 'A', 'T'], w / 2, 12, [10, 10, 10, 10, 10, 10], '#f0e4c8');
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    stencilText(g, ['R', 'A', 'P', 'H', 'A', 'T'], w / 2, 14, [10, 10, 10, 10, 10, 10], '#f0e4c8');
   },
   photo: 'none',
 });
@@ -213,7 +383,75 @@ registerTexture('ck_signTamPhuong', {
   wrap: false,
   draw(g, w, h, R) {
     grain(g, R, 0, 0, w, h, '#284a70', 0.06);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
     stencilText(g, ['TAM PHUONG'], w / 2, h / 2 + 1, [12], '#e8e4d4');
+  },
+  photo: 'none',
+});
+
+/** Weathered Vietnamese storefront signboard "TIỆM LAN" along the Main Boulevard / C2 arcade. */
+registerTexture('ck_signTiemLan', {
+  w: 96,
+  h: 24,
+  wrap: false,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#d2be84', 0.07);
+    g.strokeStyle = '#5c2c1e';
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    stencilText(g, ['TIEM LAN'], w / 2, h / 2 + 1, [13], 'rgba(154,32,24,.95)');
+    blotch(g, R, w, h, 6, '#52442c', 0.25, 2, 6);
+  },
+  photo: 'none',
+});
+
+/** Weathered Vietnamese noodle shop sign "PHỞ BÒ" on the west street storefront. */
+registerTexture('ck_signPho', {
+  w: 80,
+  h: 24,
+  wrap: false,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#943024', 0.08);
+    g.strokeStyle = '#e0c878';
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    stencilText(g, ['PHO BO'], w / 2, h / 2 + 1, [14], '#f2de8e');
+    blotch(g, R, w, h, 5, '#301c16', 0.28, 2, 6);
+  },
+  photo: 'none',
+});
+
+/** South Spawn Plaza weathered propaganda wall mural ("PHẢI TRẢ NỢ MÁU" + red starburst graphic). */
+registerTexture('ck_muralSouth', {
+  w: 128,
+  h: 48,
+  wrap: false,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#baa67a', 0.09);
+    // Bold red dynamic starburst / bayonet burst painted across the weathered wall.
+    g.fillStyle = 'rgba(164,34,26,.85)';
+    g.beginPath();
+    g.moveTo(20, 24);
+    g.lineTo(54, 14);
+    g.lineTo(44, 24);
+    g.lineTo(66, 36);
+    g.lineTo(36, 30);
+    g.lineTo(24, 38);
+    g.closePath();
+    g.fill();
+    // Dark green silhouette accent like the BO1 South Spawn mural.
+    g.fillStyle = 'rgba(54,68,46,.72)';
+    g.fillRect(62, 28, 18, 8);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    stencilText(g, ['PHAI TRA NO MAU'], w / 2, 11, [10], 'rgba(148,26,20,.92)');
+    blotch(g, R, w, h, 14, '#5a503e', 0.34, 3, 10);
+    dirtBottom(g, w, h, 0.65, 0.45);
   },
   photo: 'none',
 });
