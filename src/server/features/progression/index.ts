@@ -3,11 +3,11 @@
  * challenges and the combat record. See docs/features/progression.md.
  *
  *   setup(api): RPCs progression.prestige / setEmblem / setCard / checkLoadout / lastMatch
- *   profileLoaded(profile): repair stored data (reconcileProfile)
+ *   profileLoaded(profile): repair stored data (reconcileProfile); earn feats already met (catchUpFeats)
  *   room(room): per-room tracker (tracker.ts), then feats (feats.ts: charms, calling cards, career
  *               emblems, kill counters)
  */
-import { featsExt, ownsCard } from '../../../shared/defs/feats';
+import { catchUpFeats, featsExt, ownsCard } from '../../../shared/defs/feats';
 import { readProgressionExt, progressionExt } from '../../../shared/defs/progression';
 import { gateLoadout, isUnlocked } from '../../../shared/defs/unlocks';
 import { sanitizeLoadout } from '../../../shared/loadout';
@@ -70,6 +70,7 @@ const feature: Feature = {
   },
   profileLoaded(profile) {
     reconcileProfile(profile);
+    catchUpFeats(profile);
   },
   room(room) {
     const prog = attachProgression(room);

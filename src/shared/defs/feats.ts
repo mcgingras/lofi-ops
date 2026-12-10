@@ -262,6 +262,22 @@ export function featProgress(p: ProfileLike, def: FeatDef): FeatProgress {
   return { def, earned, have, need, fraction, progress: earned ? 'Earned' : def.source === 'once' ? 'Not yet' : `${fmt(Math.min(have, need))}/${fmt(need)}` };
 }
 
+/**
+ * Earn every counted feat whose goal the profile already meets (career kills, Aurora guns,
+ * counted feats, all charms). Feats are otherwise only checked as events happen, so progress
+ * made before a feat existed would wait for the next qualifying event. Returns the new ids.
+ */
+export function catchUpFeats(p: ProfileLike, now = Date.now()): string[] {
+  const out: string[] = [];
+  // Charms first, so 'charms_all' (listed after them) sees them.
+  for (const f of FEATS) {
+    if (f.source === 'once') continue;
+    const pr = featProgress(p, f);
+    if (!pr.earned && pr.have >= pr.need && earnFeat(p, f.id, now)) out.push(f.id);
+  }
+  return out;
+}
+
 /** Every feat's progress, in list order. */
 export const featList = (p: ProfileLike): FeatProgress[] => FEATS.map((f) => featProgress(p, f));
 
