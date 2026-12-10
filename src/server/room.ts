@@ -53,6 +53,8 @@ export interface RoomOptions {
   closeWhenEmpty?: boolean;
   /** Save human profiles at match end (default true). */
   persist?: boolean;
+  /** Map explorer (mapcheck feature): no time or score limit, so the match never ends. Default false. */
+  explore?: boolean;
 }
 
 export interface RoomDeps {
@@ -130,7 +132,7 @@ export class Room {
   ) {
     const mode = MODE_BY_ID.get(opts.mode);
     if (!mode) throw new Error(`unknown mode: ${opts.mode}`);
-    this.mode = mode;
+    this.mode = opts.explore ? { ...mode, name: 'Explore', short: 'EXP', timeLimitSec: 0, scoreLimit: 0 } : mode;
     this.id = opts.id ?? randomUUID().slice(0, 8);
     this.name = opts.name ?? `${mode.name}`;
     this.mapId = opts.map && MAP_BY_ID.has(opts.map) ? opts.map : pickMap(mode.id);
@@ -147,6 +149,7 @@ export class Room {
       botFill: opts.botFill ?? 0,
       closeWhenEmpty: opts.closeWhenEmpty ?? true,
       persist: opts.persist ?? true,
+      explore: opts.explore ?? false,
     };
     this.bus = new EventBus<ServerEvents>((name, err) => this.log(`event ${name} handler failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`));
     this.rules = createRules(mode.id, mode.teams);

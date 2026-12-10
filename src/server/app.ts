@@ -16,6 +16,7 @@ import { registerWeaponBehavior } from './combat';
 import type { Feature, ServerApi } from './feature';
 import { appVersion, HEALTH_PATHS, healthReport, resolveDbPath, resolvePort, type HealthReport } from './features/deploy/index';
 import { FEATURES } from './features/index';
+import { handleMapNotes, MAP_NOTES_PATH } from './features/mapcheck/notes';
 import { Lobby, LobbyError } from './lobby';
 import { registerMode } from './modes/index';
 import type { RoomOptions } from './room';
@@ -299,6 +300,7 @@ function handleHttp(req: IncomingMessage, res: ServerResponse, lobby: Lobby, sta
   }
   if (url.pathname === '/api/rooms') return json(res, { rooms: lobby.list({ mode: url.searchParams.get('mode') ?? undefined }) });
   if (url.pathname === '/api/recover') return handleRecover(req, res, store);
+  if (url.pathname === MAP_NOTES_PATH || url.pathname.startsWith(`${MAP_NOTES_PATH}/`)) return handleMapNotes(req, res, url);
   if (!staticDir || (req.method !== 'GET' && req.method !== 'HEAD')) {
     res.writeHead(404).end('not found');
     return;

@@ -15,5 +15,6 @@ import modes from './modes/index';
 import pickups from './pickups/index';
 import zombies from './zombies/index';
 import blackout from './blackout/index';
+import mapcheck from './mapcheck/index';
 
-export const FEATURES: Feature[] = [weapons, perks, killstreaks, progression, economy, frontend, bots, modes, pickups, zombies, blackout];
+export const FEATURES: Feature[] = [weapons, perks, killstreaks, progression, economy, frontend, bots, modes, pickups, zombies, blackout, mapcheck];
