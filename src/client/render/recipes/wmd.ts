@@ -276,6 +276,195 @@ registerTexture('wm_siloNum1', siloNumRecipe('1', 'rgba(232,236,240,.85)', false
 registerTexture('wm_siloNum2', siloNumRecipe('2', 'rgba(232,236,240,.85)', false));
 registerTexture('wm_siloNum3', siloNumRecipe('3', 'rgba(130,52,44,.88)', true));
 registerTexture('wm_siloNum4', siloNumRecipe('4', 'rgba(130,52,44,.88)', true));
+/** Faded white "3" stenciled on Building 3's east gable (BO1 tour & Bird's Eye View). */
+registerTexture('wm_bldgNum3', siloNumRecipe('3', 'rgba(224,226,222,.84)', false));
+/** Dark weathered ringed "2" painted on East Wing's brick wall (BO1 Load Screen). */
+registerTexture('wm_wingNum2', siloNumRecipe('2', 'rgba(42,46,48,.86)', true));
+
+/** Weathered yellow tubular industrial safety railing (Central Processing, C2 deck, South Hall stairs). */
+registerTexture('wm_railYellow', {
+  w: 32,
+  h: 32,
+  posterize: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#c8b44c';
+    g.fillRect(0, 0, 3, h);
+    g.fillRect(0, 0, w, 3);
+    g.fillRect(0, 14, w, 2);
+    g.fillStyle = '#8b7a2a';
+    g.fillRect(0, h - 4, w, 4);
+    g.fillRect(2, 0, 1, h);
+    g.fillRect(0, 2, w, 1);
+    g.fillStyle = '#e4d478';
+    g.fillRect(1, 0, 1, h);
+    g.fillRect(0, 1, w, 1);
+  },
+  photo: 'none',
+});
+
+/** Diamond-plate steel catwalk deck (Central Processing 2F walkway). */
+registerTexture('wm_diamondPlate', {
+  w: 32,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#6c7278', 0.07);
+    g.fillStyle = '#aeb6be';
+    for (let y = 2; y < h; y += 6) {
+      for (let x = ((y / 6) % 2) * 3; x < w; x += 6) {
+        g.fillRect(x, y, 2, 1);
+        g.fillRect(x + 1, y + 1, 1, 2);
+      }
+    }
+    g.fillStyle = 'rgba(24,28,32,.4)';
+    g.fillRect(0, 0, w, 1);
+    g.fillRect(0, 0, 1, h);
+  },
+  photos: ['blue_metal_plate'],
+  photo: (c) =>
+    c.fromPhoto('blue_metal_plate', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'grayscale(1) brightness(.96) contrast(1.18)',
+      over: (g, w, h) => {
+        for (let y = 8; y < h; y += 24) {
+          for (let x = ((y / 24) % 2) * 12; x < w; x += 24) {
+            g.fillStyle = 'rgba(220,226,232,.42)';
+            g.fillRect(x, y, 7, 3);
+            g.fillRect(x + 8, y + 8, 3, 7);
+            g.fillStyle = 'rgba(26,30,34,.35)';
+            g.fillRect(x + 1, y + 3, 7, 2);
+          }
+        }
+        g.fillStyle = 'rgba(30,34,38,.55)';
+        g.fillRect(0, 0, w, 4);
+        g.fillRect(0, 0, 4, h);
+      },
+    }),
+});
+
+/** Recessed industrial floor rail tracks & central steel grate trench (Central Processing 1F & Building 3 1F). */
+registerTexture('wm_indoorRails', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#6e7276', 0.07);
+    // Dark recessed central trench with metal grating bars.
+    g.fillStyle = '#2c3034';
+    g.fillRect(18, 0, w - 36, h);
+    g.fillStyle = '#5c6268';
+    for (let y = 0; y < h; y += 4) g.fillRect(20, y, w - 40, 2);
+    for (let x = 22; x < w - 20; x += 6) g.fillRect(x, 0, 1, h);
+    // Twin steel rails flanking the trench.
+    g.fillStyle = '#363a40';
+    g.fillRect(13, 0, 4, h);
+    g.fillRect(w - 17, 0, 4, h);
+    g.fillStyle = '#c4ccd4';
+    g.fillRect(14, 0, 2, h);
+    g.fillRect(w - 16, 0, 2, h);
+  },
+  photos: ['concrete_floor_worn_001'],
+  photo: (c) =>
+    c.fromPhoto('concrete_floor_worn_001', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'saturate(.25) brightness(.86) contrast(1.12)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(28,30,34,.88)';
+        g.fillRect(w * 0.27, 0, w * 0.46, h);
+        g.fillStyle = 'rgba(98,104,110,.78)';
+        for (let y = 0; y < h; y += 14) g.fillRect(w * 0.29, y, w * 0.42, 5);
+        for (let x = w * 0.31; x < w * 0.7; x += 22) g.fillRect(x, 0, 4, h);
+        g.fillStyle = 'rgba(42,46,52,.95)';
+        g.fillRect(w * 0.21, 0, 14, h);
+        g.fillRect(w * 0.79 - 14, 0, 14, h);
+        g.fillStyle = 'rgba(196,204,212,.88)';
+        g.fillRect(w * 0.21 + 4, 0, 6, h);
+        g.fillRect(w * 0.79 - 10, 0, 6, h);
+      },
+    }),
+});
+
+/** Concrete loading dock curb with weathered black-and-yellow hazard top stripe (C1 Loading Dock). */
+registerTexture('wm_dockCurb', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#94989a', 0.08);
+    blotch(g, R, w, h, 10, '#626668', 0.36, 3, 10);
+    // Hazard stripe band along the top rim of the dock curb.
+    g.fillStyle = '#c8aa38';
+    g.fillRect(0, 0, w, 12);
+    g.fillStyle = '#202220';
+    for (let x = -12; x < w + 12; x += 12) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x + 6, 0);
+      g.lineTo(x, 12);
+      g.lineTo(x - 6, 12);
+      g.closePath();
+      g.fill();
+    }
+    dirtBottom(g, w, h, 0.38);
+  },
+  photos: ['concrete'],
+  photo: (c) =>
+    c.fromPhoto('concrete', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'saturate(.25) brightness(.95) contrast(1.1)',
+      over: (g, w, h) => {
+        const bh = 44;
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, w, bh);
+        g.clip();
+        g.fillStyle = 'rgba(202,172,56,.82)';
+        g.fillRect(0, 0, w, bh);
+        g.fillStyle = 'rgba(26,28,26,.85)';
+        for (let x = -bh; x < w + bh; x += 48) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x + 22, 0);
+          g.lineTo(x - 6, bh);
+          g.lineTo(x - 28, bh);
+          g.closePath();
+          g.fill();
+        }
+        g.restore();
+        drips(g, c, w, 12, 85, 0.22);
+        dirtBottom(g, w, h, 0.42);
+      },
+    }),
+});
+
+/** Weathered vertical timber plank fence (Curved Rail Road divider beneath the yellow pipe). */
+registerTexture('wm_woodFence', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#86745e', 0.08);
+    g.fillStyle = 'rgba(34,26,18,.52)';
+    for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h);
+    g.fillStyle = 'rgba(60,48,36,.6)';
+    g.fillRect(0, 14, w, 4);
+    g.fillRect(0, h - 18, w, 4);
+    dirtBottom(g, w, h, 0.35);
+  },
+  photos: ['weathered_plank_siding'],
+  photo: (c) =>
+    c.fromPhoto('weathered_plank_siding', {
+      filter: 'saturate(.55) brightness(.88) contrast(1.08)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(226,232,238,.28)';
+        g.fillRect(0, 0, w, 14);
+        dirtBottom(g, w, h, 0.38);
+      },
+    }),
+});
 
 // ----- skies (dome textures; the horizon sits at the middle) -----
 
