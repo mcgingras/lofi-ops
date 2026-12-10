@@ -2,6 +2,7 @@
  * Data for Settings -> Audio -> Sound test (no DOM, unit-tested): every registered sound id grouped
  * by category, labelled `id: file, file (author)`, and the volume the game plays it at.
  */
+import { LINES, type LineId } from '../callouts/lines';
 import { SFX_CREDITS } from '../../../shared/defs/sfx-credits';
 import { SFX_BINDINGS } from '../../../shared/defs/sfx-recipes';
 
@@ -23,6 +24,7 @@ const GROUPS: [string, (id: string) => boolean][] = [
   ['Modes', (id) => id.startsWith('modes.')],
   ['Wagers', (id) => id.startsWith('economy.')],
   ['Zombies', (id) => id.startsWith('zombies.')],
+  ['Voice callouts', (id) => id.startsWith('vo.')],
 ];
 
 /**
@@ -52,7 +54,9 @@ export const IN_GAME_VOLUME: Record<string, number> = {
   'weapons.pin': 0.5,
   'weapons.bounce': 0.5,
   'weapons.boom': 1.6,
+  'weapons.semtex': 1.6,
   'weapons.flashbang': 1.2,
+  'weapons.concussion': 1.2,
   'weapons.ring': 0.6,
   'weapons.beep': 0.7,
   'weapons.thump': 1,
@@ -80,8 +84,8 @@ export const IN_GAME_VOLUME: Record<string, number> = {
   ks_bigboom: 2.6,
   ks_whistle: 1.4,
   ks_jet: 2.2,
-  ks_rotor: 1.2,
-  ks_prop: 0.8,
+  ks_rotor: 0.7,
+  ks_prop: 0.2,
   ks_bark: 1.4,
   ks_bite: 1.2,
   ks_launch: 1.8,
@@ -90,7 +94,7 @@ export const IN_GAME_VOLUME: Record<string, number> = {
   ks_static: 0.25,
   ks_mark: 0.4,
   ks_confirm: 0.45,
-  ks_buzz: 0.7,
+  ks_buzz: 0.18,
   ks_fire: 0.8,
   ks_smoke: 0.9,
   ks_glitch: 0.6,
@@ -118,6 +122,7 @@ export const IN_GAME_VOLUME: Record<string, number> = {
   'modes.pickup': 0.55,
   'modes.beep': 0.6,
   'modes.boom': 1,
+  'modes.intro': 0.7,
   'economy.cash': 0.9,
   'economy.bust': 0.9,
   'zombies.round_start': 0.9,
@@ -148,6 +153,7 @@ export const IN_GAME_VOLUME: Record<string, number> = {
 /** The volume to play an id at in the sound test; undefined only for an id the table doesn't know. */
 export function inGameVolume(id: string): number | undefined {
   if (id === 'step' || id.startsWith('step.')) return 0.5;
+  if (id.startsWith('vo.')) return 0.8; // the default callout level (callouts/voice.ts)
   return IN_GAME_VOLUME[id];
 }
 
@@ -160,6 +166,8 @@ export function gunOf(id: string): { weapon: string; suppressed: boolean } | nul
 
 /** `id: file, file (author), file (author)`: consecutive files from one author share the credit. */
 export function soundLabel(id: string): string {
+  const vo = id.startsWith('vo.') ? LINES[id.slice(3) as LineId] : undefined;
+  if (vo) return `${id}: "${vo.text}" (ElevenLabs)`;
   const b = SFX_BINDINGS[id];
   if (!b) return `${id}: synthesized (Lo-Fi Ops)`;
   const parts: string[] = [];

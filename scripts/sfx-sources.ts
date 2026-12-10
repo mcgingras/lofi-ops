@@ -11,6 +11,12 @@ export const MANIFEST_PATH = resolve(import.meta.dirname, '../docs/audio/sfx-man
 /** Default raw-download folder (outside the repo). Override with SFX_RAW=/path. */
 export const DEFAULT_RAW = '/private/tmp/claude-501/-Users-michaelgingras-Library-Application-Support-Claude-scratch-workspaces-d20cb7e9-1e85-4bd4-90e5-fc4c621b0940-e04bba9d-c970-458b-9bdc-220b4299ec65-scratch-2026-10-06-91bab5/7096f67a-e261-4f3f-b275-8e4ed141c615/scratchpad/sfx-raw';
 
+/**
+ * Generated raw takes (ElevenLabs text-to-sound, scripts/gen-sfx-el.ts), kept in the repo: recipe
+ * src `el/<name>.mp3` reads `<EL_DIR>/<name>.mp3`.
+ */
+export const EL_DIR = resolve(import.meta.dirname, '../audio-src/elevenlabs');
+
 export interface Source {
   /** Manifest "Sound" cell. */
   sound: string;

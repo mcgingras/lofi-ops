@@ -191,12 +191,12 @@ function boom(m: Match, x: number, y: number, z: number, e: string) {
   } else if (tactical) {
     m.effects.puff('dust', at, { x: 0, y: 1, z: 0 }, 10);
     m.effects.puff('spark', at, undefined, 4);
-    sfx.play('weapons.flashbang', { at, volume: 1.2 });
+    sfx.play(e === 'concussion' ? 'weapons.concussion' : 'weapons.flashbang', { at, volume: 1.2 });
   } else {
     m.effects.puff('spark', at, { x: 0, y: 1, z: 0 }, 14);
     m.effects.puff('dust', at, { x: 0, y: 1, z: 0 }, 18);
     m.effects.puff('dust', { x, y: y + 0.6, z }, { x: 0, y: 1, z: 0 }, 10);
-    sfx.play('weapons.boom', { at, volume: 1.6 });
+    sfx.play(e === 'semtex' ? 'weapons.semtex' : 'weapons.boom', { at, volume: 1.6 });
   }
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: getTexture('glow'), color: tactical ? 0xffffff : 0xffc060, transparent: true, depthWrite: false }));
   sprite.position.set(x, y + 0.3, z);

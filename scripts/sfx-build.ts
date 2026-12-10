@@ -24,7 +24,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync,
 import { join, resolve } from 'node:path';
 import { renderCue, SFX_CUES } from '../src/shared/defs/sfx-cues';
 import { RECIPE_BY_FILE, SFX_BINDINGS, SFX_LEVELS, SFX_RECIPES, type SfxRecipe } from '../src/shared/defs/sfx-recipes';
-import { DEFAULT_RAW, MANIFEST_PATH, parseManifest } from './sfx-sources';
+import { LINES, clipFiles, type LineId } from '../src/client/features/callouts/lines';
+import { DEFAULT_RAW, EL_DIR, MANIFEST_PATH, parseManifest } from './sfx-sources';
 
 const FFMPEG = process.env.FFMPEG ?? '/opt/homebrew/bin/ffmpeg';
 const RAW = process.env.SFX_RAW ?? DEFAULT_RAW;
@@ -97,8 +98,8 @@ function slice(r: SfxRecipe): Float32Array {
     const cue = renderCue(r.src.slice(6), SR);
     all = filter(cue.slice(Math.round(r.start * SR), Math.round((r.start + r.dur + extra) * SR)), eq);
   } else {
-    const src = join(RAW, r.src);
-    if (!existsSync(src)) throw new Error(`${r.file}: missing raw source ${src} (run scripts/sfx-fetch.ts)`);
+    const src = r.src.startsWith('el/') ? join(EL_DIR, r.src.slice(3)) : join(RAW, r.src);
+    if (!existsSync(src)) throw new Error(`${r.file}: missing raw source ${src} (run scripts/sfx-fetch.ts, or scripts/gen-sfx-el.ts for el/)`);
     all = decode(src, [`atrim=start=${r.start}:duration=${r.dur + extra}`, 'asetpts=PTS-STARTPTS', 'aformat=channel_layouts=mono', `aresample=${SR}`, ...eq]);
   }
   let from = 0;
@@ -173,8 +174,10 @@ for (const r of recipes) {
 }
 
 if (!only) {
-  // Drop outputs that no recipe produces any more.
-  const want = new Set(SFX_RECIPES.map((r) => `${r.file}.mp3`));
+  // Drop outputs that no recipe produces any more (the voice callout takes come from
+  // scripts/gen-callouts.ts and stay).
+  const voice = (Object.keys(LINES) as LineId[]).flatMap((id) => clipFiles(id).map((f) => `${f}.mp3`));
+  const want = new Set([...SFX_RECIPES.map((r) => `${r.file}.mp3`), ...voice]);
   for (const f of readdirSync(OUT)) if (!want.has(f)) {
     unlinkSync(join(OUT, f));
     console.log(`removed stale ${f}`);
@@ -236,6 +239,7 @@ if (args.includes('--manifest')) {
     return `| ${[...base, files.length ? compact(files) : 'not shipped'].join(' | ')} |`;
   });
   writeFileSync(MANIFEST_PATH, lines.join('\n'));
+  for (const r of SFX_RECIPES) if (r.src.startsWith('el/')) credits[r.file] = { recording: `generated: ${r.src.slice(3, -4)} (scripts/gen-sfx-el.ts)`, author: 'ElevenLabs' };
   for (const r of SFX_RECIPES) if (r.src.startsWith('synth/')) credits[r.file] = { recording: `synthesized radio cue: ${SFX_CUES[r.src.slice(6)]!.about}`, author: 'Lo-Fi Ops' };
   const sorted = Object.fromEntries(SFX_RECIPES.map((r) => [r.file, credits[r.file]]).filter(([, c]) => c));
   writeFileSync(
