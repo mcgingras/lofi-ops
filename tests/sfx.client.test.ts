@@ -293,7 +293,7 @@ describe('settings sound test', () => {
       for (const f of b.files) expect(label, id).toContain(`(${SFX_CREDITS[f]!.author})`);
     }
     expect(soundLabel('ks_buzz')).toBe('ks_buzz: synthesized (Lo-Fi Ops)');
-    expect(soundLabel('shot.ak47')).toBe('shot.ak47: gun_ak_a, gun_ak_b, gun_ak_c, gun_ak_d (FFSL)');
+    expect(soundLabel('shot.ak47')).toBe('shot.ak47: gun_ak_a, gun_ak_b, gun_ak_c (ElevenLabs)');
   });
 
   it('plays guns as your own gunshot and everything else at its in-game volume', () => {

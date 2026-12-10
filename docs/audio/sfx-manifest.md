@@ -27,25 +27,25 @@ Downloaded 2026-10-07: all 74 URLs succeeded on the first try, so no variant sub
 
 | Sound | Recording (author) | File | Size | Shipped as |
 |---|---|---|---|---|
-| AR (M16, Commando, FAMAS, AUG) | AR-15 near, D_32P (FFSL) | `FFSL` + `AR-15%2FD_32P.wav` | 5.9 MB | `gun_ar_a`, `gun_ar_b` |
-| AR variant | Colt M4A1 (areniporgen) | https://cdn.freesound.org/previews/737/737569_15072041-hq.mp3 | 53 KB | `gun_ar_c` |
-| AK-47, Galil | AK-47 near, C_28P (FFSL) | `FFSL` + `AK-47%2FC_28P.wav` | 7.2 MB | `gun_ak_a`, `gun_ak_b`, `gun_ak_c`, `gun_ak_d` |
-| AK variant | AK47 Shot (LeMudCrab) | https://cdn.freesound.org/previews/163/163457_2263027-hq.mp3 | 15 KB | `gun_ak_e` |
-| SMG (MP5K, AK-74u, MPL) | Carl Gustav M45 near, G_31P (FFSL) | `FFSL` + `Carl%20Gustav%20M45%2FG_31P.wav` | 5.3 MB | `gun_smg_a`, `gun_smg_b`, `gun_smg_c` |
+| AR (M16, Commando, FAMAS, AUG) | AR-15 near, D_32P (FFSL) | `FFSL` + `AR-15%2FD_32P.wav` | 5.9 MB | not shipped |
+| AR variant | Colt M4A1 (areniporgen) | https://cdn.freesound.org/previews/737/737569_15072041-hq.mp3 | 53 KB | not shipped |
+| AK-47, Galil | AK-47 near, C_28P (FFSL) | `FFSL` + `AK-47%2FC_28P.wav` | 7.2 MB | not shipped |
+| AK variant | AK47 Shot (LeMudCrab) | https://cdn.freesound.org/previews/163/163457_2263027-hq.mp3 | 15 KB | not shipped |
+| SMG (MP5K, AK-74u, MPL) | Carl Gustav M45 near, G_31P (FFSL) | `FFSL` + `Carl%20Gustav%20M45%2FG_31P.wav` | 5.3 MB | not shipped |
 | SMG variant | FN P90 (areniporgen) | https://cdn.freesound.org/previews/740/740896_15072041-hq.mp3 | 94 KB | not shipped |
 | RPK | Clean Machine Gun Burst (qubodup) | https://cdn.freesound.org/previews/482/482122_71257-hq.mp3 | 41 KB | not shipped |
-| L96A1 | Tikka T3 bolt near, W_29P (FFSL) | `FFSL` + `Tikka%2FW_29P.wav` | 5.6 MB | `gun_sniper_a`, `gun_sniper_b` |
-| L96A1 variant | Sniper Shot in Field (qubodup) | https://cdn.freesound.org/previews/855/855606_71257-hq.mp3 | 36 KB | `gun_sniper_c` |
-| Dragunov | Sniper Shot (LeMudCrab) | https://cdn.freesound.org/previews/163/163460_2263027-hq.mp3 | 17 KB | `gun_dragunov_a` |
-| Olympia | Shotgun Shot 01, Beretta 687 (LilMati) | https://cdn.freesound.org/previews/405/405504_6142149-hq.mp3 | 58 KB | `gun_olympia_a` |
-| Olympia variant | Shotgun Shot (LeMudCrab) | https://cdn.freesound.org/previews/163/163455_2263027-hq.mp3 | 17 KB | `gun_olympia_b` |
-| Stakeout, SPAS-12 | Benelli Nova near, O_21P (FFSL) | `FFSL` + `Nova%2FO_21P.wav` | 3.9 MB | `gun_shotgun_a`, `gun_shotgun_b` |
-| SPAS-12 variant | Shotgun Shot 03 (LilMati) | https://cdn.freesound.org/previews/473/473846_6142149-hq.mp3 | 48 KB | `gun_spas_a` |
-| M1911 | Pistol Shot, Colt 1911 (LeMudCrab) | https://cdn.freesound.org/previews/163/163456_2263027-hq.mp3 | 13 KB | `gun_m1911_a` |
-| M1911 variant | Colt 1911 (areniporgen) | https://cdn.freesound.org/previews/740/740897_15072041-hq.mp3 | 47 KB | `gun_m1911_b` |
-| ASP | ASP Pistol (areniporgen) | https://cdn.freesound.org/previews/734/734061_15072041-hq.mp3 | 51 KB | `gun_asp_a` |
-| ASP variant | 9mm pistol shot (michorvath) | https://cdn.freesound.org/previews/427/427592_3094998-hq.mp3 | 39 KB | `gun_asp_b` |
-| Python | S&W 642 .38 near, V_27P (FFSL) | `FFSL` + `Smith%20%26%20Wesson%20642%2FV_27P.wav` | 6.0 MB | `gun_python_a`, `gun_python_b` |
+| L96A1 | Tikka T3 bolt near, W_29P (FFSL) | `FFSL` + `Tikka%2FW_29P.wav` | 5.6 MB | not shipped |
+| L96A1 variant | Sniper Shot in Field (qubodup) | https://cdn.freesound.org/previews/855/855606_71257-hq.mp3 | 36 KB | not shipped |
+| Dragunov | Sniper Shot (LeMudCrab) | https://cdn.freesound.org/previews/163/163460_2263027-hq.mp3 | 17 KB | not shipped |
+| Olympia | Shotgun Shot 01, Beretta 687 (LilMati) | https://cdn.freesound.org/previews/405/405504_6142149-hq.mp3 | 58 KB | not shipped |
+| Olympia variant | Shotgun Shot (LeMudCrab) | https://cdn.freesound.org/previews/163/163455_2263027-hq.mp3 | 17 KB | not shipped |
+| Stakeout, SPAS-12 | Benelli Nova near, O_21P (FFSL) | `FFSL` + `Nova%2FO_21P.wav` | 3.9 MB | not shipped |
+| SPAS-12 variant | Shotgun Shot 03 (LilMati) | https://cdn.freesound.org/previews/473/473846_6142149-hq.mp3 | 48 KB | not shipped |
+| M1911 | Pistol Shot, Colt 1911 (LeMudCrab) | https://cdn.freesound.org/previews/163/163456_2263027-hq.mp3 | 13 KB | not shipped |
+| M1911 variant | Colt 1911 (areniporgen) | https://cdn.freesound.org/previews/740/740897_15072041-hq.mp3 | 47 KB | not shipped |
+| ASP | ASP Pistol (areniporgen) | https://cdn.freesound.org/previews/734/734061_15072041-hq.mp3 | 51 KB | not shipped |
+| ASP variant | 9mm pistol shot (michorvath) | https://cdn.freesound.org/previews/427/427592_3094998-hq.mp3 | 39 KB | not shipped |
+| Python | S&W 642 .38 near, V_27P (FFSL) | `FFSL` + `Smith%20%26%20Wesson%20642%2FV_27P.wav` | 6.0 MB | not shipped |
 | Grenade launcher | Grenade Launcher (LeMudCrab) | https://cdn.freesound.org/previews/163/163458_2263027-hq.mp3 | 12 KB | `gun_gl_a` |
 | Grenade launcher variant | M203 (qubodup) | https://cdn.freesound.org/previews/162/162402_71257-hq.mp3 | 11 KB | `gun_gl_b` |
 | Suppressed pistol | Springfield 1911 suppressed (areniporgen) | https://cdn.freesound.org/previews/827/827945_15072041-hq.mp3 | 18 KB | `sup_pistol_a` |
@@ -70,11 +70,11 @@ Downloaded 2026-10-07: all 74 URLs succeeded on the first try, so no variant sub
 | Reload (short) | Assault Rifle Reload (qubodup) | https://cdn.freesound.org/previews/815/815879_71257-hq.mp3 | 43 KB | `mech_magout_rifle`, `mech_magin_rifle`, `mech_charge` |
 | Knife swing | Small Knife Whoosh (Shamewap) | https://cdn.freesound.org/previews/389/389690_6861640-hq.mp3 | 33 KB | `foley_knife` |
 | Knife hit | Slicing through flesh (NeoSpica) | https://cdn.freesound.org/previews/504/504615_7704891-hq.mp3 | 24 KB | `foley_stab` |
-| Grenade pin (stand-in ping) | M1 Garand clip ping (serøutōnin--deprivəd) | https://cdn.freesound.org/previews/725/725398_7157894-hq.mp3 | 29 KB | `foley_pin` |
-| Grenade bounce | Dropped metal tin (RossBell) | https://cdn.freesound.org/previews/389/389420_5103176-hq.mp3 | 39 KB | `foley_bounce` |
-| Frag explosion | EOD Explosion (qubodup) | https://cdn.freesound.org/previews/855/855798_71257-hq.mp3 | 42 KB | `boom_frag_a` |
-| Frag variant | Grenade Explosion (unfa) | https://cdn.freesound.org/previews/609/609587_1038806-hq.mp3 | 112 KB | `boom_frag_b` |
-| Flashbang | CTS 7290 flashbang (areniporgen) | https://cdn.freesound.org/previews/693/693421_15072041-hq.mp3 | 24 KB | `boom_flash` |
+| Grenade pin (stand-in ping) | M1 Garand clip ping (serøutōnin--deprivəd) | https://cdn.freesound.org/previews/725/725398_7157894-hq.mp3 | 29 KB | not shipped |
+| Grenade bounce | Dropped metal tin (RossBell) | https://cdn.freesound.org/previews/389/389420_5103176-hq.mp3 | 39 KB | not shipped |
+| Frag explosion | EOD Explosion (qubodup) | https://cdn.freesound.org/previews/855/855798_71257-hq.mp3 | 42 KB | not shipped |
+| Frag variant | Grenade Explosion (unfa) | https://cdn.freesound.org/previews/609/609587_1038806-hq.mp3 | 112 KB | not shipped |
+| Flashbang | CTS 7290 flashbang (areniporgen) | https://cdn.freesound.org/previews/693/693421_15072041-hq.mp3 | 24 KB | not shipped |
 | Ear ringing | Ear Ringing (dbdarby) | https://cdn.freesound.org/previews/365/365956_3131006-hq.mp3 | 160 KB | `ui_ring` |
 | Dry fire | Ruger 10/22 dry fire (serøutōnin--deprivəd) | https://cdn.freesound.org/previews/725/725402_7157894-hq.mp3 | 15 KB | `mech_dryfire_a` |
 | Dry fire variant | Glock 17 trigger (qubodup) | https://cdn.freesound.org/previews/842/842748_71257-hq.mp3 | 8 KB | `mech_dryfire_b` |
@@ -138,6 +138,29 @@ clacks); the shell-casing tinkle after shots (removed; a quiet unclipped slice o
 the dog-tag pickup); the industrial air horn and the klaxon (comical; replaced by restrained radio cues);
 the walkie-talkie power-on and talk-permit chirps and the Kenney UI jingles and pickup blip (jingly).
 
+## Generated sounds (ElevenLabs)
+
+Not downloads: gunshots, grenades and the match intro are generated with ElevenLabs text-to-sound
+(`ELEVENLABS_API_KEY=... npx tsx scripts/gen-sfx-el.ts`, original prompts, three takes each). The raw
+takes are kept in the repo under `audio-src/elevenlabs/` and cut and levelled by `scripts/sfx-build.ts`
+like any recording (recipe src `el/<name>.mp3`). The recordings above that now say "not shipped" were
+the gunshots and grenades before them; the distant gunshot layer, suppressed shots, launchers and
+killstreak blasts are still recordings. Voice callouts (`vo_*`) are ElevenLabs speech from
+`scripts/gen-callouts.ts`.
+
+| Prompt | Takes | Shipped as |
+|---|---|---|
+| `ar` assault rifle | 0-2 | `gun_ar_a`-`gun_ar_c` |
+| `lmg` 7.62 machine gun | 0-2 | `gun_ak_a`-`gun_ak_c` (AKs and 7.62 LMGs) |
+| `smg` 9 mm SMG | 0-2 | `gun_smg_a`-`gun_smg_c` |
+| `sniper` bolt-action | 0-2 | `gun_sniper_a`-`gun_sniper_c` |
+| `shotgun` 12 gauge pump | 0-2 | `gun_shotgun_a`-`gun_shotgun_c` |
+| `pistol` .45 | 1-2 (take 0 is a double shot) | `gun_m1911_a`, `gun_m1911_b` |
+| `magnum` .357 revolver | 0-2 | `gun_python_a`-`gun_python_c` |
+| `frag`, `semtex`, `flash`, `concussion` | 0-2 | `boom_frag_*`, `boom_semtex_*`, `boom_flash_*`, `boom_concussion_*` |
+| `pin`, `bounce` (first clunk only) | 0-2 | `foley_pin_*`, `foley_bounce_*` |
+| `intro_dark` match intro sting | 0-2 | `music_intro_a`-`music_intro_c` |
+
 ## Synthesized radio cues
 
 Not downloads: rendered by `scripts/sfx-build.ts` from `src/shared/defs/sfx-cues.ts` (sine pips at one
@@ -159,6 +182,5 @@ we have.
   recordings and are told apart by which recordings/variants they use, gentle EQ and gain; per-weapon
   playback rate stays within +-6%.
 - The break-action open/close borrows the first and last clacks of the Mosin bolt recording.
-- No real grenade pin pull; the metallic clip ping (cut short) is the stand-in.
 - No recordings for the RC-XD motor (`ks_buzz`), napalm fire (`ks_fire`), the crossbow or the ballistic knife:
   the first two stay synthesized, the wager specials borrow a snap / spring clack from the handling recordings.

@@ -100,3 +100,29 @@ registerTexture('weapons.nadegreen', {
   photos: ['rusty_painted_metal'],
   photo: (c) => c.fromPhoto('rusty_painted_metal', { w: 64, h: 64, tile: 64, filter: 'sepia(1) hue-rotate(45deg) saturate(.8) brightness(.38)' }),
 });
+
+/** Iron-sight dots (pistol three-dot): ivory, drawn emissive so they read in the dark. */
+registerTexture('weapons.dot', {
+  w: 4,
+  h: 4,
+  posterize: false,
+  draw(g) {
+    g.fillStyle = '#f4efe0';
+    g.fillRect(0, 0, 4, 4);
+  },
+  photo: 'none',
+});
+
+/** Shotgun bead: bright polished brass, drawn emissive. */
+registerTexture('weapons.bead', {
+  w: 4,
+  h: 4,
+  posterize: false,
+  draw(g) {
+    g.fillStyle = '#f0c860';
+    g.fillRect(0, 0, 4, 4);
+    g.fillStyle = '#fff0c0';
+    g.fillRect(1, 1, 1, 1);
+  },
+  photo: 'none',
+});

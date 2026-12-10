@@ -44,7 +44,11 @@ sfx.register('ks_rotor', (ctx) => noise(ctx, 0.12, 30, (k) => Math.pow(1 - k, 3)
 sfx.register('ks_prop', (ctx) => tone(ctx, 0.5, (t) => (sq(t, 70) * 0.3 + (Math.random() - 0.5) * 0.2) * 0.5));
 sfx.register('ks_bark', (ctx) => tone(ctx, 0.18, (t) => (sq(t, 380 - t * 900) * 0.6 + (Math.random() - 0.5) * 0.5) * Math.pow(1 - t / 0.18, 1.5)));
 sfx.register('ks_bite', (ctx) => noise(ctx, 0.1, 2, (k) => Math.pow(1 - k, 4)));
-sfx.register('ks_buzz', (ctx) => tone(ctx, 0.1, (t) => (((t * 210) % 1) * 2 - 1) * 0.3));
+// RC-XD motor: a soft low hum (a sine at 95 Hz with a touch of its octave, faded at both ends so
+// the 0.1 s re-triggers blend) rather than the old 210 Hz sawtooth buzz.
+sfx.register('ks_buzz', (ctx) =>
+  tone(ctx, 0.12, (t) => (Math.sin(t * 2 * Math.PI * 95) * 0.8 + Math.sin(t * 2 * Math.PI * 190) * 0.2) * 0.25 * Math.min(1, t / 0.02, (0.12 - t) / 0.02)),
+);
 sfx.register('ks_launch', (ctx) => noise(ctx, 0.8, 2, (k) => (k < 0.1 ? k * 10 : Math.pow(1 - k, 1.5)) * 0.7));
 sfx.register('ks_sentry', (ctx) => noise(ctx, 0.12, 3, (k) => Math.pow(1 - k, 3)));
 sfx.register('ks_fire', (ctx) => noise(ctx, 0.5, 5, () => 0.25));

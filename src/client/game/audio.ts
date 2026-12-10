@@ -391,6 +391,20 @@ export class Sfx {
     }
   }
 
+  /** Fade out and stop every playing voice of an id (a callout cut off by a more urgent one). */
+  stop(id: string): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    for (const v of this.voices.takeAll(id)) {
+      v.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      try {
+        v.src.stop(ctx.currentTime + 0.1);
+      } catch {
+        /* already stopped */
+      }
+    }
+  }
+
   /**
    * A gunshot for a weapon id. Recorded voices are `shot.<weaponId>` / `shot.<weaponId>.sup`
    * (shared/defs/sfx-recipes.ts); remote shots darken with distance and, only at real range

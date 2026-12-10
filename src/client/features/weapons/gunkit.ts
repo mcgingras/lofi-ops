@@ -50,7 +50,7 @@ export interface GunBuild {
 
 /** Adds meshes to a parent. */
 export class Kit {
-  readonly M: Record<'metal' | 'wood' | 'poly' | 'olive' | 'tan' | 'steel' | 'lens' | 'red' | 'brass' | 'shell' | 'body' | 'furn', THREE.Material>;
+  readonly M: Record<'metal' | 'wood' | 'poly' | 'olive' | 'tan' | 'steel' | 'lens' | 'red' | 'brass' | 'shell' | 'dot' | 'bead' | 'body' | 'furn', THREE.Material>;
   constructor(
     readonly root: THREE.Object3D,
     /** The material maker (builders with their own textures use it: the wonder weapons). */
@@ -76,6 +76,8 @@ export class Kit {
       red: mat('weapons.red', { emissive: 1 }),
       brass: mat('weapons.brass', { rep: 0.1 }),
       shell: mat('weapons.shell', { rep: 0.05 }),
+      dot: mat('weapons.dot', { emissive: 0.85 }),
+      bead: mat('weapons.bead', { emissive: 0.7 }),
       body: camoM ?? metal,
       furn,
     };
@@ -125,6 +127,165 @@ export class Kit {
     return z0 - len;
   }
 
+  // ------------------------------------------------------------------------- iron sights
+  // One sight picture per weapon family, so a glance down the sights says what is in your hands:
+  //   rifles: a round rear aperture close to the eye ringing a winged front post (`ringRear`, `wingedFront`)
+  //   SMGs: a wide open U rear around a round hooded front post (`openRear`, `hoodedFront`)
+  //   LMGs: a deep, wide V rear over a tall, thick front post (`forkRear`, `tallFront`)
+  //   shotguns: no rear sight, a flat rib running out to a fat bright bead with a mid bead under it (`beadRib`)
+  //   pistols: a square notch with two ivory dots and a front post with a third (`notchRear`, `dotFront`)
+  //   machine pistols: a plain black notch and a red fibre front (`notchRear`, `dotFront`)
+  // Every helper puts its aim feature on x = 0 at the sight line `sy`, which the ADS pose places on
+  // the screen centre: the front post's top (the bead's centre on shotguns) is the aim point. A
+  // `parent` other than the root is a group offset from it without rotation (a pistol slide).
+
+  /** Aim feature of the front sight and centre of the rear one, in root space (tests read them). */
+  readonly irons: { front?: THREE.Vector3; rear?: THREE.Vector3 } = {};
+
+  private mark(which: 'front' | 'rear', y: number, z: number, parent: THREE.Object3D) {
+    if (this.irons[which]) return; // a second gun (dual wield) repeats the first's sights
+    const v = new THREE.Vector3(0, y, z);
+    if (parent !== this.root) v.add(parent.position);
+    this.irons[which] = v;
+  }
+
+  /**
+   * Rifle rear aperture at z: a round ring centred on the sight line (open middle `hole`) on a stem
+   * down to `base`. Folded flat on the receiver when an optic is fitted.
+   */
+  ringRear(z: number, sy: number, base: number, folded = false, hole = 0.0105, wall = 0.006, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    this.box(0.03, 0.01, 0.03, M.metal, 0, base + 0.005, z, 0, 0, 0, parent);
+    if (folded) {
+      this.box(0.024, 0.008, 0.034, M.metal, 0, base + 0.014, z, 0, 0, 0, parent);
+      return;
+    }
+    const r = hole + wall / 2;
+    const ring = this.group(0, sy, z, parent);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      this.box(2 * r * Math.tan(Math.PI / 12) + 0.001, wall, 0.008, M.metal, Math.sin(a) * r, Math.cos(a) * r, 0, 0, 0, -a, ring);
+    }
+    const stemTop = sy - hole - wall * 0.5;
+    if (stemTop > base) this.box(0.012, stemTop - base, 0.01, M.metal, 0, (stemTop + base) / 2, z, 0, 0, 0, parent);
+    // Protective ears either side of the ring.
+    for (const s of [-1, 1]) this.box(0.006, sy + 0.004 - base, 0.014, M.metal, s * (hole + wall + 0.006), (sy + 0.004 + base) / 2, z, 0, 0, 0, parent);
+    this.mark('rear', sy, z, parent);
+  }
+
+  /** Rifle front sight: a slim post (top on the sight line) between two taller protective ears. */
+  wingedFront(z: number, sy: number, base: number, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    this.box(0.044, 0.012, 0.02, M.metal, 0, base + 0.006, z, 0, 0, 0, parent);
+    this.box(0.008, sy - base, 0.01, M.metal, 0, (sy + base) / 2, z, 0, 0, 0, parent);
+    for (const s of [-1, 1]) this.box(0.006, sy + 0.006 - base, 0.012, M.metal, s * 0.02, (sy + 0.006 + base) / 2, z, 0, 0, 0, parent);
+    this.mark('front', sy, z, parent);
+  }
+
+  /** SMG rear: a wide open U (low floor, two square ears) the hooded front sits inside; folded flat under an optic. */
+  openRear(z: number, sy: number, base: number, folded = false, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    if (folded) {
+      this.box(0.04, 0.01, 0.02, M.metal, 0, base + 0.005, z, 0, 0, 0, parent);
+      return;
+    }
+    const floor = sy - 0.012;
+    this.box(0.05, floor - base, 0.012, M.metal, 0, (floor + base) / 2, z, 0, 0, 0, parent);
+    for (const s of [-1, 1]) this.box(0.006, sy - 0.002 - base, 0.012, M.metal, s * 0.022, (sy - 0.002 + base) / 2, z, 0, 0, 0, parent);
+    this.mark('rear', sy, z, parent);
+  }
+
+  /** SMG front: a post standing in a closed round hood (a ring around the aim point). */
+  hoodedFront(z: number, sy: number, base: number, hole = 0.017, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    const wall = 0.005;
+    const r = hole + wall / 2;
+    const hood = this.group(0, sy, z, parent);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      this.box(2 * r * Math.tan(Math.PI / 12) + 0.001, wall, 0.02, M.metal, Math.sin(a) * r, Math.cos(a) * r, 0, 0, 0, -a, hood);
+    }
+    const low = sy - hole;
+    this.box(0.007, sy - low + 0.002, 0.008, M.metal, 0, (sy + low) / 2 - 0.001, z, 0, 0, 0, parent);
+    if (low - wall > base) this.box(0.02, low - wall - base, 0.02, M.metal, 0, (low - wall + base) / 2, z, 0, 0, 0, parent);
+    this.mark('front', sy, z, parent);
+  }
+
+  /** LMG rear: a deep, wide V (two slanted leaves over a block) the tall front post stands in; folded flat under an optic. */
+  forkRear(z: number, sy: number, base: number, folded = false, depth = 0.028, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    if (folded) {
+      this.box(0.04, 0.01, 0.024, M.metal, 0, base + 0.005, z, 0, 0, 0, parent);
+      return;
+    }
+    const apex = sy - Math.min(depth, sy - base - 0.006); // a receiver close under the line makes it shallower
+    const th = 0.62; // leaf angle above horizontal
+    const L = 0.036;
+    const t = 0.01;
+    for (const s of [-1, 1]) {
+      // The leaf's inner (upper) edge runs from the apex up and out.
+      const dx = s * Math.cos(th);
+      const dy = Math.sin(th);
+      const nx = -s * Math.sin(th);
+      const ny = Math.cos(th);
+      this.box(L, t, 0.012, M.metal, dx * (L / 2) - nx * (t / 2), apex + dy * (L / 2) - ny * (t / 2), z, 0, 0, s * th, parent);
+    }
+    this.box(0.03, apex - 0.004 - base, 0.012, M.metal, 0, (apex - 0.004 + base) / 2, z, 0, 0, 0, parent);
+    this.mark('rear', sy, z, parent);
+  }
+
+  /** LMG front: a tall, thick, slightly tapered post with a square top on the sight line. */
+  tallFront(z: number, sy: number, base: number, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    const h = sy - base;
+    this.box(0.04, 0.014, 0.03, M.metal, 0, base + 0.007, z, 0, 0, 0, parent);
+    this.box(0.02, h * 0.55, 0.014, M.metal, 0, base + h * 0.275, z, 0, 0, 0, parent);
+    this.box(0.015, h * 0.45, 0.012, M.metal, 0, sy - h * 0.225, z, 0, 0, 0, parent);
+    this.mark('front', sy, z, parent);
+  }
+
+  /**
+   * Shotgun bead: a flat rib from `zRib` out to `zFront`, a fat bright bead centred on the sight line
+   * at the front, and a small mid bead stacked just under it (the two read as a figure 8 when the
+   * gun is straight). `eye` is the eye's z in this frame (-adsZ), to stack the beads.
+   */
+  beadRib(zFront: number, zRib: number, sy: number, eye: number, parent: THREE.Object3D = this.root, rf = 0.0105): void {
+    const M = this.M;
+    const ribY = sy - rf - 0.003;
+    const len = zRib - zFront;
+    this.box(0.014, 0.004, len, M.metal, 0, ribY, (zFront + zRib) / 2, 0, 0, 0, parent);
+    this.box(0.004, 0.0045, len, M.poly, 0, ribY + 0.0003, (zFront + zRib) / 2, 0, 0, 0, parent); // groove
+    for (let z = zRib - 0.05; z > zFront + 0.03; z -= 0.06) this.box(0.008, 0.008, 0.012, M.metal, 0, ribY - 0.006, z, 0, 0, 0, parent); // vent posts
+    this.cyl(rf, 0.01, M.bead, 0, sy, zFront, 8, parent);
+    this.cyl(0.003, rf - 0.001, M.metal, 0, sy - rf * 0.5, zFront, 6, parent, 'y'); // stalk
+    const zMid = (zFront + zRib) / 2;
+    const rm = 0.0045;
+    const df = eye - zFront;
+    const dm = eye - zMid;
+    this.cyl(rm, 0.006, M.bead, 0, sy - (rf * dm) / df - rm, zMid, 6, parent);
+    this.mark('front', sy, zFront, parent);
+  }
+
+  /**
+   * Pistol / machine pistol rear: a blade with a square notch whose floor sits `depth` under the
+   * sight line (the top of the blade is level with the front post's top). `dots` adds two ivory dots
+   * either side of the notch.
+   */
+  notchRear(z: number, sy: number, base: number, dots: boolean, parent: THREE.Object3D = this.root, notch = 0.011, depth = 0.008): void {
+    const M = this.M;
+    const w = 0.036;
+    const floor = sy - depth;
+    this.box(w, floor - base, 0.01, M.metal, 0, (floor + base) / 2, z, 0, 0, 0, parent);
+    const side = (w - notch) / 2;
+    for (const s of [-1, 1]) {
+      const x = s * (notch / 2 + side / 2);
+      this.box(side, depth, 0.01, M.metal, x, sy - depth / 2, z, 0, 0, 0, parent);
+      if (dots) this.box(0.0045, 0.0045, 0.002, M.dot, s * (notch / 2 + 0.0045), sy - depth * 0.5, z + 0.0055, 0, 0, 0, parent);
+    }
+    this.mark('rear', sy, z, parent);
+  }
+
+  /** Plain front post and rear block (the China Lake's sights). */
   frontPost(z: number, y: number, h = 0.05): void {
     this.box(0.012, h, 0.012, this.M.metal, 0, y - h / 2, z);
     this.box(0.03, 0.012, 0.03, this.M.metal, 0, y - h, z);
@@ -132,6 +293,15 @@ export class Kit {
 
   rearSight(z: number, y: number): void {
     this.box(0.035, 0.022, 0.02, this.M.metal, 0, y - 0.011, z);
+  }
+
+  /** Pistol front post (top on the sight line) with a dot on its rear face: ivory, red fibre, or none. */
+  dotFront(z: number, sy: number, base: number, dot: 'ivory' | 'fibre' | null, parent: THREE.Object3D = this.root): void {
+    const M = this.M;
+    this.box(0.006, sy - base, 0.01, M.metal, 0, (sy + base) / 2, z, 0, 0, 0, parent);
+    if (dot === 'ivory') this.box(0.0042, 0.0042, 0.002, M.dot, 0, sy - 0.0034, z + 0.0055, 0, 0, 0, parent);
+    if (dot === 'fibre') this.box(0.0042, 0.006, 0.012, M.red, 0, sy - 0.0034, z, 0, 0, 0, parent);
+    this.mark('front', sy, z, parent);
   }
 
   /** Pistol grip under the receiver (z = its top centre). */
@@ -184,13 +354,9 @@ export class Kit {
     this.box(0.018, h, 0.025, mat, 0, y + h / 2, z0);
     this.box(0.018, h, 0.025, mat, 0, y + h / 2, z1);
     this.box(0.022, 0.016, Math.abs(z1 - z0) + 0.03, mat, 0, y + h, (z0 + z1) / 2);
-    // Peep: a ring of four bars around the sight line (see-through centre).
+    // The rifle rear aperture on top of the handle's back end.
     const sy = y + h + 0.026;
-    const zr = Math.max(z0, z1) - 0.01;
-    this.box(0.026, 0.006, 0.012, this.M.metal, 0, sy + 0.009, zr);
-    this.box(0.026, 0.006, 0.012, this.M.metal, 0, sy - 0.009, zr);
-    this.box(0.006, 0.024, 0.012, this.M.metal, -0.01, sy, zr);
-    this.box(0.006, 0.024, 0.012, this.M.metal, 0.01, sy, zr);
+    this.ringRear(Math.max(z0, z1) - 0.01, sy, y + h + 0.008);
     return sy;
   }
 
@@ -305,6 +471,9 @@ export const FURNITURE: Record<string, 'wood' | 'poly' | 'olive' | 'tan'> = {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** A sight-line optic is fitted (the iron rear sight folds down under it). */
+const hasOptic = (atts: readonly string[]) => atts.includes('reddot') || atts.includes('reflex') || atts.includes('acog');
+
 /** Rifle tail: optics + muzzle + underbarrel attachments shared by long guns. */
 function longGunAttachments(k: Kit, atts: readonly string[], o: { mountZ: number; mountY: number; tip: number; boreY: number; guardZ: number; guardY: number; sightY: number; adsZ: number }): { sightY: number; adsZ: number; tip: number } {
   let { sightY, adsZ, tip } = o;
@@ -326,8 +495,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.05, 0.03, 0.2, M.metal, 0, 0.045, -0.32); // gas tube
     const tip = k.barrel(-0.43, 0.34, 0.013, 0.012);
     k.cyl(0.018, 0.04, M.metal, 0, 0.012, tip + 0.02);
-    k.frontPost(-0.66, 0.088, 0.05);
-    k.rearSight(-0.1, 0.085);
+    k.wingedFront(-0.66, 0.088, 0.03);
+    k.ringRear(0.12, 0.088, 0.065, hasOptic(atts));
     const mag = k.magazine(-0.08, -0.045, atts, (g, l) => k.curvedMag(g, 0.2 * l, 0.05, 0.085));
     k.pistolGrip(0.11, -0.045);
     k.stock(0.19, 0.27, -0.02, 0.11, M.furn, 0.03);
@@ -344,14 +513,14 @@ export const GUNS: Record<string, GunBuilder> = {
     k.cyl(0.044, 0.02, M.metal, 0, 0.0, -0.18, 6);
     const tip = k.barrel(-0.47, 0.3, 0.012, 0.0);
     k.cyl(0.016, 0.05, M.metal, 0, 0, tip + 0.02); // flash hider
-    // Triangle front sight post.
+    // Triangle front sight tower.
     k.box(0.012, 0.09, 0.02, M.metal, 0, 0.045, -0.56, 0.2);
-    k.box(0.01, 0.03, 0.01, M.metal, 0, 0.11, -0.565);
     const sightY = k.carryHandle(-0.12, 0.12, 0.042);
+    k.wingedFront(-0.565, sightY, 0.08);
     const mag = k.magazine(-0.08, -0.075, atts, (g, l) => k.straightMag(g, 0.17 * l, 0.042, 0.07, M.metal, 0.12));
     k.pistolGrip(0.12, -0.04, M.poly);
     k.stock(0.17, 0.3, -0.005, 0.1, M.furn, 0.035);
-    const r = longGunAttachments(k, atts, { mountZ: 0, mountY: sightY - 0.01, tip, boreY: 0, guardZ: -0.34, guardY: -0.04, sightY: 0.114, adsZ: -0.46 });
+    const r = longGunAttachments(k, atts, { mountZ: 0, mountY: sightY - 0.01, tip, boreY: 0, guardZ: -0.34, guardY: -0.04, sightY, adsZ: -0.46 });
     return { muzzle: V(0, 0, r.tip), sightY: r.sightY, adsZ: r.adsZ, grip: V(0.005, -0.1, 0.13), fore: V(-0.012, -0.045, -0.3), parts: { mag }, pistol: false };
   },
 
@@ -364,14 +533,14 @@ export const GUNS: Record<string, GunBuilder> = {
     k.cyl(0.022, 0.12, M.metal, 0, 0, tip0 - 0.05, 6); // moderator
     const tip = tip0 - 0.11;
     k.box(0.012, 0.09, 0.02, M.metal, 0, 0.045, -0.37, 0.2);
-    k.box(0.01, 0.03, 0.01, M.metal, 0, 0.11, -0.375);
     const sightY = k.carryHandle(-0.12, 0.12, 0.042);
+    k.wingedFront(-0.375, sightY, 0.08);
     const mag = k.magazine(-0.08, -0.075, atts, (g, l) => k.straightMag(g, 0.17 * l, 0.042, 0.07, M.metal, 0.12));
     k.pistolGrip(0.12, -0.04, M.poly);
     // Collapsible stock: buffer tube + short butt.
     k.cyl(0.02, 0.2, M.metal, 0, 0.0, 0.27, 6);
     k.box(0.05, 0.1, 0.09, M.poly, 0, -0.025, 0.34);
-    const r = longGunAttachments(k, atts, { mountZ: 0, mountY: sightY - 0.01, tip, boreY: 0, guardZ: -0.26, guardY: -0.04, sightY: 0.114, adsZ: -0.44 });
+    const r = longGunAttachments(k, atts, { mountZ: 0, mountY: sightY - 0.01, tip, boreY: 0, guardZ: -0.26, guardY: -0.04, sightY, adsZ: -0.44 });
     return { muzzle: V(0, 0, r.tip), sightY: r.sightY, adsZ: r.adsZ, grip: V(0.005, -0.1, 0.13), fore: V(-0.012, -0.045, -0.24), parts: { mag }, pistol: false };
   },
 
@@ -387,8 +556,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.02, 0.07, 0.025, M.poly, 0, 0.08, -0.36);
     k.box(0.02, 0.07, 0.025, M.poly, 0, 0.08, 0.1);
     k.box(0.024, 0.02, 0.5, M.poly, 0, 0.12, -0.12);
-    k.box(0.02, 0.02, 0.02, M.metal, 0, 0.14, 0.08);
-    k.box(0.008, 0.025, 0.008, M.metal, 0, 0.142, -0.36);
+    k.ringRear(0.08, 0.152, 0.13);
+    k.wingedFront(-0.36, 0.152, 0.13);
     const mag = k.magazine(0.18, -0.055, atts, (g, l) => k.straightMag(g, 0.16 * l, 0.04, 0.07, M.metal, 0.15));
     k.pistolGrip(-0.06, -0.055, M.poly);
     // Folded bipod legs under the handguard.
@@ -405,8 +574,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.08, 0.075, 0.22, M.furn, 0, -0.005, -0.31);
     const tip = k.barrel(-0.42, 0.3, 0.013, 0.012);
     k.cyl(0.018, 0.06, M.metal, 0, 0.012, tip + 0.03, 6);
-    k.box(0.012, 0.07, 0.014, M.metal, 0, 0.06, -0.62);
-    k.box(0.012, 0.025, 0.012, M.metal, 0, 0.078, -0.1); // rear flip sight
+    k.wingedFront(-0.62, 0.095, 0.025);
+    k.ringRear(0.12, 0.095, 0.065, hasOptic(atts));
     const mag = k.magazine(-0.08, -0.045, atts, (g, l) => k.curvedMag(g, 0.22 * l, 0.05, 0.085, M.metal));
     k.pistolGrip(0.11, -0.045, M.poly);
     k.skeletonStock(0.2, 0.3, -0.01, M.metal);
@@ -425,8 +594,8 @@ export const GUNS: Record<string, GunBuilder> = {
     const tip = k.barrel(-0.3, 0.3, 0.013, 0.01);
     k.cyl(0.017, 0.06, M.metal, 0, 0.01, tip + 0.03);
     k.rail(-0.2, 0.1, 0.045);
-    k.box(0.03, 0.03, 0.02, M.metal, 0, 0.075, 0.05);
-    k.box(0.008, 0.03, 0.008, M.metal, 0, 0.074, -0.22);
+    k.ringRear(0.08, 0.09, 0.058, hasOptic(atts));
+    k.wingedFront(-0.22, 0.09, 0.058);
     const mag = k.magazine(0.18, -0.065, atts, (g, l) => k.straightMag(g, 0.15 * l, 0.04, 0.07, M.poly, 0.15));
     k.box(0.04, 0.11, 0.05, M.furn, 0, -0.11, -0.03, -0.25); // pistol grip
     if (!atts.includes('gl') && !atts.includes('grip')) k.box(0.035, 0.1, 0.035, M.furn, 0, -0.09, -0.23, 0.1); // folding foregrip
@@ -457,22 +626,13 @@ export const GUNS: Record<string, GunBuilder> = {
     // A2 front sight tower over the gas block.
     k.box(0.03, 0.03, 0.03, M.metal, 0, 0.0, -0.56);
     k.box(0.012, 0.075, 0.02, M.metal, 0, 0.045, -0.56, 0.2);
-    k.box(0.03, 0.01, 0.014, M.metal, 0, 0.078, -0.56);
-    k.box(0.008, 0.02, 0.008, M.metal, 0, 0.083, -0.565);
+    k.wingedFront(-0.565, 0.093, 0.072);
     const opt = k.optic(atts, -0.02, 0.058);
-    // Flip-up rear sight on the back of the rail: up for irons, folded under an optic.
+    // Flip-up rear aperture on the back of the rail: up for irons, folded under an optic.
     let sightY = 0.093;
     let adsZ = -0.46;
-    if (opt) {
-      ({ sightY, adsZ } = opt);
-      k.box(0.03, 0.012, 0.04, M.metal, 0, 0.064, 0.13);
-    } else {
-      k.box(0.03, 0.012, 0.04, M.metal, 0, 0.064, 0.13);
-      k.box(0.006, 0.03, 0.012, M.metal, -0.013, 0.08, 0.12);
-      k.box(0.006, 0.03, 0.012, M.metal, 0.013, 0.08, 0.12);
-      k.box(0.026, 0.006, 0.012, M.metal, 0, sightY + 0.009, 0.12);
-      k.box(0.026, 0.006, 0.012, M.metal, 0, sightY - 0.009, 0.12);
-    }
+    if (opt) ({ sightY, adsZ } = opt);
+    k.ringRear(0.12, 0.093, 0.056, !!opt);
     const mag = k.magazine(-0.08, -0.075, atts, (g, l) => k.straightMag(g, 0.17 * l, 0.042, 0.07, M.metal, 0.12));
     k.pistolGrip(0.12, -0.05, M.poly);
     k.stock(0.17, 0.34, -0.005, 0.1, M.furn, 0.035);
@@ -507,18 +667,11 @@ export const GUNS: Record<string, GunBuilder> = {
     let sightY = 0.093;
     let adsZ = -0.45;
     // Flip-up front sight on the end of the rail and a rear aperture (folded under an optic).
-    k.box(0.03, 0.012, 0.03, M.metal, 0, 0.067, -0.45);
-    if (opt) ({ sightY, adsZ } = opt);
-    else {
-      k.box(0.008, 0.03, 0.03, M.metal, -0.012, 0.075, -0.45, 0.25);
-      k.box(0.008, 0.03, 0.03, M.metal, 0.012, 0.075, -0.45, 0.25);
-      k.box(0.007, 0.022, 0.008, M.metal, 0, 0.082, -0.455);
-      k.box(0.03, 0.012, 0.03, M.metal, 0, 0.067, 0.13);
-      k.box(0.03, 0.006, 0.01, M.metal, 0, sightY + 0.01, 0.125);
-      k.box(0.03, 0.006, 0.01, M.metal, 0, sightY - 0.01, 0.125);
-      k.box(0.006, 0.026, 0.01, M.metal, -0.012, sightY, 0.125);
-      k.box(0.006, 0.026, 0.01, M.metal, 0.012, sightY, 0.125);
-    }
+    if (opt) {
+      ({ sightY, adsZ } = opt);
+      k.box(0.03, 0.012, 0.03, M.metal, 0, 0.064, -0.45); // front folded
+    } else k.wingedFront(-0.45, 0.093, 0.058);
+    k.ringRear(0.125, 0.093, 0.058, !!opt);
     const mag = k.magazine(-0.08, -0.09, atts, (g, l) => k.straightMag(g, 0.16 * l, 0.044, 0.072, M.poly, 0.13));
     k.box(0.044, 0.12, 0.055, M.poly, 0, -0.105, 0.11, -0.3); // grip
     k.box(0.012, 0.02, 0.07, M.metal, 0, -0.06, 0.04); // trigger guard
@@ -539,8 +692,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.06, 0.08, 0.3, M.body, 0, 0, 0);
     k.box(0.064, 0.05, 0.12, M.poly, 0, -0.02, -0.18);
     const tip = k.barrel(-0.24, 0.06, 0.012, 0.0);
-    k.box(0.014, 0.05, 0.02, M.metal, 0, 0.055, -0.2); // front sight hood
-    k.box(0.03, 0.03, 0.03, M.metal, 0, 0.06, 0.12); // drum rear sight
+    k.hoodedFront(-0.2, 0.08, 0.04);
+    k.openRear(0.12, 0.08, 0.04, hasOptic(atts));
     if (!atts.includes('grip')) k.box(0.035, 0.11, 0.04, M.poly, 0, -0.1, -0.18, 0.15); // vertical grip
     const mag = k.magazine(-0.06, -0.04, atts, (g, l) => k.curvedMag(g, 0.16 * l, 0.036, 0.06, M.metal));
     k.pistolGrip(0.08, -0.04, M.poly);
@@ -557,8 +710,8 @@ export const GUNS: Record<string, GunBuilder> = {
     const tip0 = k.barrel(-0.31, 0.06, 0.013, 0.012);
     k.cyl(0.025, 0.08, M.metal, 0, 0.012, tip0 - 0.04, 6); // booster
     const tip = tip0 - 0.08;
-    k.box(0.012, 0.05, 0.012, M.metal, 0, 0.065, -0.3);
-    k.rearSight(0.12, 0.085);
+    k.hoodedFront(-0.3, 0.088, 0.025);
+    k.openRear(0.12, 0.088, 0.065, hasOptic(atts));
     const mag = k.magazine(-0.07, -0.044, atts, (g, l) => k.curvedMag(g, 0.18 * l, 0.048, 0.08, M.wood));
     k.pistolGrip(0.1, -0.044, M.furn);
     k.skeletonStock(0.17, 0.26, -0.01, M.metal);
@@ -572,8 +725,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.cyl(0.03, 0.12, M.metal, 0, 0.0, -0.22, 8); // barrel shroud
     for (let i = 0; i < 4; i++) k.box(0.062, 0.006, 0.01, M.poly, 0, 0.0, -0.18 - i * 0.025);
     const tip = k.barrel(-0.28, 0.06, 0.011, 0.0);
-    k.box(0.012, 0.045, 0.014, M.metal, 0, 0.055, -0.15);
-    k.box(0.03, 0.03, 0.02, M.metal, 0, 0.055, 0.14);
+    k.hoodedFront(-0.15, 0.078, 0.035);
+    k.openRear(0.14, 0.078, 0.035, hasOptic(atts));
     const mag = k.magazine(-0.07, -0.035, atts, (g, l) => k.straightMag(g, 0.18 * l, 0.034, 0.05, M.metal, 0.02));
     k.pistolGrip(0.1, -0.035, M.poly);
     // Wire stock.
@@ -603,12 +756,10 @@ export const GUNS: Record<string, GunBuilder> = {
     for (let i = 0; i < 3; i++) k.box(0.066, 0.006, 0.012, M.poly, 0, -0.012, -0.2 - i * 0.04);
     const tip0 = k.barrel(-0.36, 0.06, 0.012, 0.005);
     k.cyl(0.016, 0.025, M.metal, 0, 0.005, tip0 + 0.012); // tri-lug
-    // Hooded front sight at the end of the tube, drum rear sight.
-    k.box(0.026, 0.02, 0.026, M.metal, 0, 0.055, -0.37);
-    for (const s of [-1, 1]) k.box(0.005, 0.035, 0.02, M.metal, s * 0.012, 0.08, -0.37);
-    k.frontPost(-0.37, 0.088, 0.025);
+    // Hooded front sight at the end of the tube, drum under the rear sight.
+    k.hoodedFront(-0.37, 0.088, 0.05);
     k.cyl(0.018, 0.026, M.metal, 0, 0.06, 0.13, 8, k.root, 'x');
-    k.rearSight(0.13, 0.088);
+    k.openRear(0.13, 0.088, 0.065, hasOptic(atts));
     const mag = k.magazine(-0.07, -0.04, atts, (g, l) => k.curvedMag(g, 0.17 * l, 0.034, 0.055, M.metal));
     k.pistolGrip(0.09, -0.04, M.poly);
     k.stock(0.17, 0.26, -0.005, 0.1, M.furn, 0.02);
@@ -628,8 +779,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.012, 0.022, 0.03, M.metal, -0.04, 0.03, -0.17); // charging handle
     const tip0 = k.barrel(-0.32, 0.07, 0.013, 0.005);
     k.cyl(0.017, 0.03, M.metal, 0, 0.005, tip0 + 0.015, 6);
-    k.box(0.012, 0.035, 0.014, M.metal, 0, 0.09, -0.19); // front post on the rail
-    k.box(0.03, 0.025, 0.02, M.metal, 0, 0.083, 0.13); // rear aperture block
+    k.hoodedFront(-0.19, 0.1, 0.075);
+    k.openRear(0.13, 0.1, 0.075, hasOptic(atts));
     const mag = k.magazine(-0.08, -0.05, atts, (g, l) => k.straightMag(g, 0.17 * l, 0.04, 0.07, M.poly, 0.1));
     k.box(0.044, 0.12, 0.05, M.furn, 0, -0.105, 0.1, -0.22); // integral grip
     k.box(0.012, 0.02, 0.07, M.furn, 0, -0.06, 0.03); // trigger guard
@@ -655,8 +806,8 @@ export const GUNS: Record<string, GunBuilder> = {
     const tip0 = k.barrel(-0.33, 0.06, 0.012, 0.0);
     k.cyl(0.016, 0.03, M.metal, 0, 0.0, tip0 + 0.015, 6);
     // Flip-up sights on the rail.
-    k.box(0.01, 0.03, 0.012, M.metal, 0, 0.072, -0.23);
-    k.box(0.028, 0.025, 0.014, M.metal, 0, 0.07, 0.14);
+    k.hoodedFront(-0.23, 0.085, 0.056);
+    k.openRear(0.14, 0.085, 0.056, hasOptic(atts));
     const mag = k.magazine(-0.15, -0.09, atts, (g, l) => k.straightMag(g, 0.15 * l, 0.034, 0.055, M.poly, 0.05));
     k.box(0.04, 0.12, 0.05, M.furn, 0, -0.1, 0.09, -0.35); // raked grip
     k.box(0.012, 0.02, 0.06, M.furn, 0, -0.06, 0.02); // trigger guard
@@ -717,8 +868,8 @@ export const GUNS: Record<string, GunBuilder> = {
     for (let i = 0; i < 5; i++) for (const s of [-1, 1]) k.box(0.004, 0.012, 0.018, M.poly, s * 0.029, 0.0, -0.18 - i * 0.03);
     const tip0 = k.barrel(-0.32, 0.04, 0.011, 0.0);
     k.box(0.04, 0.02, 0.03, M.metal, 0, -0.04, -0.29); // front grip lug
-    k.frontPost(-0.3, 0.075, 0.04);
-    k.box(0.03, 0.025, 0.02, M.metal, 0, 0.05, 0.13); // rear notch
+    k.hoodedFront(-0.3, 0.075, 0.03);
+    k.openRear(0.13, 0.075, 0.035, hasOptic(atts));
     // Casket mag: wide and deep.
     const mag = k.magazine(-0.08, -0.035, atts, (g, l) => k.straightMag(g, 0.16 * l, 0.05, 0.075, M.metal, 0.03));
     k.pistolGrip(0.09, -0.035, M.poly);
@@ -740,11 +891,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.066, 0.05, 0.1, M.furn, 0, -0.025, -0.13); // fore grip panel
     const tip0 = k.barrel(-0.17, 0.07, 0.012, 0.005);
     k.cyl(0.02, 0.025, M.metal, 0, 0.005, -0.18, 6); // barrel nut
-    // Front sight ears and a flip rear sight.
-    k.box(0.03, 0.02, 0.02, M.metal, 0, 0.06, -0.15);
-    for (const s of [-1, 1]) k.box(0.005, 0.03, 0.016, M.metal, s * 0.012, 0.08, -0.15);
-    k.frontPost(-0.15, 0.085, 0.02);
-    k.box(0.03, 0.025, 0.02, M.metal, 0, 0.073, 0.1);
+    k.hoodedFront(-0.15, 0.085, 0.05);
+    k.openRear(0.1, 0.085, 0.06, hasOptic(atts));
     // The grip with the magazine running up through it (mag well = the grip).
     k.box(0.05, 0.13, 0.065, M.furn, 0, -0.105, 0.03, -0.12);
     k.box(0.02, 0.05, 0.02, M.metal, 0, -0.09, 0.07, -0.12); // grip safety
@@ -765,8 +913,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.06, 0.022, 0.32, M.metal, 0, 0.058, -0.02);
     k.box(0.08, 0.08, 0.28, M.furn, 0, -0.005, -0.35);
     const tip = k.barrel(-0.49, 0.42, 0.016, 0.012);
-    k.frontPost(-0.86, 0.09, 0.055);
-    k.rearSight(-0.1, 0.088);
+    k.tallFront(-0.86, 0.09, 0.026);
+    k.forkRear(0.1, 0.09, 0.069, hasOptic(atts));
     // Bipod legs folded along the barrel.
     k.box(0.01, 0.01, 0.26, M.metal, 0.018, -0.01, -0.72);
     k.box(0.01, 0.01, 0.26, M.metal, -0.018, -0.01, -0.72);
@@ -804,8 +952,8 @@ export const GUNS: Record<string, GunBuilder> = {
     // Bipod folded along the barrel.
     k.box(0.03, 0.02, 0.03, M.metal, 0, -0.02, -0.88);
     for (const s of [-1, 1]) k.box(0.01, 0.01, 0.24, M.metal, s * 0.02, -0.025, -0.76);
-    k.frontPost(-0.93, 0.095, 0.07);
-    k.rearSight(0.03, 0.095);
+    k.tallFront(-0.93, 0.095, 0.028);
+    k.forkRear(0.08, 0.095, 0.069, hasOptic(atts));
     // Ammo can on the left with the belt running up into the feed tray.
     const mag = k.magazine(-0.06, -0.045, atts, (g, l) => {
       k.box(0.1, 0.12 * l, 0.12, M.olive, -0.02, -0.06 * l, 0, 0, 0, 0, g);
@@ -831,8 +979,8 @@ export const GUNS: Record<string, GunBuilder> = {
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.box(0.004, 0.012, 0.02, M.poly, s * 0.035, 0.01, -0.225 - i * 0.05);
     const tip0 = k.barrel(-0.49, 0.2, 0.012, 0.01);
     k.cyl(0.016, 0.05, M.metal, 0, 0.01, tip0 + 0.025);
-    k.frontPost(-0.47, 0.085, 0.05);
-    k.rearSight(0.08, 0.085);
+    k.tallFront(-0.47, 0.085, 0.042);
+    k.forkRear(0.08, 0.085, 0.06, hasOptic(atts));
     const mag = k.magazine(-0.05, -0.04, atts, (g, l) => {
       k.box(0.085, 0.1 * l, 0.1, M.poly, -0.012, -0.05 * l, 0, 0, 0, 0, g);
       k.box(0.088, 0.012, 0.104, M.metal, -0.012, -0.1 * l, 0, 0, 0, 0, g);
@@ -858,14 +1006,10 @@ export const GUNS: Record<string, GunBuilder> = {
     const tip0 = k.barrel(-0.5, 0.36, 0.015, 0.01);
     k.cyl(0.02, 0.07, M.metal, 0, 0.01, tip0 + 0.035, 6); // flash hider
     for (const s of [-1, 1]) k.box(0.004, 0.02, 0.05, M.poly, s * 0.02, 0.01, tip0 + 0.035);
-    // Hooded front sight on the end of the cocking tube.
-    k.box(0.03, 0.03, 0.03, M.metal, 0, 0.06, -0.58);
-    for (const s of [-1, 1]) k.box(0.006, 0.04, 0.022, M.metal, s * 0.014, 0.085, -0.58);
-    k.box(0.034, 0.006, 0.022, M.metal, 0, 0.106, -0.58);
-    k.frontPost(-0.58, 0.095, 0.03);
-    // Drum rear sight.
+    // Tall front post past the end of the cocking tube; drum under the rear sight.
+    k.tallFront(-0.58, 0.105, 0.024);
     k.cyl(0.02, 0.03, M.metal, 0, 0.068, 0.12, 8, k.root, 'x');
-    k.rearSight(0.12, 0.095);
+    k.forkRear(0.12, 0.105, 0.075, hasOptic(atts));
     // Bipod folded under the handguard.
     k.box(0.04, 0.02, 0.03, M.metal, 0, -0.05, -0.5);
     for (const s of [-1, 1]) k.box(0.01, 0.01, 0.22, M.metal, s * 0.022, -0.055, -0.38);
@@ -876,7 +1020,7 @@ export const GUNS: Record<string, GunBuilder> = {
     });
     k.pistolGrip(0.12, -0.043, M.poly);
     k.stock(0.2, 0.3, -0.01, 0.12, M.furn, 0.02);
-    const r = longGunAttachments(k, atts, { mountZ: 0.0, mountY: 0.07, tip: tip0, boreY: 0.01, guardZ: -0.36, guardY: -0.045, sightY: 0.095, adsZ: -0.48 });
+    const r = longGunAttachments(k, atts, { mountZ: 0.0, mountY: 0.07, tip: tip0, boreY: 0.01, guardZ: -0.36, guardY: -0.045, sightY: 0.105, adsZ: -0.48 });
     return { muzzle: V(0, 0.01, r.tip), sightY: r.sightY, adsZ: r.adsZ, grip: V(0.005, -0.1, 0.12), fore: V(-0.012, -0.05, -0.36), parts: { mag }, pistol: false };
   },
 
@@ -890,8 +1034,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.cyl(0.012, 0.32, M.metal, 0, -0.026, -0.52, 6); // gas tube
     const tip0 = k.barrel(-0.38, 0.54, 0.014, 0.01);
     k.cyl(0.018, 0.04, M.metal, 0, 0.01, tip0 + 0.02);
-    k.frontPost(-0.86, 0.088, 0.065);
-    k.rearSight(-0.08, 0.088);
+    k.tallFront(-0.86, 0.088, 0.022);
+    k.forkRear(0.07, 0.088, 0.064, hasOptic(atts));
     // Bipod: hinge near the muzzle, legs folded back.
     k.box(0.04, 0.02, 0.03, M.metal, 0, -0.01, -0.82);
     for (const s of [-1, 1]) k.box(0.01, 0.01, 0.22, M.metal, s * 0.02, -0.03, -0.71, -0.05);
@@ -926,8 +1070,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.012, 0.045, 0.012, M.metal, 0.03, 0.025, -0.46);
     k.box(0.012, 0.045, 0.012, M.metal, 0.03, 0.025, -0.58);
     k.box(0.014, 0.012, 0.14, M.poly, 0.03, 0.05, -0.52);
-    k.frontPost(-0.76, 0.1, 0.1);
-    k.rearSight(0.12, 0.1);
+    k.tallFront(-0.76, 0.1, 0.012);
+    k.forkRear(0.12, 0.1, 0.086, hasOptic(atts));
     k.box(0.04, 0.02, 0.03, M.metal, 0, -0.04, -0.66); // bipod hinge
     for (const s of [-1, 1]) k.box(0.01, 0.01, 0.2, M.metal, s * 0.02, -0.045, -0.56);
     const mag = k.magazine(-0.06, -0.045, atts, (g, l) => {
@@ -956,8 +1100,8 @@ export const GUNS: Record<string, GunBuilder> = {
       const a = (i / 3) * Math.PI * 2;
       k.box(0.006, 0.006, 0.05, M.metal, Math.sin(a) * 0.014, 0.008 + Math.cos(a) * 0.014, tip0 + 0.02); // prongs
     }
-    k.frontPost(-0.62, 0.095, 0.085);
-    k.rearSight(0.12, 0.095);
+    k.tallFront(-0.62, 0.095, 0.02);
+    k.forkRear(0.12, 0.095, 0.083, hasOptic(atts));
     k.box(0.045, 0.02, 0.035, M.metal, 0, -0.045, -0.43); // bipod hinge
     for (const s of [-1, 1]) k.box(0.01, 0.01, 0.2, M.metal, s * 0.024, -0.05, -0.32);
     const mag = k.magazine(-0.06, -0.043, atts, (g, l) => {
@@ -1078,8 +1222,8 @@ export const GUNS: Record<string, GunBuilder> = {
     const barrels = k.group(0, -0.02, -0.08);
     k.cyl(0.017, 0.6, M.metal, 0.018, 0.02, -0.3, 6, barrels);
     k.cyl(0.017, 0.6, M.metal, -0.018, 0.02, -0.3, 6, barrels);
-    k.box(0.01, 0.006, 0.6, M.metal, 0, 0.042, -0.3, 0, 0, 0, barrels); // rib
-    k.box(0.006, 0.008, 0.006, M.brass, 0, 0.05, -0.59, 0, 0, 0, barrels); // bead
+    // Rib and bead ride on the barrels (they swing down with them). The eye is at z 0.44 + 0.08 here.
+    k.beadRib(-0.59, -0.02, 0.06, 0.52, barrels);
     k.box(0.06, 0.04, 0.2, M.furn, 0, -0.015, -0.14, 0, 0, 0, barrels); // fore-end
     // Shells visible when the action is open.
     k.cyl(0.014, 0.05, M.shell, 0.018, 0.02, 0.02, 6, barrels);
@@ -1088,7 +1232,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.05, 0.06, 0.16, M.furn, 0, -0.06, 0.15, 0.25);
     k.box(0.06, 0.12, 0.24, M.furn, 0, -0.13, 0.33, 0.12);
     k.box(0.012, 0.02, 0.06, M.metal, 0, -0.055, 0.04);
-    return { muzzle: V(0, 0.0, -0.69), sightY: 0.056, adsZ: -0.44, grip: V(0.005, -0.08, 0.14), fore: V(-0.012, -0.06, -0.22), parts: { barrels }, pistol: false };
+    return { muzzle: V(0, 0.0, -0.69), sightY: 0.04, adsZ: -0.44, grip: V(0.005, -0.08, 0.14), fore: V(-0.012, -0.06, -0.22), parts: { barrels }, pistol: false };
   },
 
   stakeout(k, atts) {
@@ -1096,7 +1240,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.068, 0.085, 0.26, M.body, 0, 0, 0);
     const tip = k.barrel(-0.13, 0.42, 0.017, 0.02);
     k.cyl(0.014, 0.34, M.metal, 0, -0.022, -0.3, 6); // magazine tube
-    k.box(0.006, 0.008, 0.006, M.brass, 0, 0.042, tip + 0.01);
+    k.beadRib(tip + 0.012, 0.12, 0.054, 0.42);
     const pump = k.group(0, -0.022, -0.3);
     k.cyl(0.028, 0.16, M.furn, 0, 0, 0, 8, pump);
     for (let i = 0; i < 4; i++) k.cyl(0.03, 0.008, M.poly, 0, 0, -0.06 + i * 0.04, 8, pump);
@@ -1104,7 +1248,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.05, 0.14, 0.06, M.furn, 0, -0.1, 0.13, -0.4);
     k.box(0.012, 0.02, 0.07, M.metal, 0, -0.05, 0.05);
     if (atts.includes('grip')) k.foregrip(-0.3, -0.05);
-    return { muzzle: V(0, 0.02, tip), sightY: 0.046, adsZ: -0.42, grip: V(0.005, -0.11, 0.12), fore: V(-0.012, -0.045, -0.3), parts: { pump }, pistol: false };
+    return { muzzle: V(0, 0.02, tip), sightY: 0.054, adsZ: -0.42, grip: V(0.005, -0.11, 0.12), fore: V(-0.012, -0.045, -0.3), parts: { pump }, pistol: false };
   },
 
   spas12(k, atts) {
@@ -1117,8 +1261,7 @@ export const GUNS: Record<string, GunBuilder> = {
     const pump = k.group(0, -0.024, -0.26);
     k.box(0.07, 0.05, 0.18, M.poly, 0, -0.005, 0, 0, 0, 0, pump);
     for (let i = 0; i < 5; i++) k.box(0.072, 0.006, 0.01, M.metal, 0, 0.0, -0.07 + i * 0.035, 0, 0, 0, pump);
-    k.box(0.012, 0.03, 0.012, M.metal, 0, 0.06, -0.12);
-    k.box(0.03, 0.02, 0.02, M.metal, 0, 0.06, 0.12);
+    k.beadRib(tip + 0.012, 0.14, 0.058, 0.44);
     k.pistolGrip(0.12, -0.047, M.poly);
     // Folding metal stock with the hook.
     k.box(0.012, 0.012, 0.3, M.metal, 0.03, 0.0, 0.3);
@@ -1127,7 +1270,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.012, 0.06, 0.012, M.metal, 0, 0.03, 0.45);
     let t = tip;
     if (atts.includes('suppressor')) t = k.suppressor(tip, 0.022, 0.03, 0.2);
-    return { muzzle: V(0, 0.022, t), sightY: 0.07, adsZ: -0.44, grip: V(0.005, -0.1, 0.13), fore: V(-0.012, -0.05, -0.26), parts: { pump }, pistol: false };
+    return { muzzle: V(0, 0.022, t), sightY: 0.058, adsZ: -0.44, grip: V(0.005, -0.1, 0.13), fore: V(-0.012, -0.05, -0.26), parts: { pump }, pistol: false };
   },
 
   m1911(k, atts) {
@@ -1144,7 +1287,7 @@ export const GUNS: Record<string, GunBuilder> = {
   // Desert Eagle: long, tall slide with the barrel's top rib and a squared muzzle face.
   deagle(k, atts) {
     return pistolGun(k, atts, {
-      slideLen: 0.26, slideH: 0.054, gripH: 0.12, barrelExtra: 0, rev: false,
+      slideLen: 0.26, slideH: 0.054, gripH: 0.12, barrelExtra: 0, rev: false, top: 0.035,
       extra: (slide, len) => {
         k.box(0.014, 0.008, len * 0.95, k.M.metal, 0, 0.031, 0, 0, 0, 0, slide); // top rib
         k.box(0.03, 0.034, 0.012, k.M.metal, 0, -0.002, -len / 2 - 0.004, 0, 0, 0, slide); // muzzle face
@@ -1154,7 +1297,7 @@ export const GUNS: Record<string, GunBuilder> = {
   // Makarov: small rounded slide with an exposed hammer.
   makarov(k, atts) {
     return pistolGun(k, atts, {
-      slideLen: 0.15, slideH: 0.038, gripH: 0.09, barrelExtra: 0, rev: false,
+      slideLen: 0.15, slideH: 0.038, gripH: 0.09, barrelExtra: 0, rev: false, top: 0.027,
       extra: (slide, len) => {
         k.cyl(0.019, len * 0.9, k.M.body, 0, 0.008, 0, 6, slide); // rounded top
         k.box(0.012, 0.02, 0.014, k.M.metal, 0, 0.01, len / 2 + 0.008, -0.4, 0, 0, slide); // hammer
@@ -1164,7 +1307,7 @@ export const GUNS: Record<string, GunBuilder> = {
   // USP .45: squared polymer-frame slide with the accessory rail under the dust cover.
   usp(k, atts) {
     return pistolGun(k, atts, {
-      slideLen: 0.21, slideH: 0.048, gripH: 0.115, barrelExtra: 0, rev: false,
+      slideLen: 0.21, slideH: 0.048, gripH: 0.115, barrelExtra: 0, rev: false, top: 0.032,
       extra: (slide, len) => {
         k.box(0.03, 0.012, len * 0.4, k.M.poly, 0, -0.032, -0.05 - len * 0.22, 0, 0, 0, slide.parent ?? slide); // rail
         k.box(0.044, 0.01, len * 0.5, k.M.metal, 0, 0.027, -len * 0.15, 0, 0, 0, slide); // slide flat
@@ -1182,7 +1325,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.012, 0.012, 0.012, M.metal, 0.02, 0.006, 0.085, 0, 0, 0, slide); // selector
     k.box(0.034, 0.03, 0.15, M.poly, 0, -0.012, -0.04); // frame with rail
     k.box(0.03, 0.01, 0.05, M.poly, 0, -0.032, -0.1);
-    return machinePistolGun(k, atts, { slide, front: -0.145, gripZ: 0.03, gripH: 0.1, magLen: 0.12, sightY: 0.056, mount: { z: -0.04, y: 0.04 } });
+    return machinePistolGun(k, atts, { slide, front: -0.145, gripZ: 0.03, gripH: 0.1, magLen: 0.12, sightY: 0.052, mount: { z: -0.04, y: 0.04 }, irons: { rear: 0.033, front: -0.135, base: 0.039, onSlide: true } });
   },
   cz75auto(k, atts) {
     const { M } = k;
@@ -1194,7 +1337,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.036, 0.032, 0.17, M.metal, 0, -0.014, -0.04);
     k.box(0.04, 0.04, 0.05, M.metal, 0, 0.016, -0.17); // compensator
     k.box(0.028, 0.1, 0.04, M.metal, 0, -0.08, -0.1, -0.05); // spare mag (foregrip)
-    return machinePistolGun(k, atts, { slide, front: -0.195, gripZ: 0.035, gripH: 0.1, magLen: 0.11, sightY: 0.054, fore: V(-0.02, -0.1, -0.1), mount: { z: -0.04, y: 0.04 } });
+    return machinePistolGun(k, atts, { slide, front: -0.195, gripZ: 0.035, gripH: 0.1, magLen: 0.11, sightY: 0.05, fore: V(-0.02, -0.1, -0.1), mount: { z: -0.04, y: 0.04 }, irons: { rear: 0.038, front: -0.14, base: 0.037, onSlide: true } });
   },
   tmp(k, atts) {
     const { M } = k;
@@ -1204,9 +1347,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.02, 0.012, 0.04, M.metal, 0, 0, 0, 0, 0, 0, bolt); // charging handle
     k.cyl(0.012, 0.05, M.metal, 0, 0.012, -0.185, 6);
     k.box(0.034, 0.09, 0.035, M.poly, 0, -0.08, -0.12, 0.12); // front grip
-    k.box(0.012, 0.035, 0.012, M.metal, 0, 0.055, -0.14);
-    k.box(0.03, 0.02, 0.016, M.metal, 0, 0.05, 0.08);
-    return machinePistolGun(k, atts, { slide: bolt, front: -0.21, gripZ: 0.04, gripH: 0.1, magLen: 0.13, sightY: 0.066, fore: V(-0.015, -0.11, -0.12), mount: { z: -0.03, y: 0.04 } });
+    return machinePistolGun(k, atts, { slide: bolt, front: -0.21, gripZ: 0.04, gripH: 0.1, magLen: 0.13, sightY: 0.056, fore: V(-0.015, -0.11, -0.12), mount: { z: -0.03, y: 0.04 }, irons: { rear: 0.08, front: -0.14, base: 0.039 } });
   },
   mp9(k, atts) {
     const { M } = k;
@@ -1219,11 +1360,7 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.034, 0.09, 0.035, M.poly, 0, -0.08, -0.12, 0.12);
     k.box(0.012, 0.03, 0.2, M.metal, 0.034, -0.01, 0.02); // folded stock
     k.box(0.014, 0.07, 0.016, M.metal, 0.034, -0.035, -0.08);
-    if (!atts.includes('reddot')) {
-      k.box(0.012, 0.025, 0.012, M.metal, 0, 0.065, -0.13);
-      k.box(0.026, 0.02, 0.014, M.metal, 0, 0.062, 0.06);
-    }
-    return machinePistolGun(k, atts, { slide: bolt, front: -0.21, gripZ: 0.04, gripH: 0.1, magLen: 0.13, sightY: 0.075, fore: V(-0.015, -0.11, -0.12), mount: { z: -0.04, y: 0.052 } });
+    return machinePistolGun(k, atts, { slide: bolt, front: -0.21, gripZ: 0.04, gripH: 0.1, magLen: 0.13, sightY: 0.066, fore: V(-0.015, -0.11, -0.12), mount: { z: -0.04, y: 0.052 }, irons: { rear: 0.06, front: -0.13, base: 0.052 } });
   },
   skorpion(k, atts) {
     const { M } = k;
@@ -1236,9 +1373,8 @@ export const GUNS: Record<string, GunBuilder> = {
     k.box(0.008, 0.008, 0.25, M.metal, 0.016, 0.034, -0.02); // wire stock, folded
     k.box(0.008, 0.008, 0.25, M.metal, -0.016, 0.034, -0.02);
     k.box(0.04, 0.008, 0.02, M.metal, 0, 0.034, -0.145);
-    k.box(0.012, 0.03, 0.012, M.metal, 0, 0.04, -0.17);
     const mag = k.magazine(-0.1, -0.025, atts, (g, l) => k.curvedMag(g, 0.15 * l, 0.024, 0.04, M.metal));
-    return machinePistolGun(k, atts, { slide: bolt, front: -0.235, gripZ: 0.07, gripH: 0.1, mag, sightY: 0.055, fore: V(-0.02, -0.09, -0.1), mount: { z: -0.06, y: 0.03 } });
+    return machinePistolGun(k, atts, { slide: bolt, front: -0.235, gripZ: 0.07, gripH: 0.1, mag, sightY: 0.05, fore: V(-0.02, -0.09, -0.1), mount: { z: -0.06, y: 0.03 }, irons: { rear: 0.08, front: -0.17, base: 0.024 } });
   },
 
   gl(k) {
@@ -1263,9 +1399,13 @@ export const GUNS: Record<string, GunBuilder> = {
 };
 
 /** Pistol / revolver body. */
-function pistolGun(k: Kit, atts: readonly string[], o: { slideLen: number; slideH: number; gripH: number; barrelExtra: number; rev: boolean; extra?: (slide: THREE.Object3D, slideLen: number) => void }): GunBuild {
+function pistolGun(k: Kit, atts: readonly string[], o: { slideLen: number; slideH: number; gripH: number; barrelExtra: number; rev: boolean; extra?: (slide: THREE.Object3D, slideLen: number) => void; /** Slide top (slide space) when `extra` builds above slideH / 2. */ top?: number }): GunBuild {
   const { M } = k;
   const dual = atts.includes('dual');
+  // Post and notch on the slide (they ride its blowback): three ivory dots, plain black on the revolver.
+  const top = o.top ?? (o.rev ? 0.031 : o.slideH / 2);
+  const sy = top + 0.011; // slide space; the slide sits 0.02 up
+  const zc = o.rev ? -0.02 : 0;
   const one = (parent: THREE.Object3D) => {
     const slide = k.group(0, 0.02, -0.05, parent);
     if (o.rev) {
@@ -1281,8 +1421,8 @@ function pistolGun(k: Kit, atts: readonly string[], o: { slideLen: number; slide
     k.box(0.034, o.gripH, 0.055, M.furn, 0, -0.025 - o.gripH / 2, 0.04, 0.22, 0, 0, parent);
     k.box(0.01, 0.02, 0.05, M.metal, 0, -0.04, -0.03, 0, 0, 0, parent);
     const front = -0.05 - o.slideLen / 2;
-    k.box(0.008, 0.012, 0.01, M.metal, 0, 0.05, front + 0.01, 0, 0, 0, parent);
-    k.box(0.025, 0.012, 0.01, M.metal, 0, 0.05, -0.05 + o.slideLen / 2 - 0.01, 0, 0, 0, parent);
+    k.notchRear(zc + o.slideLen / 2 - 0.012, sy, top - 0.002, !o.rev, slide);
+    k.dotFront(zc - o.slideLen / 2 + 0.008, sy, top - 0.002, o.rev ? null : 'ivory', slide);
     let cylinder: THREE.Object3D | undefined;
     if (o.rev) {
       cylinder = k.group(0, 0.0, 0.0, parent);
@@ -1298,7 +1438,7 @@ function pistolGun(k: Kit, atts: readonly string[], o: { slideLen: number; slide
     offhand = k.group(-0.3, 0, 0);
     one(offhand);
   }
-  let sightY = 0.056;
+  let sightY = 0.02 + sy;
   let adsZ = -0.36;
   let tip = a.front;
   if (atts.includes('acog')) {
@@ -1314,8 +1454,15 @@ function pistolGun(k: Kit, atts: readonly string[], o: { slideLen: number; slide
  * Skorpion does), red dot, suppressor, and Akimbo (one-handed, no ADS pose: the left hand holds the
  * mirrored copy the Pack-a-Punch dual wield draws).
  */
-function machinePistolGun(k: Kit, atts: readonly string[], o: { slide: THREE.Object3D; front: number; gripZ: number; gripH: number; magLen?: number; mag?: THREE.Group; sightY: number; fore?: THREE.Vector3; mount: { z: number; y: number } }): GunBuild {
+function machinePistolGun(k: Kit, atts: readonly string[], o: { slide: THREE.Object3D; front: number; gripZ: number; gripH: number; magLen?: number; mag?: THREE.Group; sightY: number; fore?: THREE.Vector3; mount: { z: number; y: number }; /** Iron sights (root space z / base y); `onSlide` builds them on the slide group. */ irons: { rear: number; front: number; base: number; onSlide?: boolean } }): GunBuild {
   const { M } = k;
+  // A plain black notch and a red fibre front, folded away under the red dot.
+  if (!hasOptic(atts)) {
+    const p = o.irons.onSlide ? o.slide : k.root;
+    const at = p === k.root ? new THREE.Vector3() : p.position;
+    k.notchRear(o.irons.rear - at.z, o.sightY - at.y, o.irons.base - at.y, false, p);
+    k.dotFront(o.irons.front - at.z, o.sightY - at.y, o.irons.base - at.y, 'fibre', p);
+  }
   k.box(0.034, o.gripH, 0.05, M.furn, 0, -0.025 - o.gripH / 2, o.gripZ, 0.2);
   k.box(0.01, 0.022, 0.05, M.metal, 0, -0.04, o.gripZ - 0.06); // trigger guard
   const mag = o.mag ?? k.magazine(o.gripZ + 0.012, -0.02 - o.gripH * 0.6, atts, (g, l) => k.straightMag(g, (o.magLen ?? 0.12) * l * 0.55, 0.026, 0.04, M.metal, 0.2));
