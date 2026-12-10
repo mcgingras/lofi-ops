@@ -4,108 +4,84 @@
  */
 export const SFX_CREDITS: Record<string, { recording: string; author: string }> = {
   "gun_ar_a": {
-    "recording": "AR-15 near, D_32P",
-    "author": "FFSL"
-  },
-  "gun_ar_b": {
-    "recording": "AR-15 near, D_32P",
-    "author": "FFSL"
-  },
-  "gun_ar_c": {
-    "recording": "Colt M4A1",
-    "author": "areniporgen"
+    "recording": "generated: ar_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_ak_a": {
-    "recording": "AK-47 near, C_28P",
-    "author": "FFSL"
-  },
-  "gun_ak_b": {
-    "recording": "AK-47 near, C_28P",
-    "author": "FFSL"
-  },
-  "gun_ak_c": {
-    "recording": "AK-47 near, C_28P",
-    "author": "FFSL"
-  },
-  "gun_ak_d": {
-    "recording": "AK-47 near, C_28P",
-    "author": "FFSL"
-  },
-  "gun_ak_e": {
-    "recording": "AK47 Shot",
-    "author": "LeMudCrab"
+    "recording": "generated: lmg_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_smg_a": {
-    "recording": "Carl Gustav M45 near, G_31P",
-    "author": "FFSL"
-  },
-  "gun_smg_b": {
-    "recording": "Carl Gustav M45 near, G_31P",
-    "author": "FFSL"
-  },
-  "gun_smg_c": {
-    "recording": "Carl Gustav M45 near, G_31P",
-    "author": "FFSL"
+    "recording": "generated: smg_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_sniper_a": {
-    "recording": "Tikka T3 bolt near, W_29P",
-    "author": "FFSL"
-  },
-  "gun_sniper_b": {
-    "recording": "Tikka T3 bolt near, W_29P",
-    "author": "FFSL"
-  },
-  "gun_sniper_c": {
-    "recording": "Sniper Shot in Field",
-    "author": "qubodup"
-  },
-  "gun_dragunov_a": {
-    "recording": "Sniper Shot",
-    "author": "LeMudCrab"
+    "recording": "generated: sniper_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_shotgun_a": {
-    "recording": "Benelli Nova near, O_21P",
-    "author": "FFSL"
-  },
-  "gun_shotgun_b": {
-    "recording": "Benelli Nova near, O_21P",
-    "author": "FFSL"
-  },
-  "gun_olympia_a": {
-    "recording": "Shotgun Shot 01, Beretta 687",
-    "author": "LilMati"
-  },
-  "gun_olympia_b": {
-    "recording": "Shotgun Shot",
-    "author": "LeMudCrab"
-  },
-  "gun_spas_a": {
-    "recording": "Shotgun Shot 03",
-    "author": "LilMati"
-  },
-  "gun_m1911_a": {
-    "recording": "Pistol Shot, Colt 1911",
-    "author": "LeMudCrab"
-  },
-  "gun_m1911_b": {
-    "recording": "Colt 1911",
-    "author": "areniporgen"
-  },
-  "gun_asp_a": {
-    "recording": "ASP Pistol",
-    "author": "areniporgen"
-  },
-  "gun_asp_b": {
-    "recording": "9mm pistol shot",
-    "author": "michorvath"
+    "recording": "generated: shotgun_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_python_a": {
-    "recording": "S&W 642 .38 near, V_27P",
-    "author": "FFSL"
+    "recording": "generated: magnum_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_ar_b": {
+    "recording": "generated: ar_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_ak_b": {
+    "recording": "generated: lmg_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_smg_b": {
+    "recording": "generated: smg_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_sniper_b": {
+    "recording": "generated: sniper_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_shotgun_b": {
+    "recording": "generated: shotgun_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_python_b": {
-    "recording": "S&W 642 .38 near, V_27P",
-    "author": "FFSL"
+    "recording": "generated: magnum_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_ar_c": {
+    "recording": "generated: ar_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_ak_c": {
+    "recording": "generated: lmg_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_smg_c": {
+    "recording": "generated: smg_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_sniper_c": {
+    "recording": "generated: sniper_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_shotgun_c": {
+    "recording": "generated: shotgun_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_python_c": {
+    "recording": "generated: magnum_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_m1911_a": {
+    "recording": "generated: pistol_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "gun_m1911_b": {
+    "recording": "generated: pistol_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "gun_gl_a": {
     "recording": "Grenade Launcher",
@@ -199,25 +175,77 @@ export const SFX_CREDITS: Record<string, { recording: string; author: string }> 
     "recording": "Slicing through flesh",
     "author": "NeoSpica"
   },
-  "foley_pin": {
-    "recording": "M1 Garand clip ping",
-    "author": "serøutōnin--deprivəd"
+  "foley_pin_a": {
+    "recording": "generated: pin_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
-  "foley_bounce": {
-    "recording": "Dropped metal tin",
-    "author": "RossBell"
+  "foley_bounce_a": {
+    "recording": "generated: bounce_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "boom_frag_a": {
-    "recording": "EOD Explosion",
-    "author": "qubodup"
+    "recording": "generated: frag_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_semtex_a": {
+    "recording": "generated: semtex_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_flash_a": {
+    "recording": "generated: flash_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_concussion_a": {
+    "recording": "generated: concussion_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "foley_pin_b": {
+    "recording": "generated: pin_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "foley_bounce_b": {
+    "recording": "generated: bounce_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "boom_frag_b": {
-    "recording": "Grenade Explosion",
-    "author": "unfa"
+    "recording": "generated: frag_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
-  "boom_flash": {
-    "recording": "CTS 7290 flashbang",
-    "author": "areniporgen"
+  "boom_semtex_b": {
+    "recording": "generated: semtex_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_flash_b": {
+    "recording": "generated: flash_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_concussion_b": {
+    "recording": "generated: concussion_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "foley_pin_c": {
+    "recording": "generated: pin_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "foley_bounce_c": {
+    "recording": "generated: bounce_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_frag_c": {
+    "recording": "generated: frag_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_semtex_c": {
+    "recording": "generated: semtex_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_flash_c": {
+    "recording": "generated: flash_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "boom_concussion_c": {
+    "recording": "generated: concussion_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "ui_ring": {
     "recording": "Ear Ringing",
@@ -422,6 +450,18 @@ export const SFX_CREDITS: Record<string, { recording: string; author: string }> 
   "ks_bite": {
     "recording": "Growling Dog 2",
     "author": "SpaceJoe"
+  },
+  "music_intro_a": {
+    "recording": "generated: intro_dark_0 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "music_intro_b": {
+    "recording": "generated: intro_dark_1 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
+  },
+  "music_intro_c": {
+    "recording": "generated: intro_dark_2 (scripts/gen-sfx-el.ts)",
+    "author": "ElevenLabs"
   },
   "alert_beep": {
     "recording": "Bomb Countdown Beeps",

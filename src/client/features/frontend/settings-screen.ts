@@ -18,6 +18,7 @@ import { settings, updateSettings, type Settings } from '../../settings';
 import { BINDABLE, conflictFor, keyFor, keyLabel, resetBinds, setBind, type BindAction } from './keybinds';
 import { PRIORITY } from '../callouts/lines';
 import { calloutSettings, say } from '../callouts/voice';
+import { INTRO_ID, INTRO_VOLUME, introSettings } from '../intro';
 import { soundTestPane } from './sound-test';
 import { h, seg, slider } from './ui';
 
@@ -189,6 +190,10 @@ registerScreen('settings', (root, params) => {
   updates.push(() => (calloutsOn.checked = calloutSettings().on));
   const calloutLevel = slider(0, 1, 0.05, () => calloutSettings().level, (v) => setCallouts({ level: v }), (v) => `${Math.round(v * 100)}%`, 'calloutLevel');
   updates.push(() => calloutLevel.update());
+  // Match intro music: settings.ext.intro (intro/index.ts).
+  const introOn = h('input', { type: 'checkbox', 'aria-label': 'Match intro music' });
+  introOn.addEventListener('change', () => updateSettings({ ext: { ...settings.ext, intro: { on: introOn.checked } } }));
+  updates.push(() => (introOn.checked = introSettings().on));
   const audio = h(
     'div',
     {},
@@ -200,6 +205,8 @@ registerScreen('settings', (root, params) => {
       ...row('Voice callouts', calloutsOn),
       ...row('Callout volume', calloutLevel),
       ...row('', h('button', { class: 'lf-btn small', type: 'button', onclick: () => (sfx.unlock(), say({ line: 'frag_out', priority: PRIORITY.danger, key: `test:${performance.now()}` })) }, 'Hear a callout')),
+      ...row('Match intro music', introOn),
+      ...row('', h('button', { class: 'lf-btn small', type: 'button', onclick: () => (sfx.unlock(), sfx.stop(INTRO_ID), void sfx.ensureLoaded(INTRO_ID).then((ok) => ok && sfx.play(INTRO_ID, { volume: INTRO_VOLUME }))) }, 'Hear the intro')),
     ),
     soundTestPane(),
   );

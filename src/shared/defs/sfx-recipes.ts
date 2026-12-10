@@ -23,7 +23,7 @@ import { WEAPONS, type WeaponClass } from './weapons';
  * (recordings with very sharp transients simply land a little under the target rather than being
  * squashed). `kbps`: MP3 bit rate (MPEG-1 layer III, mono, 44.1 kHz).
  */
-export type SfxLevel = 'gun' | 'gunSup' | 'distant' | 'boom' | 'mech' | 'foley' | 'step' | 'ui' | 'alert' | 'vehicle';
+export type SfxLevel = 'gun' | 'gunSup' | 'distant' | 'boom' | 'mech' | 'foley' | 'step' | 'ui' | 'alert' | 'vehicle' | 'music';
 
 export const SFX_LEVELS: Record<SfxLevel, { lufs: number; peak: number; limit: number; kbps: number }> = {
   gun: { lufs: -24, peak: -1, limit: 6, kbps: 128 },
@@ -36,6 +36,7 @@ export const SFX_LEVELS: Record<SfxLevel, { lufs: number; peak: number; limit: n
   ui: { lufs: -26, peak: -6, limit: 3, kbps: 112 },
   alert: { lufs: -24, peak: -5, limit: 3, kbps: 112 },
   vehicle: { lufs: -22, peak: -3, limit: 4, kbps: 112 },
+  music: { lufs: -20, peak: -2, limit: 3, kbps: 128 },
 };
 
 /** Build-time pitch changes are only allowed within this fraction (tested). */
@@ -76,39 +77,27 @@ export interface SfxRecipe {
 const FFSL = (name: string) => `ffsl/${name}.wav`;
 const FS = (id: number) => `fs/${id}.mp3`;
 const IMPACT = (name: string) => `kenney/impact-sounds/Audio/${name}.ogg`;
+/** A generated take in audio-src/elevenlabs (scripts/gen-sfx-el.ts). */
+const EL = (name: string) => `el/${name}.mp3`;
 const SYNTH = (cue: keyof typeof SFX_CUES) => `synth/${cue}`;
 
 const R = (file: string, src: string, start: number, dur: number, level: SfxLevel, o: Partial<SfxRecipe> = {}): SfxRecipe => ({ file, src, start, dur, level, ...o });
 
 export const SFX_RECIPES: SfxRecipe[] = [
-  // ---- Gunshots: class recordings with their natural tails. The FFSL near mics have 2-4 clean
-  // shots per file and decay to -50 dB in 0.6-1.0 s; the Freesound shots carry their own room. ----
-  R('gun_ar_a', FFSL('AR-15_D_32P'), 0.6, 1.1, 'gun', { highpass: 40, fadeOut: 0.4 }),
-  R('gun_ar_b', FFSL('AR-15_D_32P'), 5.55, 1.1, 'gun', { highpass: 40, fadeOut: 0.4 }),
-  R('gun_ar_c', FS(737569), 0, 1.5, 'gun', { highpass: 40, fadeOut: 0.6 }),
-  R('gun_ak_a', FFSL('AK-47_C_28P'), 0.5, 1.1, 'gun', { highpass: 40, fadeOut: 0.4 }),
-  R('gun_ak_b', FFSL('AK-47_C_28P'), 3.15, 1.1, 'gun', { highpass: 40, fadeOut: 0.4 }),
-  R('gun_ak_c', FFSL('AK-47_C_28P'), 5.92, 1.1, 'gun', { highpass: 40, fadeOut: 0.4 }),
-  R('gun_ak_d', FFSL('AK-47_C_28P'), 9.05, 1.1, 'gun', { highpass: 40, fadeOut: 0.4 }),
-  R('gun_ak_e', FS(163457), 0, 0.6, 'gun', { highpass: 40, fadeOut: 0.15 }),
-  R('gun_smg_a', FFSL('Carl_Gustav_M45_G_31P'), 0.2, 0.95, 'gun', { highpass: 50, fadeOut: 0.35 }),
-  R('gun_smg_b', FFSL('Carl_Gustav_M45_G_31P'), 3.38, 0.95, 'gun', { highpass: 50, fadeOut: 0.35 }),
-  R('gun_smg_c', FFSL('Carl_Gustav_M45_G_31P'), 6.62, 0.95, 'gun', { highpass: 50, fadeOut: 0.35 }),
-  R('gun_sniper_a', FFSL('Tikka_W_29P'), 0.5, 1.5, 'gun', { highpass: 30, fadeOut: 0.5 }),
-  R('gun_sniper_b', FFSL('Tikka_W_29P'), 5.58, 1.5, 'gun', { highpass: 30, fadeOut: 0.5 }),
-  R('gun_sniper_c', FS(855606), 0, 1.4, 'gun', { highpass: 30, fadeOut: 0.3 }),
-  R('gun_dragunov_a', FS(163460), 0, 0.67, 'gun', { highpass: 30, fadeOut: 0.15 }),
-  R('gun_shotgun_a', FFSL('Nova_O_21P'), 0.35, 1.3, 'gun', { highpass: 30, fadeOut: 0.45 }),
-  R('gun_shotgun_b', FFSL('Nova_O_21P'), 3.38, 1.3, 'gun', { highpass: 30, fadeOut: 0.45 }),
-  R('gun_olympia_a', FS(405504), 0, 1.9, 'gun', { highpass: 30, fadeOut: 0.7 }),
-  R('gun_olympia_b', FS(163455), 0, 0.69, 'gun', { highpass: 30, fadeOut: 0.15 }),
-  R('gun_spas_a', FS(473846), 0, 1.8, 'gun', { highpass: 30, fadeOut: 0.7 }),
-  R('gun_m1911_a', FS(163456), 0, 0.46, 'gun', { highpass: 50, fadeOut: 0.12 }),
-  R('gun_m1911_b', FS(740897), 0, 1.4, 'gun', { highpass: 50, fadeOut: 0.6 }),
-  R('gun_asp_a', FS(734061), 0, 1.4, 'gun', { highpass: 50, fadeOut: 0.6 }),
-  R('gun_asp_b', FS(427592), 0.08, 1.2, 'gun', { highpass: 50, fadeOut: 0.4 }),
-  R('gun_python_a', FFSL('Smith_Wesson_642_V_27P'), 0.7, 0.9, 'gun', { highpass: 40, fadeOut: 0.35 }),
-  R('gun_python_b', FFSL('Smith_Wesson_642_V_27P'), 6.12, 0.9, 'gun', { highpass: 40, fadeOut: 0.35 }),
+  // ---- Gunshots: generated takes (ElevenLabs text-to-sound, scripts/gen-sfx-el.ts), one class
+  // prompt each with three takes, cut with their short tails. ----
+  ...(['a', 'b', 'c'] as const).flatMap((v, i) => [
+    R(`gun_ar_${v}`, EL(`ar_${i}`), 0, 1.0, 'gun', { highpass: 40, fadeOut: 0.35 }),
+    // The 7.62 pool (AKs and the heavy LMGs): the LMG prompt.
+    R(`gun_ak_${v}`, EL(`lmg_${i}`), 0, 1.0, 'gun', { highpass: 40, fadeOut: 0.35 }),
+    R(`gun_smg_${v}`, EL(`smg_${i}`), 0, 0.8, 'gun', { highpass: 50, fadeOut: 0.3 }),
+    R(`gun_sniper_${v}`, EL(`sniper_${i}`), 0, 1.8, 'gun', { highpass: 30, fadeOut: 0.6 }),
+    R(`gun_shotgun_${v}`, EL(`shotgun_${i}`), 0, 1.3, 'gun', { highpass: 30, fadeOut: 0.45 }),
+    R(`gun_python_${v}`, EL(`magnum_${i}`), 0, 1.25, 'gun', { highpass: 40, fadeOut: 0.5 }),
+  ]),
+  // Pistol take 0 came out as a double shot; takes 1 and 2 only.
+  R('gun_m1911_a', EL('pistol_1'), 0, 0.85, 'gun', { highpass: 50, fadeOut: 0.3 }),
+  R('gun_m1911_b', EL('pistol_2'), 0, 0.85, 'gun', { highpass: 50, fadeOut: 0.3 }),
   R('gun_gl_a', FS(163458), 0, 0.19, 'gun', { highpass: 30, fadeOut: 0.07 }),
   R('gun_gl_b', FS(162402), 0, 0.5, 'gun', { highpass: 30, fadeOut: 0.12 }),
   // Suppressed (the SIG file has three shots ~0.72 s apart; each slice stops before the next).
@@ -142,12 +131,16 @@ export const SFX_RECIPES: SfxRecipe[] = [
   // ---- Equipment, melee ----
   R('foley_knife', FS(389690), 0.4, 0.4, 'foley', { align: -24, fadeIn: 0.02, fadeOut: 0.15, lufs: -27 }),
   R('foley_stab', FS(504615), 0, 0.42, 'foley', { fadeOut: 0.15 }),
-  // Garand clip ping, cut short so the metallic ring doesn't hang (stand-in for a pin pull).
-  R('foley_pin', FS(725398), 0, 0.3, 'foley', { fadeOut: 0.18, lufs: -27 }),
-  R('foley_bounce', FS(389420), 0.4, 0.5, 'foley', { fadeOut: 0.2 }),
-  R('boom_frag_a', FS(855798), 0, 1.7, 'boom', { fadeOut: 0.8 }),
-  R('boom_frag_b', FS(609587), 0, 1.6, 'boom', { fadeOut: 0.8 }),
-  R('boom_flash', FS(693421), 0, 1.0, 'boom', { fadeOut: 0.5, highpass: 80 }),
+  // Grenades: generated takes (ElevenLabs). The bounce take bounces twice; keep the first clunk,
+  // since the game plays one per bounce.
+  ...(['a', 'b', 'c'] as const).flatMap((v, i) => [
+    R(`foley_pin_${v}`, EL(`pin_${i}`), 0, 0.4, 'foley', { fadeOut: 0.15, lufs: -27 }),
+    R(`foley_bounce_${v}`, EL(`bounce_${i}`), 0, 0.13, 'foley', { fadeOut: 0.05 }),
+    R(`boom_frag_${v}`, EL(`frag_${i}`), 0, 1.9, 'boom', { fadeOut: 0.8 }),
+    R(`boom_semtex_${v}`, EL(`semtex_${i}`), 0, 1.8, 'boom', { fadeOut: 0.8 }),
+    R(`boom_flash_${v}`, EL(`flash_${i}`), 0, 1.4, 'boom', { fadeOut: 0.6, highpass: 80 }),
+    R(`boom_concussion_${v}`, EL(`concussion_${i}`), 0, 1.6, 'boom', { fadeOut: 0.8 }),
+  ]),
   // The ear-ringing recording swells up and stops dead at 7.65 s; take its loud part forwards (a
   // sudden ring after the bang) and fade it out slowly.
   R('ui_ring', FS(365956), 6.0, 1.45, 'ui', { align: false, fadeIn: 0.03, fadeOut: 1.1, lowpass: 6000, lufs: -27 }),
@@ -199,6 +192,8 @@ export const SFX_RECIPES: SfxRecipe[] = [
   R('ks_bite', FS(483190), 0.4, 0.45, 'foley', { fadeOut: 0.15 }),
 
   // ---- Modes ----
+  // Match intro sting (generated, ElevenLabs): plays once as you join a match.
+  ...(['a', 'b', 'c'] as const).map((v, i) => R(`music_intro_${v}`, EL(`intro_dark_${i}`), 0, 9.2, 'music', { align: false, fadeIn: 0.01, fadeOut: 1.2 })),
   // Bomb beep: the recording is quiet with hiss around the 4 kHz beep; band-limit it.
   R('alert_beep', FS(138108), 0.13, 0.14, 'alert', { fadeOut: 0.03, highpass: 2500, lowpass: 6000, lufs: -27 }),
 ];
@@ -239,10 +234,10 @@ export const WEAPON_SHOTS: Record<string, { files: string[]; rate: number; gain?
   // little darker than the BO1 M16).
   acr: { files: ['gun_ar_b', 'gun_ar_c', 'gun_ar_a'], rate: 1.03, gain: 0.92, lowpass: 9000, highpass: 140, sup: ['sup_rifle_a', 'sup_pistol_c'], supRate: 1.0 },
   m16a4: { files: ['gun_ar_c', 'gun_ar_a', 'gun_ar_b'], rate: 0.98, lowpass: 8500, highpass: 100, sup: ['sup_rifle_a', 'sup_pistol_b'], supRate: 0.96 },
-  ak47: { files: ['gun_ak_a', 'gun_ak_b', 'gun_ak_c', 'gun_ak_d'], rate: 1.0, sup: ['sup_rifle_a', 'sup_pistol_b', 'sup_pistol_d'], supRate: 0.95 },
-  galil: { files: ['gun_ak_b', 'gun_ak_c', 'gun_ak_e'], rate: 1.04, lowpass: 8000, sup: ['sup_rifle_a', 'sup_pistol_c'], supRate: 0.97 },
+  ak47: { files: ['gun_ak_a', 'gun_ak_b', 'gun_ak_c'], rate: 1.0, sup: ['sup_rifle_a', 'sup_pistol_b', 'sup_pistol_d'], supRate: 0.95 },
+  galil: { files: ['gun_ak_b', 'gun_ak_c'], rate: 1.04, lowpass: 8000, sup: ['sup_rifle_a', 'sup_pistol_c'], supRate: 0.97 },
   mp5k: { files: ['gun_smg_a', 'gun_smg_b', 'gun_smg_c'], rate: 1.04, gain: 0.9, sup: ['sup_pistol_b', 'sup_pistol_c', 'sup_pistol_a'], supRate: 1.04 },
-  ak74u: { files: ['gun_smg_a', 'gun_smg_c', 'gun_ak_e'], rate: 1.0, gain: 0.95, lowpass: 8000, sup: ['sup_pistol_d', 'sup_pistol_b'], supRate: 1.0 },
+  ak74u: { files: ['gun_smg_a', 'gun_smg_c', 'gun_ak_b'], rate: 1.0, gain: 0.95, lowpass: 8000, sup: ['sup_pistol_d', 'sup_pistol_b'], supRate: 1.0 },
   mpl: { files: ['gun_smg_b', 'gun_smg_c'], rate: 1.06, gain: 0.85, highpass: 160, sup: ['sup_pistol_c', 'sup_pistol_d'], supRate: 1.06 },
   // Iconic SMGs: no new recordings. The SMG pool, the .45s (UMP45, Vector) heavier with the M1911's
   // .45 in the mix, the P90's 5.7 bright and thin, the Uzi pitched down and punchy.
@@ -250,39 +245,39 @@ export const WEAPON_SHOTS: Record<string, { files: string[]; rate: number; gain?
   ump45: { files: ['gun_smg_a', 'gun_m1911_b', 'gun_smg_c'], rate: 0.96, gain: 1.0, lowpass: 7500, sup: ['sup_pistol_a', 'sup_pistol_d'], supRate: 0.96 },
   vector: { files: ['gun_smg_b', 'gun_m1911_a', 'gun_smg_c'], rate: 1.01, gain: 0.85, highpass: 140, sup: ['sup_pistol_d', 'sup_pistol_a'], supRate: 1.0 },
   p90: { files: ['gun_smg_c', 'gun_smg_b'], rate: 1.05, gain: 0.82, highpass: 190, sup: ['sup_pistol_c', 'sup_pistol_b'], supRate: 1.05 },
-  spectre: { files: ['gun_smg_b', 'gun_smg_a', 'gun_asp_a'], rate: 1.04, gain: 0.86, lowpass: 8500, highpass: 130, sup: ['sup_pistol_c', 'sup_pistol_a'], supRate: 1.04 },
+  spectre: { files: ['gun_smg_b', 'gun_smg_a', 'gun_m1911_a'], rate: 1.04, gain: 0.86, lowpass: 8500, highpass: 130, sup: ['sup_pistol_c', 'sup_pistol_a'], supRate: 1.04 },
   uzi: { files: ['gun_smg_a', 'gun_smg_b', 'gun_m1911_a'], rate: 0.97, gain: 0.95, lowpass: 8000, highpass: 90, sup: ['sup_pistol_b', 'sup_pistol_d'], supRate: 0.97 },
-  rpk: { files: ['gun_ak_a', 'gun_ak_d', 'gun_ak_c'], rate: 0.95, gain: 1.05, sup: ['sup_rifle_a', 'sup_pistol_b'], supRate: 0.94 },
+  rpk: { files: ['gun_ak_a', 'gun_ak_c'], rate: 0.95, gain: 1.05, sup: ['sup_rifle_a', 'sup_pistol_b'], supRate: 0.94 },
   // Early-CoD LMGs: the 7.62 guns (M60, HK21, RPD) on the AK pool, the 5.56 guns (Stoner63, SAW,
   // MG4) on the AR pool, each with its own pitch and EQ (the M60 lowest and darkest).
-  m60: { files: ['gun_ak_d', 'gun_ak_b', 'gun_ak_a'], rate: 0.94, gain: 1.12, lowpass: 7000, sup: ['sup_rifle_a'], supRate: 0.94 },
+  m60: { files: ['gun_ak_c', 'gun_ak_b', 'gun_ak_a'], rate: 0.94, gain: 1.12, lowpass: 7000, sup: ['sup_rifle_a'], supRate: 0.94 },
   stoner63: { files: ['gun_ar_a', 'gun_ar_c'], rate: 1.05, gain: 0.9, highpass: 130, sup: ['sup_rifle_a', 'sup_pistol_d'], supRate: 1.03 },
-  hk21: { files: ['gun_ak_b', 'gun_ak_c', 'gun_ak_e'], rate: 0.97, gain: 1.05, lowpass: 8000, highpass: 70, sup: ['sup_rifle_a', 'sup_pistol_b'], supRate: 0.96 },
+  hk21: { files: ['gun_ak_b', 'gun_ak_c'], rate: 0.97, gain: 1.05, lowpass: 8000, highpass: 70, sup: ['sup_rifle_a', 'sup_pistol_b'], supRate: 0.96 },
   rpd: { files: ['gun_ak_c', 'gun_ak_a', 'gun_ak_b'], rate: 0.96, gain: 1.08, highpass: 90, sup: ['sup_rifle_a', 'sup_pistol_c'], supRate: 0.95 },
   m249: { files: ['gun_ar_c', 'gun_ar_b'], rate: 0.96, gain: 1.05, lowpass: 8500, sup: ['sup_rifle_a', 'sup_pistol_b'], supRate: 0.95 },
   mg4: { files: ['gun_ar_a', 'gun_ar_c', 'gun_ar_b'], rate: 0.99, lowpass: 9000, highpass: 110, sup: ['sup_rifle_a', 'sup_pistol_c'], supRate: 0.98 },
   l96a1: { files: ['gun_sniper_a', 'gun_sniper_b', 'gun_sniper_c'], rate: 1.0, gain: 1.1, sup: ['sup_rifle_a'], supRate: 0.95 },
-  dragunov: { files: ['gun_dragunov_a', 'gun_sniper_c', 'gun_sniper_a'], rate: 1.03, highpass: 70, sup: ['sup_rifle_a'], supRate: 0.98 },
+  dragunov: { files: ['gun_sniper_c', 'gun_sniper_a'], rate: 1.03, highpass: 70, sup: ['sup_rifle_a'], supRate: 0.98 },
   intervention: { files: ['gun_sniper_b', 'gun_sniper_a', 'gun_sniper_c'], rate: 0.95, gain: 1.12, lowpass: 7500, highpass: 55, sup: ['sup_rifle_a'], supRate: 0.95 },
-  olympia: { files: ['gun_olympia_a', 'gun_olympia_b'], rate: 1.0, gain: 1.05, sup: ['sup_rifle_a'], supRate: 0.94 },
+  olympia: { files: ['gun_shotgun_c', 'gun_shotgun_a'], rate: 1.0, gain: 1.05, sup: ['sup_rifle_a'], supRate: 0.94 },
   stakeout: { files: ['gun_shotgun_a', 'gun_shotgun_b'], rate: 1.0, gain: 1.05, sup: ['sup_rifle_a'], supRate: 0.95 },
-  spas12: { files: ['gun_spas_a', 'gun_shotgun_a', 'gun_shotgun_b'], rate: 0.97, gain: 1.05, lowpass: 7000, sup: ['sup_rifle_a'], supRate: 0.94 },
+  spas12: { files: ['gun_shotgun_c', 'gun_shotgun_a', 'gun_shotgun_b'], rate: 0.97, gain: 1.05, lowpass: 7000, sup: ['sup_rifle_a'], supRate: 0.94 },
   m1911: { files: ['gun_m1911_a', 'gun_m1911_b'], rate: 1.0, gain: 0.85, sup: ['sup_pistol_a', 'sup_pistol_b', 'sup_pistol_c', 'sup_pistol_d'], supRate: 1.0 },
-  python: { files: ['gun_python_a', 'gun_python_b'], rate: 0.97, gain: 1.3, sup: ['sup_pistol_a', 'sup_rifle_a'], supRate: 0.95 },
-  asp: { files: ['gun_asp_a', 'gun_asp_b'], rate: 1.04, gain: 0.8, highpass: 150, sup: ['sup_pistol_a', 'sup_pistol_c', 'sup_pistol_d'], supRate: 1.05 },
+  python: { files: ['gun_python_a', 'gun_python_b', 'gun_python_c'], rate: 0.97, gain: 1.3, sup: ['sup_pistol_a', 'sup_rifle_a'], supRate: 0.95 },
+  asp: { files: ['gun_m1911_a', 'gun_m1911_b'], rate: 1.04, gain: 0.8, highpass: 150, sup: ['sup_pistol_a', 'sup_pistol_c', 'sup_pistol_d'], supRate: 1.05 },
   // Early-CoD pistols: the Desert Eagle on the revolver boom, pitched down and darkened; the
   // Makarov on the ASP's 9 mm pool; the USP on the M1911's .45 pool.
-  deagle: { files: ['gun_python_b', 'gun_m1911_b', 'gun_python_a'], rate: 0.94, gain: 1.35, lowpass: 7000, sup: ['sup_pistol_a', 'sup_rifle_a'], supRate: 0.94 },
-  makarov: { files: ['gun_asp_b', 'gun_asp_a'], rate: 1.02, gain: 0.8, highpass: 120, sup: ['sup_pistol_c', 'sup_pistol_b'], supRate: 1.04 },
+  deagle: { files: ['gun_python_c', 'gun_python_b', 'gun_m1911_b'], rate: 0.94, gain: 1.35, lowpass: 7000, sup: ['sup_pistol_a', 'sup_rifle_a'], supRate: 0.94 },
+  makarov: { files: ['gun_m1911_b', 'gun_m1911_a'], rate: 1.02, gain: 0.8, highpass: 120, sup: ['sup_pistol_c', 'sup_pistol_b'], supRate: 1.04 },
   usp: { files: ['gun_m1911_b', 'gun_m1911_a'], rate: 0.97, gain: 0.9, lowpass: 9000, sup: ['sup_pistol_a', 'sup_pistol_d'], supRate: 0.98 },
   gl: { files: ['gun_gl_a', 'gun_gl_b'], rate: 1.0, sup: ['gun_gl_a', 'gun_gl_b'], supRate: 1.0 },
   // Machine pistols: no new recordings. The SMG and 9 mm pistol pools, brighter and lighter than
   // the SMGs (the CZ75 Auto a touch heavier, the G18 the snappiest).
-  mp9: { files: ['gun_smg_b', 'gun_asp_a', 'gun_smg_c'], rate: 1.05, gain: 0.82, highpass: 170, sup: ['sup_pistol_c', 'sup_pistol_a'], supRate: 1.05 },
-  skorpion: { files: ['gun_smg_c', 'gun_smg_a', 'gun_asp_b'], rate: 1.04, gain: 0.8, lowpass: 8500, highpass: 150, sup: ['sup_pistol_d', 'sup_pistol_b'], supRate: 1.04 },
-  tmp: { files: ['gun_smg_a', 'gun_asp_b', 'gun_smg_b'], rate: 1.03, gain: 0.8, highpass: 160, sup: ['sup_pistol_b', 'sup_pistol_c'], supRate: 1.03 },
+  mp9: { files: ['gun_smg_b', 'gun_m1911_a', 'gun_smg_c'], rate: 1.05, gain: 0.82, highpass: 170, sup: ['sup_pistol_c', 'sup_pistol_a'], supRate: 1.05 },
+  skorpion: { files: ['gun_smg_c', 'gun_smg_a', 'gun_m1911_b'], rate: 1.04, gain: 0.8, lowpass: 8500, highpass: 150, sup: ['sup_pistol_d', 'sup_pistol_b'], supRate: 1.04 },
+  tmp: { files: ['gun_smg_a', 'gun_m1911_b', 'gun_smg_b'], rate: 1.03, gain: 0.8, highpass: 160, sup: ['sup_pistol_b', 'sup_pistol_c'], supRate: 1.03 },
   cz75auto: { files: ['gun_m1911_a', 'gun_m1911_b', 'gun_smg_a'], rate: 1.02, gain: 0.85, highpass: 120, sup: ['sup_pistol_a', 'sup_pistol_b'], supRate: 1.02 },
-  g18: { files: ['gun_asp_a', 'gun_smg_b', 'gun_asp_b'], rate: 1.05, gain: 0.78, highpass: 180, sup: ['sup_pistol_c', 'sup_pistol_d'], supRate: 1.05 },
+  g18: { files: ['gun_m1911_a', 'gun_smg_b', 'gun_m1911_b'], rate: 1.05, gain: 0.78, highpass: 180, sup: ['sup_pistol_c', 'sup_pistol_d'], supRate: 1.05 },
   // Secondary launchers (defs/launchers.ts): the China Lake on the M203 thump, the rockets and
   // missiles on the Valkyrie's launch recording, told apart by rate and EQ. No new files.
   china_lake: { files: ['gun_gl_b', 'gun_gl_a'], rate: 0.96, gain: 1.1, lowpass: 7000, sup: ['gun_gl_b', 'gun_gl_a'], supRate: 0.96 },
@@ -328,10 +323,12 @@ export const SFX_BINDINGS: Record<string, SfxBinding> = {
   'weapons.breakclose': { files: ['mech_break_close'], pitchJitter: 0.02, maxVoices: 2, fallback: 'weapons.break' },
   'weapons.knife': { files: ['foley_knife'], pitchJitter: 0.04, volJitter: 1, maxVoices: 3 },
   'weapons.stab': { files: ['foley_stab'], pitchJitter: 0.03, maxVoices: 3 },
-  'weapons.pin': { files: ['foley_pin'], gain: 0.8, pitchJitter: 0.02, maxVoices: 3 },
-  'weapons.bounce': { files: ['foley_bounce'], pitchJitter: 0.04, volJitter: 2, maxVoices: 4 },
-  'weapons.boom': { files: ['boom_frag_a', 'boom_frag_b'], pitchJitter: 0.03, volJitter: 1, maxVoices: 4 },
-  'weapons.flashbang': { files: ['boom_flash'], pitchJitter: 0.02, maxVoices: 3 },
+  'weapons.pin': { files: ['foley_pin_a', 'foley_pin_b', 'foley_pin_c'], gain: 0.8, pitchJitter: 0.02, maxVoices: 3 },
+  'weapons.bounce': { files: ['foley_bounce_a', 'foley_bounce_b', 'foley_bounce_c'], pitchJitter: 0.04, volJitter: 2, maxVoices: 4 },
+  'weapons.boom': { files: ['boom_frag_a', 'boom_frag_b', 'boom_frag_c'], pitchJitter: 0.03, volJitter: 1, maxVoices: 4 },
+  'weapons.semtex': { files: ['boom_semtex_a', 'boom_semtex_b', 'boom_semtex_c'], pitchJitter: 0.03, volJitter: 1, maxVoices: 4, fallback: 'weapons.boom' },
+  'weapons.flashbang': { files: ['boom_flash_a', 'boom_flash_b', 'boom_flash_c'], pitchJitter: 0.02, maxVoices: 3 },
+  'weapons.concussion': { files: ['boom_concussion_a', 'boom_concussion_b', 'boom_concussion_c'], pitchJitter: 0.02, maxVoices: 3, fallback: 'weapons.flashbang' },
   'weapons.ring': { files: ['ui_ring'], gain: 1.4, maxVoices: 1 },
   // Launchers: rocket and missile warheads on the killstreak blast recordings.
   'weapons.rocketboom': { files: ['boom_medium', 'boom_frag_b'], gain: 1.1, pitchJitter: 0.03, volJitter: 1, maxVoices: 4, fallback: 'weapons.boom' },
@@ -363,6 +360,7 @@ export const SFX_BINDINGS: Record<string, SfxBinding> = {
   'modes.pickup': { files: ['ui_tags'], gain: 1.1, pitchJitter: 0.02, maxVoices: 2 },
   'modes.beep': { files: ['alert_beep'], maxVoices: 2 },
   'modes.boom': { files: ['boom_big'], maxVoices: 2 },
+  'modes.intro': { files: ['music_intro_a', 'music_intro_b', 'music_intro_c'], maxVoices: 1 },
 };
 
 for (const [id, w] of Object.entries(WEAPON_SHOTS)) {
@@ -453,6 +451,7 @@ export const SFX_SYNTH_ONLY: Record<string, string> = {
 /** Recorded-only ids with no synthesized fallback on purpose: extra layers that may simply be absent until loaded. */
 export const SFX_SAMPLE_ONLY: Record<string, string> = {
   'shot.distant': 'distant gunfire layer, crossfaded in at range',
+  'modes.intro': 'match intro music: silence beats a synthesized stand-in',
 };
 
 /** Weapon ids that need a gun voice in WEAPON_SHOTS: every weapon but the 'special' class (knife, wager crossbow / ballistic knife). */

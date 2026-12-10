@@ -4,7 +4,7 @@
  * mix, voice cap, decoder-delay trim, footstep surfaces).
  */
 import { clipFiles, LINES, type LineId } from '../src/client/features/callouts/lines';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DISTANT_FROM, distanceMix, jitterGain, jitterRate, leadingSilence, pickVariant, VoicePool } from '../src/client/game/sfx-mix';
@@ -14,7 +14,7 @@ import { SFX_CREDITS } from '../src/shared/defs/sfx-credits';
 import { SFX_CUES } from '../src/shared/defs/sfx-cues';
 import { DISTANT_RATE, gunWeaponIds, MAX_BUILD_RATE_CHANGE, MAX_SHOT_PITCH_JITTER, MAX_SHOT_VOL_JITTER_DB, MAX_WEAPON_RATE_CHANGE, RECIPE_BY_FILE, SFX_BINDINGS, SFX_LEVELS, SFX_RECIPES, WEAPON_SHOTS } from '../src/shared/defs/sfx-recipes';
 import { WEAPON_BY_ID } from '../src/shared/defs/weapons';
-import { parseManifest } from '../scripts/sfx-sources';
+import { EL_DIR, parseManifest } from '../scripts/sfx-sources';
 
 const OUT = resolve(import.meta.dirname, '../assets/sfx');
 
@@ -31,14 +31,14 @@ describe('sfx recipes -> shipped files', () => {
       expect(r.file, r.file).toMatch(/^[a-z0-9_]+$/);
       expect(r.start, r.file).toBeGreaterThanOrEqual(0);
       expect(r.dur, r.file).toBeGreaterThan(0.01);
-      expect(r.dur, r.file).toBeLessThanOrEqual(4.5);
+      expect(r.dur, r.file).toBeLessThanOrEqual(r.level === 'music' ? 10 : 4.5);
       expect(SFX_LEVELS[r.level], r.file).toBeDefined();
     }
   });
 
-  it('every recipe source is an approved manifest download (or a synthesized radio cue)', () => {
+  it('every recipe source is an approved manifest download, a synthesized radio cue or a generated take in the repo', () => {
     const files = parseManifest().map((s) => s.file);
-    const ok = (src: string) => (src.startsWith('synth/') ? src.slice(6) in SFX_CUES : files.some((f) => f === src || (f.endsWith('.zip') && src.startsWith(f.replace(/\.zip$/, '/')))));
+    const ok = (src: string) => (src.startsWith('synth/') ? src.slice(6) in SFX_CUES : src.startsWith('el/') ? existsSync(join(EL_DIR, src.slice(3))) : files.some((f) => f === src || (f.endsWith('.zip') && src.startsWith(f.replace(/\.zip$/, '/')))));
     for (const r of SFX_RECIPES) expect(ok(r.src), `${r.file} <- ${r.src}`).toBe(true);
   });
 
@@ -64,7 +64,7 @@ describe('sfx recipes -> shipped files', () => {
     for (const r of SFX_RECIPES.filter((x) => x.level === 'gun' && x.file.startsWith('gun_'))) {
       // Every FFSL near-mic shot is cut to at least 0.9 s; sniper and shotgun shots get the longest.
       if (r.src.startsWith('ffsl/')) expect(r.dur, r.file).toBeGreaterThanOrEqual(0.9);
-      if (/sniper|shotgun|olympia|spas/.test(r.file) && r.dur > 1) expect(r.dur, r.file).toBeGreaterThanOrEqual(1.3);
+      if (/sniper|shotgun/.test(r.file) && r.dur > 1) expect(r.dur, r.file).toBeGreaterThanOrEqual(1.3);
       expect(r.dur, r.file).toBeLessThanOrEqual(2.2);
     }
   });
