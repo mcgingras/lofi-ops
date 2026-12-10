@@ -316,12 +316,12 @@ describe('create-a-class respects store ownership (real catalog)', () => {
     const p = newProfile('p', 'Buyer');
     p.level = 4;
     p.unlocks.push('ak74u'); // progression lists level unlocks here
-    expect(itemLock(p, 'weapon', 'ak74u')).toEqual({ unlocked: false, requirement: 'Store: 1,500 CP' });
+    expect(itemLock(p, 'weapon', 'ak74u')).toEqual({ unlocked: false, requirement: 'Buy: 1,500 CP', buy: { key: 'weapon.ak74u', price: 1500 } });
     expect(itemLock(p, 'weapon', 'commando').requirement).toBe('Level 14, then 2,500 CP in the Store');
     expect(itemLock(p, 'weapon', 'ak47').unlocked).toBe(true); // starter
     expect(itemLock(p, 'attachment', 'reddot', 'ak47').unlocked).toBe(true); // starter attachment
     p.stats['weapon.ak47.kills'] = 5;
-    expect(itemLock(p, 'attachment', 'reflex', 'ak47').requirement).toBe('Store: 1,000 CP');
+    expect(itemLock(p, 'attachment', 'reflex', 'ak47').requirement).toBe('Buy: 1,000 CP');
     expect(itemLock(p, 'attachment', 'reflex', 'ak74u').requirement).toBe('Buy the AK74u first, then 1,000 CP in the Store');
 
     const input = { ...DEFAULT_LOADOUTS[0]!, primary: { weapon: 'ak74u', attachments: [], camo: 'none' } };
@@ -338,7 +338,7 @@ describe('create-a-class respects store ownership (real catalog)', () => {
   it('camos bought in the store (owned as camo.<id>) are usable; unsold items show no price', () => {
     const p = newProfile('p', 'Buyer');
     p.level = 4;
-    expect(itemLock(p, 'camo', 'dusty', 'ak47').requirement).toBe('Store: 500 CP');
+    expect(itemLock(p, 'camo', 'dusty', 'ak47').requirement).toBe('Buy: 500 CP');
     expect(itemLock(p, 'camo', 'desert', 'ak47').requirement).toBe('Level 6, then 500 CP in the Store');
     p.owned.push('camo.dusty');
     expect(itemLock(p, 'camo', 'dusty', 'ak47').unlocked).toBe(true);
