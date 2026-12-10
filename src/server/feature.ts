@@ -16,6 +16,7 @@
 import type { Lobby } from './lobby';
 import type { registerMode } from './modes/index';
 import type { registerWeaponBehavior } from './combat';
+import type { Profile } from '../shared/profile';
 import type { Room } from './room';
 import type { RpcRegistry } from './rpc';
 import type { Session } from './session';
@@ -39,6 +40,8 @@ export interface Feature {
   id: string;
   /** Once at server start. */
   setup?(api: ServerApi): void;
+  /** A stored profile was loaded for a new connection (before `welcome`): repair or migrate it in place. */
+  profileLoaded?(profile: Profile): void;
   /** For every room, right after its mode rules are set up and before the first match starts. */
   room?(room: Room): void;
 }

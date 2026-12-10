@@ -5,7 +5,7 @@
  * while dead.
  */
 import { KILLSTREAK_BY_ID } from '../../../shared/defs/killstreaks';
-import { classSlotsFor } from '../../../shared/frontend/loadout-rules';
+import { classSlotsFor, spawnClass } from '../../../shared/frontend/loadout-rules';
 import { PERK_BY_ID } from '../../../shared/defs/perks';
 import { WEAPON_BY_ID } from '../../../shared/defs/weapons';
 import type { Loadout } from '../../../shared/loadout';
@@ -61,7 +61,7 @@ registerScreen('class-picker', (root) => {
         },
       },
       h('span', {}, `${i + 1}. ${l.name}`),
-      h('small', {}, loadoutSummary(l)),
+      h('small', {}, loadoutSummary(p ? spawnClass(p, i) : l)),
     ),
   );
   const onKey = (e: KeyboardEvent) => {

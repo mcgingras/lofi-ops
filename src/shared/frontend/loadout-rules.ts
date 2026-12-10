@@ -19,7 +19,7 @@ import { KILLSTREAK_BY_ID, type KillstreakDef } from '../defs/killstreaks';
 import { PERK_BY_ID, PERK_TUNING, type PerkDef } from '../defs/perks';
 import { attachmentKillsFor } from '../defs/progression';
 import { canUse, gateReason, keyOf, LOCK_TEXT, owns, storeItem, type ProfileLike } from '../defs/store';
-import { hasCreateAClass, usableClassCount, type UnlockProfile as ClassProfile } from '../defs/unlocks';
+import { classForSelection, hasCreateAClass, usableClassCount, type UnlockProfile as ClassProfile } from '../defs/unlocks';
 import { WEAPON_BY_ID, type WeaponDef } from '../defs/weapons';
 import { DEFAULT_LOADOUTS, type Loadout, type WeaponLoadout } from '../loadout';
 import type { Profile } from '../profile';
@@ -375,4 +375,15 @@ export function weaponStats(def: WeaponDef, attachments: readonly string[] = [])
   const mobility = c01((w.moveMult - 0.8) / 0.22) * 0.6 + c01(1 - (w.adsMs - 100) / 450) * 0.4;
   const pct = (v: number) => Math.round(v * 100);
   return { damage: pct(damage), range: pct(range), fireRate: pct(fireRate), accuracy: pct(accuracy), mobility: pct(mobility) };
+}
+
+/**
+ * The class `index` as the spawn will give it: the default class before Create-a-Class, and
+ * anything the profile can't use (level-locked again after a prestige, not bought) replaced the
+ * way `validateLoadout` does. Create-a-Class and the class picker show this, not the raw saved
+ * class, which is kept so it comes back as its items are unlocked and bought again.
+ */
+export function spawnClass(p: Profile, index: number): Loadout {
+  const base = classForSelection(p, index);
+  return { ...validateLoadout(p, base).loadout, name: base.name };
 }
