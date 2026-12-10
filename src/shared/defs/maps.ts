@@ -2,21 +2,28 @@
  * Map registry (owners: maps-bo, maps-mw2). `build()` returns MapData; use `getMapData(id)`, which
  * builds once and caches. `inspiredBy` keeps the original for any future rename.
  */
+import { buildArray } from '../maps/array';
 import { buildBlackout } from '../maps/blackout';
+import { buildCracked } from '../maps/cracked';
+import { buildCrisis } from '../maps/crisis';
 import { buildEstate } from '../maps/estate';
 import { buildAfghan } from '../maps/afghan';
 import { buildFiringRange } from '../maps/firingrange';
+import { buildGrid } from '../maps/grid';
 import { buildHanoi } from '../maps/hanoi';
+import { buildHavana } from '../maps/havana';
 import { buildHijacked } from '../maps/hijacked';
 import { buildHighrise } from '../maps/highrise';
 import { buildJungle } from '../maps/jungle';
 import { buildLaunch } from '../maps/launch';
 import { buildNacht } from '../maps/nacht';
 import { buildNuketown } from '../maps/nuketown';
+import { buildRadiation } from '../maps/radiation';
 import { buildRust } from '../maps/rust';
 import { buildScrapyard } from '../maps/scrapyard';
 import { buildSummit } from '../maps/summit';
 import { buildTerminal } from '../maps/terminal';
+import { buildWmd } from '../maps/wmd';
 import { buildYard } from '../maps/yard';
 import type { MapData } from '../maps/types';
 import { MODE_BY_ID, MODES } from './modes';
@@ -73,6 +80,13 @@ export const MAPS: MapDef[] = [
   // Blackout only: the classic maps' landmarks stitched into one big island.
   { id: 'blackout', name: 'Blackout', inspiredBy: 'Call of Duty: Black Ops 4 (2018), Blackout: the classic maps stitched into one big battle royale map', build: buildBlackout, modes: ['blackout'], size: 'huge' },
   { id: 'launch', name: 'Launch', inspiredBy: 'Call of Duty: Black Ops (2010), Launch: the Baikonur cosmodrome pad (rocket, flame trench, stair towers, the track, the Centrifuge, the Fuel Yard)', build: buildLaunch, modes: BO_MODES, size: 'large' },
+  { id: 'wmd', name: 'WMD', inspiredBy: 'Call of Duty: Black Ops (2010), WMD (mp_russianbase): the snowy Mount Yamantau Nova-6 facility (Central Processing, curved rail track, Building 3, East Wing, silos)', build: buildWmd, modes: BO_MODES, size: 'large' },
+  { id: 'grid', name: 'Grid', inspiredBy: 'Call of Duty: Black Ops (2010), Grid (mp_duga): the snowy Soviet electrical substation under the Duga-1 radar array (transformers, Control, Shower hall, Office, Pripyat monument)', build: buildGrid, modes: BO_MODES, size: 'medium' },
+  { id: 'array', name: 'Array', inspiredBy: 'Call of Duty: Black Ops (2010), Array (mp_array): the snowy Ural satellite relay base (Roundhouse & giant parabolic dish, Operations, Watchtower, Barracks, Bunkers)', build: buildArray, modes: BO_MODES, size: 'large' },
+  { id: 'cracked', name: 'Cracked', inspiredBy: 'Call of Duty: Black Ops (2010), Cracked (mp_cracked): the war-torn Huế city streets (Perfume River seawall, Cracked archway, Mỹ Toàn house, Rạp Hát cinema, wrecked bus, Terracotta manor)', build: buildCracked, modes: BO_MODES, size: 'large' },
+  { id: 'havana', name: 'Havana', inspiredBy: 'Call of Duty: Black Ops (2010), Havana (mp_havana): sunlit Old Havana colonial streets (Main Boulevard, Hotel El Bolivar, La Cantina, Fountain Plaza, Malecón vista, Sniper Houses)', build: buildHavana, modes: BO_MODES, size: 'medium' },
+  { id: 'radiation', name: 'Radiation', inspiredBy: 'Call of Duty: Black Ops (2010), Radiation (mp_radiation): the Soviet uranium refinery (central Blast Doors & underground tunnel, Control Room, twin reaction tanks, Building 4, ore conveyor)', build: buildRadiation, modes: BO_MODES, size: 'medium' },
+  { id: 'crisis', name: 'Crisis', inspiredBy: 'Call of Duty: Black Ops (2010), Crisis (mp_crisis): the Cuban coastal missile base (North Beach & landing craft, central coastal warhead bunker, Cuban HQ, Rocket-Head warehouse, chimney balcony)', build: buildCrisis, modes: BO_MODES, size: 'large' },
 ];
 
 export const MAP_BY_ID = indexById(MAPS);
