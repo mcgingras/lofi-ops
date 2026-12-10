@@ -24,7 +24,7 @@
  * Metres, +x east, +z south, yaw 0 faces north (-z). Circle centre (0, 0).
  *   green house   main x -23.2 .. -9.6, z -12.4 .. -2.8; garage x -19.8 .. -12.6, z -2.8 .. 4.0
  *   yellow house  main x 13.6 .. 27.2,  z -5.7 .. 3.9;   garage x 13.6 .. 23.6,  z -13.9 .. -5.7
- *   bus           x -3.6 .. -1.0, z -0.5 .. 9.7 (hole z 3.0 .. 4.7)  truck  x 1.7 .. 4.4, z -10.2 .. 2.6
+ *   bus           x -3.6 .. -1.0, z -0.5 .. 9.7      truck  x 1.7 .. 4.4, z -10.2 .. 2.6 (cargo hole z -7.2 .. -5.2)
  *   lots          green backyard x -41 .. -23, yellow backyard x 27 .. 47; side yards north/south
  *   street        exit stub x -5.3 .. 7.9 out to z 17.4 (barrier); Welcome sign at z -17.5
  */
@@ -75,7 +75,10 @@ const MATERIALS: Record<string, MaterialDef> = {
   deck: { texture: 'nt_woodfence', tint: 0xffe8c8, uvMul: [1 / 2, 1 / 2] },
   bus: { texture: 'nt_bus', uvMul: [1 / 3, 1 / 2.55] },
   busWin: { texture: 'nt_busWin', uvMul: [1 / 1.2, 1] },
-  trailer: { texture: 'nt_trailer' },
+  trailerL: { texture: 'nt_trailerL' },
+  trailerR: { texture: 'nt_trailerR' },
+  trailerT: { texture: 'nt_trailerT' },
+  torn: { texture: 'nt_trailerTorn', uvMul: [1 / 1.2, 1 / 1.2] },
   carGreen: { texture: 'bo_carpaint', tint: 0x7fb89a },
   carBlue: { texture: 'bo_carpaint', tint: 0x6f9ec0 },
   carRed: { texture: 'bo_carpaint', tint: 0xb8402f },
@@ -181,7 +184,8 @@ function house(k: MapKit, o: HouseOpts) {
   if (gx1 > bx + 2.6) southHoles.push(win(bx + 0.8, bx + 2.4));
   storeys('x', bx + T, fx - T, z1 - T / 2, southHoles, { faceMats: { nz: int } });
   // Stone veneer skirt along the front, corner boards, the band between the storeys.
-  k.trim(0.08, 0.75, WIDTH, 'stone', fx + 0.04, 0, zc);
+  // The skirt stops at the front door, so the doorway sill is the porch step.
+  for (const [a0, a1] of [[z0, p.doorZ - 0.6], [p.doorZ + 0.6, z1]] as const) k.trim(0.08, 0.75, a1 - a0, 'stone', fx + 0.04, 0, (a0 + a1) / 2);
   for (const [x, z] of [[fx, z0], [bx, z0], [fx, z1], [bx, z1]] as const) k.trim(0.3, H, 0.3, 'trim', x - Math.sign(x - (fx + bx) / 2) * 0.1, 0, z - Math.sign(z - zc) * 0.1);
   k.trim(DEPTH + 0.2, 0.22, WIDTH + 0.2, 'trim', (fx + bx) / 2, SLAB, zc, { hide: ['ny', 'py'] });
 
@@ -497,6 +501,82 @@ function boundary(k: MapKit) {
   chain(k, 'x', -5.3, 7.9, 17.4);
 }
 
+/**
+ * The moving truck's box trailer (x 1.7 .. 4.4, z -10.2 .. -2.2, bed 1.1 .. roof 3.8), hollow, with
+ * a ragged blast hole through both long sides (around z -6.2, sill on the cargo floor at 1.2) that
+ * players see and shoot through and mantle into. Every visible piece is its own solid.
+ *
+ * The 'Westward' livery is one raw texture over each side, so the side walls are three plain
+ * pieces wearing crops of it (nt_trailerL / R / T, cut on the texture's pixel grid: 128 px over
+ * the 8 m side, 64 px over its 2.7 m height) around the hole's column; inside the column the wall
+ * is torn metal: the column minus a few overlapping openings, plus flaps peeled outwards.
+ */
+function trailer(k: MapKit) {
+  const X0 = 1.7;
+  const X1 = 4.4;
+  const Z0 = -10.2;
+  const Z1 = -2.2;
+  const YB = 1.1;
+  const YF = 1.2;
+  const YT = 3.8;
+  const WT = 0.1;
+  /** The hole's column (z) and the top of the torn part (texture row 30 of 64). */
+  const HZ0 = Z0 + (8 * 48) / 128;
+  const HZ1 = Z0 + (8 * 80) / 128;
+  const HT = YT - (2.7 * 30) / 64;
+  const ZC = (HZ0 + HZ1) / 2;
+  // Cargo floor (plank top), roof, the two ends; wood lining inside.
+  k.aabb(X0 + WT, YB, Z0 + WT, X1 - WT, YF, Z1 - WT, 'steel', { faceMats: { py: 'wood' } });
+  k.aabb(X0 + WT, YT - 0.12, Z0 + WT, X1 - WT, YT, Z1 - WT, 'steel', { faceMats: { ny: 'wood' } });
+  k.aabb(X0, YB, Z0, X1, YT, Z0 + WT, 'steel', { faceMats: { pz: 'wood' } });
+  k.aabb(X0, YB, Z1 - WT, X1, YT, Z1, 'steel', { faceMats: { nz: 'wood' } });
+  /**
+   * The opening, as overlapping rectangles [dz0, dz1, y0, y1] (dz from the column centre, the west
+   * side as written, the east side mirrored): a core the body fits through (1.2 wide, sill to
+   * 2.45, so a crouch gets back out) and bites that tear its outline.
+   */
+  const open: [number, number, number, number][] = [
+    [-0.6, 0.6, YF, 2.45],
+    [-0.8, -0.4, 1.45, 2.1],
+    [-0.85, -0.6, 2.1, 2.3],
+    [0.45, 0.8, 1.3, 1.85],
+    [0.6, 0.75, 2.0, 2.3],
+    [-0.25, 0.25, 2.3, HT],
+  ];
+  /** Flaps peeled outwards at the edges [dz0, dz1, y0, y1, out]: thin plates off the outer face. */
+  const flaps: [number, number, number, number, number][] = [
+    [-0.86, -0.8, 1.5, 2.05, 0.2],
+    [0.8, 0.86, 1.35, 1.8, 0.15],
+    [0.25, 0.55, 2.45, 2.5, 0.2],
+    [0.75, 0.81, 1.95, 2.25, 0.12],
+  ];
+  for (const side of [-1, 1] as const) {
+    const xo = side < 0 ? X0 : X1;
+    const xi = xo - side * WT;
+    const outer = side < 0 ? 'nx' : 'px';
+    const inner = side < 0 ? 'px' : 'nx';
+    const m = side < 0 ? 1 : -1;
+    const xa = Math.min(xo, xi);
+    const xb = Math.max(xo, xi);
+    // Plain wall either side of the column and above it: steel edges, wood inside, livery outside.
+    const faceMats = { [inner]: 'wood' };
+    k.aabb(xa, YB, Z0, xb, YT, HZ0, 'steel', { hide: [outer], faceMats });
+    k.aabb(xa, YB, HZ1, xb, YT, Z1, 'steel', { hide: [outer], faceMats });
+    k.aabb(xa, HT, HZ0, xb, YT, HZ1, 'steel', { hide: [outer], faceMats });
+    // The livery crops: u runs -z to +z on the west face, +z to -z on the east face.
+    const ry = side < 0 ? -PI / 2 : PI / 2;
+    const xd = xo + side * 0.002;
+    const [north, south] = side < 0 ? ['trailerL', 'trailerR'] : ['trailerR', 'trailerL'];
+    k.wallDecal(HZ0 - Z0, YT - YB, north, xd, YB, (Z0 + HZ0) / 2, ry, { uv: 'raw' });
+    k.wallDecal(Z1 - HZ1, YT - YB, south, xd, YB, (HZ1 + Z1) / 2, ry, { uv: 'raw' });
+    k.wallDecal(HZ1 - HZ0, YT - HT, 'trailerT', xd, HT, ZC, ry, { uv: 'raw' });
+    // The torn column: the wall below HT minus the opening.
+    const holes: Hole[] = open.map(([d0, d1, y0, y1]) => ({ a0: ZC + Math.min(d0 * m, d1 * m), a1: ZC + Math.max(d0 * m, d1 * m), y0: y0 - YB, y1: y1 - YB }));
+    k.wall('z', HZ0, HZ1, (xo + xi) / 2, YB, HT - YB, WT, 'torn', holes, { faceMats });
+    for (const [d0, d1, y0, y1, out] of flaps) k.aabb(xo, y0, ZC + d0 * m, xo + side * out, y1, ZC + d1 * m, 'torn');
+  }
+}
+
 /** The cul-de-sac: asphalt circle, the street stub, kerbs, the bus, the truck, cars, sign, lamps. */
 function street(k: MapKit) {
   // Asphalt circle (overlapping turned squares), the sidewalk ring, the street to the south.
@@ -510,39 +590,28 @@ function street(k: MapKit) {
   k.flatDecal(8.1, 120, 'asphalt', 1.35, 0.02, 100);
 
   // School bus (green side of the circle, hood to the south): body, hood, roof, windows, wheels.
-  // A hole blown through the middle of the body (HZ0..HZ1, ground to HY) makes a walk-through
-  // lane between the green side and the truck.
   const BX0 = -3.6;
   const BX1 = -1.0;
-  const HZ0 = 3.0;
-  const HZ1 = 4.7;
-  const HY = 2.2;
-  k.aabb(BX0, 0.45, -0.5, BX1, 3.0, HZ0, 'bus');
-  k.aabb(BX0, 0.45, HZ1, BX1, 3.0, 8.2, 'bus');
-  k.aabb(BX0, HY, HZ0, BX1, 3.0, HZ1, 'bus');
+  k.aabb(BX0, 0.45, -0.5, BX1, 3.0, 8.2, 'bus');
   k.aabb(BX0 + 0.2, 0.45, 8.2, BX1 - 0.2, 1.9, 9.7, 'bus');
   k.trim(2.5, 0.1, 8.5, 'bus', (BX0 + BX1) / 2, 3.0, 3.85);
-  // Window strip (z -0.2 .. 7.4), broken by the hole.
-  const winRuns = [[-0.2, HZ0 - 0.1], [HZ1 + 0.1, 7.4]] as const;
-  for (const [x, ry] of [[BX0 - 0.01, -PI / 2], [BX1 + 0.01, PI / 2]] as const)
-    for (const [z0, z1] of winRuns) k.wallDecal(z1 - z0, 0.8, 'busWin', x, 1.85, (z0 + z1) / 2, ry);
+  for (const [x, ry] of [[BX0 - 0.01, -PI / 2], [BX1 + 0.01, PI / 2]] as const) k.wallDecal(7.6, 0.8, 'busWin', x, 1.85, 3.6, ry);
   k.wallDecal(2.2, 0.85, 'glass', (BX0 + BX1) / 2, 1.95, 8.21, PI);
   k.wallDecal(2.2, 0.8, 'busWin', (BX0 + BX1) / 2, 1.85, -0.51, 0);
   for (const z of [0.6, 2.4, 8.6])
     for (const x of [BX0 - 0.02, BX1 + 0.02]) k.cyl(0.5, 0.3, 10, 'rubber', x, 0.5, z, { axis: 'x', collide: false });
   k.trim(0.05, 0.45, 0.45, 'carRed', BX0 - 0.1, 1.5, 7.4);
 
-  // Moving truck (yellow side): cab-over tractor to the south, box trailer (side door open) north.
+  // Moving truck (yellow side): cab-over tractor to the south, box trailer (blown open) north.
   k.aabb(1.8, 0.5, -1.8, 4.3, 1.4, 2.6, 'carRed');
   k.aabb(1.85, 1.4, 0.4, 4.25, 2.9, 2.6, 'carRed', { faceMats: { pz: 'glass' } });
   k.wallDecal(2.0, 0.8, 'glass', 3.05, 1.9, 2.61, 0);
   k.aabb(2.2, 1.4, -1.8, 3.9, 2.4, 0.4, 'steel');
   for (const z of [-1.2, 1.6]) for (const x of [1.75, 4.35]) k.cyl(0.48, 0.3, 10, 'rubber', x, 0.48, z, { axis: 'x', collide: false });
-  k.aabb(1.7, 1.1, -10.2, 4.4, 3.8, -2.2, 'trailer', { uv: 'raw', faceMats: { py: 'steel', nz: 'steel', pz: 'steel' } });
+  trailer(k);
   k.aabb(1.9, 0.6, -10.0, 4.2, 1.1, -2.4, 'steel', { collide: false });
-  k.wallDecal(1.4, 2.2, 'wood', 1.69, 1.2, -6.6, -PI / 2);
   for (const z of [-9.2, -7.9]) for (const x of [1.65, 4.45]) k.cyl(0.48, 0.3, 10, 'rubber', x, 0.48, z, { axis: 'x', collide: false });
-  // Crates by the trailer's side door, a hand truck.
+  // Crates by the trailer's west side.
   k.box(1.0, 1.0, 1.0, 'crate', 0.6, 0, -8.9, { uv: 'raw' });
   k.box(0.8, 0.8, 0.8, 'crate', 0.6, 0, -7.7, { uv: 'raw' });
 

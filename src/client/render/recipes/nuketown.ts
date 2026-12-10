@@ -3,8 +3,8 @@
  * Siding, roof and plaster are near-neutral so the map tints them per house (green / yellow).
  * Photos: Poly Haven CC0 (assets/textures).
  */
-import { blotch, grain, stencilText } from '../developer';
-import { registerTexture } from '../textures';
+import { blotch, grain, stencilText, type Rand } from '../developer';
+import { registerTexture, type TextureRecipe } from '../textures';
 
 registerTexture('nt_sand', {
   w: 64,
@@ -294,28 +294,72 @@ registerTexture('nt_lattice', {
   photo: 'none',
 });
 
-/** "Westward Moving & Delivery" box trailer side: brushed aluminium, red band, lettering. */
-registerTexture('nt_trailer', {
-  w: 128,
-  h: 64,
+/**
+ * "Westward Moving & Delivery" box trailer side (128 x 64 over the 8 m x 2.7 m side): brushed
+ * aluminium, red band, lettering. The side has a blast hole in the middle, so the map wears it as
+ * three crops around the hole's column (x 48 .. 80): north / south of it full height, and the
+ * strip above it (rows 0 .. 30).
+ */
+function trailerSide(g: CanvasRenderingContext2D, R: Rand) {
+  const w = 128;
+  const h = 64;
+  grain(g, R, 0, 0, w, h, '#c9ccc8', 0.06);
+  g.fillStyle = 'rgba(90,92,90,.5)';
+  for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
+  g.fillStyle = '#b3352a';
+  g.fillRect(0, 34, w, 10);
+  g.fillRect(0, h - 6, w, 6);
+  stencilText(g, ['WESTWARD'], 10, 26, [18], '#b3352a');
+  stencilText(g, ['MOVING & DELIVERY'], 12, 42, [8], '#f4efe2');
+}
+
+/** A crop (x0, y0, w, h in the side's pixels) of the trailer side as its own decal texture. */
+const trailerCrop = (x0: number, y0: number, w: number, h: number): TextureRecipe => ({
+  w,
+  h,
   wrap: false,
-  draw(g, w, h, R) {
-    grain(g, R, 0, 0, w, h, '#c9ccc8', 0.06);
-    g.fillStyle = 'rgba(90,92,90,.5)';
-    for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
-    g.fillStyle = '#b3352a';
-    g.fillRect(0, 34, w, 10);
-    g.fillRect(0, h - 6, w, 6);
-    stencilText(g, ['WESTWARD'], 10, 26, [18], '#b3352a');
-    stencilText(g, ['MOVING & DELIVERY'], 12, 42, [8], '#f4efe2');
+  draw(g, _w, _h, R) {
+    g.save();
+    g.translate(-x0, -y0);
+    trailerSide(g, R);
+    g.restore();
   },
   photos: ['blue_metal_plate'],
   photo: (c) =>
     c.fromPhoto('blue_metal_plate', {
-      w: 256,
-      h: 128,
+      w: w * 2,
+      h: h * 2,
       tile: 128,
       filter: 'grayscale(1) brightness(1.5) contrast(.8)',
+      over: (g, pw, ph) => {
+        g.globalCompositeOperation = 'multiply';
+        g.drawImage(c.base, 0, 0, pw, ph);
+        g.globalCompositeOperation = 'source-over';
+      },
+    }),
+});
+registerTexture('nt_trailerL', trailerCrop(0, 0, 48, 64));
+registerTexture('nt_trailerR', trailerCrop(80, 0, 48, 64));
+registerTexture('nt_trailerT', trailerCrop(48, 0, 32, 30));
+
+/** The trailer's torn metal round the blast hole: the side's aluminium, buckled and scorched. */
+registerTexture('nt_trailerTorn', {
+  w: 32,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#a9aca8', 0.1);
+    g.fillStyle = 'rgba(70,72,70,.55)';
+    for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
+    blotch(g, R, w, h, 14, '#2a2622', 0.55, 3, 9);
+    blotch(g, R, w, h, 8, '#e4e6e2', 0.35, 1, 4);
+  },
+  photos: ['blue_metal_plate'],
+  photo: (c) =>
+    c.fromPhoto('blue_metal_plate', {
+      w: 128,
+      h: 128,
+      tile: 128,
+      filter: 'grayscale(1) brightness(1.2) contrast(1.1)',
       over: (g, w, h) => {
         g.globalCompositeOperation = 'multiply';
         g.drawImage(c.base, 0, 0, w, h);

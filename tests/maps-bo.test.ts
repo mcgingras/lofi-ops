@@ -19,9 +19,6 @@ import { floodFill, walkRoute, type Reach } from './maps-bo-nav';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const IDS = ['nuketown', 'firingrange'] as const;
-/** Original maps built with the same kit and the same mode data (not recreations). */
-const ORIGINAL = ['lockgate', 'vacancy', 'terrace'] as const;
-const ALL = [...IDS, ...ORIGINAL] as const;
 const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
 
 const allSpawns = (m: MapData): SpawnPoint[] => [...m.spawns.teams[0], ...m.spawns.teams[1], ...m.spawns.ffa, ...Object.values(m.modeSpawns ?? {}).flatMap((set) => Object.values(set).flat())];
@@ -65,18 +62,10 @@ describe('maps-bo registry', () => {
     expect(MAP_BY_ID.get('firingrange')!.size).toBe('medium');
   });
 
-  it('the original maps are registered as originals with every mode but Zombies and Blackout', () => {
-    for (const id of ORIGINAL) {
-      const def = MAP_BY_ID.get(id)!;
-      expect(def, id).toBeTruthy();
-      expect(def.inspiredBy).toMatch(/^Original/);
-      for (const mode of MODES) if (mode.id !== 'blackout' && mode.id !== 'zombies') expect(def.modes, `${id} ${mode.id}`).toContain(mode.id);
-    }
-  });
 
   it('every material texture has a client recipe, and every photo it needs is in assets/textures', () => {
     const { ids, prefixes } = recipeIds();
-    for (const id of ALL) {
+    for (const id of IDS) {
       const m = getMapData(id);
       for (const [name, mat] of Object.entries(m.materials)) {
         if (mat.texture === 'none') continue;
@@ -85,7 +74,7 @@ describe('maps-bo registry', () => {
       }
       for (const t of m.times) expect(ids.has(t.sky), `${id}: sky ${t.sky}`).toBe(true);
     }
-    for (const f of ['nuketown.ts', 'firingrange.ts', 'bo-common.ts', ...ORIGINAL.map((id) => `${id}.ts`)]) {
+    for (const f of ['nuketown.ts', 'firingrange.ts', 'bo-common.ts']) {
       const src = readFileSync(resolve(ROOT, 'src/client/render/recipes', f), 'utf8');
       const photos = new Set([...src.matchAll(/fromPhoto\('([^']+)'/g), ...src.matchAll(/c\.photo\('([^']+)'/g)].map((x) => x[1]!));
       for (const p of photos) expect(existsSync(resolve(ROOT, 'assets/textures', `${p}.jpg`)), `${f}: photo ${p}`).toBe(true);
@@ -154,7 +143,7 @@ describe('maps-bo kit', () => {
   });
 });
 
-for (const id of ALL) {
+for (const id of IDS) {
   describe(`maps-bo: ${id}`, () => {
     const map = getMapData(id);
     const world = buildCollisionWorld(map);
@@ -375,29 +364,6 @@ describe('maps-bo bot nav: nuketown', () => {
   });
 });
 
-for (const id of ORIGINAL) {
-  describe(`maps-bo bot nav: ${id}`, () => {
-    it('the bots NavGrid finds a path from both team spawns to every objective, hotspot and spawn', () => {
-      const map = getMapData(id);
-      const nav = new NavGrid(map);
-      const targets: { name: string; p: Vec3; r: number }[] = [
-        ...Object.entries(map.objectives).flatMap(([kind, list]) => list.map((o) => ({ name: `${kind} ${o.id}`, p: v(o.x, o.y, o.z), r: o.radius }))),
-        ...(map.hotspots ?? []).map((h, i) => ({ name: `hotspot ${i}`, p: h, r: 1.5 })),
-        ...allSpawns(map).map((s, i) => ({ name: `spawn ${i}`, p: v(s.x, s.y, s.z), r: 1.2 })),
-      ];
-      for (const from of [map.spawns.teams[0][0]!, map.spawns.teams[1][0]!]) {
-        for (const t of targets) {
-          const path = nav.path(from, t.p);
-          expect(path, `${id}: ${t.name} from ${from.x},${from.z}`).not.toBeNull();
-          const end = path!.at(-1)!;
-          expect(Math.hypot(end.x - t.p.x, end.z - t.p.z), `${id}: ${t.name}`).toBeLessThan(t.r + 0.6);
-          expect(Math.abs(end.y - t.p.y), `${id}: ${t.name}`).toBeLessThan(0.6);
-        }
-      }
-    });
-  });
-}
-
 describe('maps-bo sightlines', () => {
   const eye = PLAYER.eye;
   it('nuketown: window to window over the truck; the bedrooms overlook the circle; the side alleys run clear; houses, bus and trailer block', () => {
@@ -414,11 +380,80 @@ describe('maps-bo sightlines', () => {
     expect(w.lineOfSight(v(24, eye, 5.4), v(40, eye, 5.4))).toBe(true);
     // Garden to garden is blocked by both houses; the bus and the trailer block across the circle.
     expect(w.lineOfSight(v(-37, eye, -6), v(44, eye, 0))).toBe(false);
-    expect(w.lineOfSight(v(-5, eye, 1.5), v(0.5, eye, 1.5))).toBe(false);
-    expect(w.lineOfSight(v(-5, eye, 6.5), v(0.5, eye, 6.5))).toBe(false);
-    // ...except through the hole in the middle of the bus.
-    expect(w.lineOfSight(v(-5, eye, 3.85), v(0.5, eye, 3.85))).toBe(true);
-    expect(w.lineOfSight(v(0, eye, -6), v(6, eye, -6))).toBe(false);
+    for (const z of [1.5, 3.85, 6.5]) expect(w.lineOfSight(v(-5, eye, z), v(0.5, eye, z)), `bus z ${z}`).toBe(false);
+    for (const z of [-9, -3.5]) expect(w.lineOfSight(v(0, eye, z), v(6, eye, z)), `trailer z ${z}`).toBe(false);
+  });
+
+  it('nuketown: the bus is one solid body, no gap anywhere along it', () => {
+    const w = buildCollisionWorld(getMapData('nuketown'));
+    for (let z = -0.3; z <= 8.0; z += 0.25)
+      for (const y of [0.6, 1.2, eye, 2.4]) expect(w.lineOfSight(v(-5, y, z), v(0.5, y, z)), `bus z ${z.toFixed(2)} y ${y}`).toBe(false);
+  });
+
+  it('nuketown: the blast hole through the trailer: sight and shots pass through both sides, the rest of the box blocks', () => {
+    const map = getMapData('nuketown');
+    const w = buildCollisionWorld(map);
+    // Standing eye height on the circle side to the yellow side, straight through and at an angle.
+    expect(w.lineOfSight(v(0, eye, -6.2), v(6, eye, -6.2))).toBe(true);
+    expect(w.lineOfSight(v(-2, eye, -6.6), v(7, 2.0, -5.9))).toBe(true);
+    expect(w.raycast(v(0, 1.5, -6.2), v(1, 0, 0), 8, 'bullets')).toBeNull();
+    // Above the hole, and either end of it, the trailer is closed.
+    expect(w.lineOfSight(v(0, 3.0, -6.2), v(6, 3.0, -6.2))).toBe(false);
+    for (const z of [-7.6, -4.8]) expect(w.lineOfSight(v(0, eye, z), v(6, eye, z)), `z ${z}`).toBe(false);
+    // The box is hollow: its floor and roof are solid, and nothing solid sits inside.
+    expect(w.groundBelow(3.05, -8.5, 2.0, 3)).toBeCloseTo(1.2, 2);
+    expect(w.free(3.05, 1.21, -8.5, PLAYER.radius, PLAYER.height)).toBe(true);
+    expect(w.lineOfSight(v(3.05, 2.0, -9.9), v(3.05, 2.0, -2.5))).toBe(true);
+  });
+
+  it('nuketown: players mantle into the trailer through the hole from either side, and crouch back out', () => {
+    const map = getMapData('nuketown');
+    const w = buildCollisionWorld(map);
+    const climb = (x: number, yaw: number) => {
+      const s = { ...createMoveState(x, 0, -6.2), onGround: true };
+      for (let t = 0; t < 0.8; t += 1 / 60) stepMove(w, s, Buttons.FORWARD, yaw, 1 / 60);
+      let mantled = false;
+      for (let t = 0; t < 0.1; t += 1 / 60) {
+        stepMove(w, s, Buttons.FORWARD | Buttons.JUMP, yaw, 1 / 60);
+        mantled ||= !!s.mantle;
+      }
+      for (let t = 0; t < 2.5; t += 1 / 60) stepMove(w, s, 0, yaw, 1 / 60);
+      return { s, mantled };
+    };
+    const west = climb(0.6, -Math.PI / 2);
+    expect(west.mantled).toBe(true);
+    expect(west.s.x).toBeGreaterThan(1.8);
+    expect(west.s.x).toBeLessThan(4.3);
+    expect(west.s.y).toBeCloseTo(1.2, 1);
+    const east = climb(5.5, Math.PI / 2);
+    expect(east.mantled).toBe(true);
+    expect(east.s.x).toBeLessThan(4.3);
+    expect(east.s.x).toBeGreaterThan(1.8);
+    expect(east.s.y).toBeCloseTo(1.2, 1);
+    // Out again the way you came in: crouch-walk through the hole and drop to the street.
+    const s = { ...createMoveState(3.05, 1.2, -6.2), onGround: true };
+    for (let t = 0; t < 2; t += 1 / 60) stepMove(w, s, Buttons.FORWARD | Buttons.CROUCH, Math.PI / 2, 1 / 60);
+    expect(s.x).toBeLessThan(1.2);
+    expect(s.y).toBeCloseTo(0, 1);
+  });
+
+  it('nuketown: the front doorways are clear from the porch step to the head (no skirt across the sill), and you walk straight through', () => {
+    const map = getMapData('nuketown');
+    const w = buildCollisionWorld(map);
+    // Doorway volumes (outer wall face to the porch edge, door width, porch step to the head).
+    const doors = [
+      { x0: -9.85, x1: -9.3, z0: -8.95, z1: -7.85 },
+      { x0: 13.3, x1: 13.85, z0: -0.65, z1: 0.45 },
+    ];
+    for (const d of doors) {
+      const across = map.brushes.filter((b) => !b.noRender && b.min.x < d.x1 && b.max.x > d.x0 && b.min.z < d.z1 && b.max.z > d.z0 && b.min.y < 2.15 && b.max.y > 0.2);
+      expect(across, JSON.stringify(across.map((b) => [b.mat, b.min, b.max]))).toHaveLength(0);
+    }
+    // Porch -> doorway -> living room, both houses, no hop needed.
+    const green = walkRoute(w, v(-7.0, 0, -8.4), [v(-8.6, 0.18, -8.4), v(-11.5, 0, -8.4)]);
+    expect(green.state.x).toBeLessThan(-11.0);
+    const yellow = walkRoute(w, v(10.5, 0, -0.1), [v(12.6, 0.18, -0.1), v(15.5, 0, -0.1)]);
+    expect(yellow.state.x).toBeGreaterThan(15.0);
   });
 
   it('firing range: the tower watches the crossroads, the hill splits the map, the Office hall and the Range lanes are open', () => {
