@@ -1,8 +1,8 @@
 /**
- * The Barracks screen (`barracks`, params: tab = levels | prestige | challenges | record): every
+ * The Barracks screen (`barracks`, params: tab = levels | prestige | challenges | feats | record): every
  * level 1-50 with what it unlocks (plus attachment progress per weapon), the 15 prestige tiers with
  * their emblems and Enter Prestige, every challenge with progress bars (filter by category, mode,
- * weapon, search), and the combat record. Reads the live profile (`net.profile`); works as a page
+ * weapon, search), feats (feats-tab.ts: charms, calling cards, career emblems) and the combat record. Reads the live profile (`net.profile`); works as a page
  * or as an overlay (`openOverlay('barracks')`).
  */
 import './barracks.css';
@@ -31,12 +31,14 @@ import { net } from '../../net';
 import { registerMenuItem, registerScreen } from '../../registry';
 import { back, navigate } from '../../router';
 import { badgePixels, pixelCanvas, prestigeEmblemPixels, rankPixels } from './emblems';
+import { careerEmblemCards, featsTab } from './feats-tab';
 
-type Tab = 'levels' | 'prestige' | 'challenges' | 'record';
+type Tab = 'levels' | 'prestige' | 'challenges' | 'feats' | 'record';
 const TABS: [Tab, string][] = [
   ['levels', 'Levels'],
   ['prestige', 'Prestige'],
   ['challenges', 'Challenges'],
+  ['feats', 'Feats'],
   ['record', 'Combat Record'],
 ];
 
@@ -195,7 +197,13 @@ function prestigeTab(p: Profile, rerender: () => void): HTMLElement[] {
     if (earned) card.append(h('button', { class: 'lf-btn small', type: 'button', onclick: () => void showEmblem(shown ? null : id) }, shown ? 'Hide' : 'Display'));
     cards.push(card);
   }
-  return [panel, h('h3', { class: 'pg-sec' }, 'Prestige emblems'), h('div', { class: 'pg-pgrid' }, ...cards)];
+  return [
+    panel,
+    h('h3', { class: 'pg-sec' }, 'Prestige emblems'),
+    h('div', { class: 'pg-pgrid' }, ...cards),
+    h('h3', { class: 'pg-sec' }, 'Career emblems'),
+    h('div', { class: 'pg-pgrid' }, ...careerEmblemCards(p, ext.emblem, (id) => void showEmblem(id))),
+  ];
 }
 
 function challengeMatchesFilter(c: ChallengeDef, progress: number): boolean {
@@ -472,7 +480,7 @@ registerScreen('barracks', (root, params) => {
       body.replaceChildren(h('div', { class: 'lf-status' }, 'Connecting...'));
       return;
     }
-    const content = tab === 'levels' ? levelsTab(p) : tab === 'prestige' ? prestigeTab(p, renderAll) : tab === 'challenges' ? challengesTab(p, renderBody) : recordTab(p);
+    const content = tab === 'levels' ? levelsTab(p) : tab === 'prestige' ? prestigeTab(p, renderAll) : tab === 'challenges' ? challengesTab(p, renderBody) : tab === 'feats' ? featsTab(p, renderAll) : recordTab(p);
     body.replaceChildren(...content);
   };
 

@@ -2,16 +2,19 @@
  * Server side of the 'progression' feature: XP, levels 1-50, prestige 1-15, unlock gating at spawn,
  * challenges and the combat record. See docs/features/progression.md.
  *
- *   setup(api): RPCs progression.prestige / setEmblem / checkLoadout / lastMatch
+ *   setup(api): RPCs progression.prestige / setEmblem / setCard / checkLoadout / lastMatch
  *   profileLoaded(profile): repair stored data (reconcileProfile)
- *   room(room): per-room tracker (tracker.ts)
+ *   room(room): per-room tracker (tracker.ts), then feats (feats.ts: charms, calling cards, career
+ *               emblems, kill counters)
  */
+import { featsExt, ownsCard } from '../../../shared/defs/feats';
 import { readProgressionExt, progressionExt } from '../../../shared/defs/progression';
 import { gateLoadout, isUnlocked } from '../../../shared/defs/unlocks';
 import { sanitizeLoadout } from '../../../shared/loadout';
 import type { Feature } from '../../feature';
 import { RpcError } from '../../rpc';
 import { enterPrestige, prestigeBlockedReason, reconcileProfile } from './rules';
+import { attachFeats, broadcastCard } from './feats';
 import { attachProgression } from './tracker';
 
 const feature: Feature = {
@@ -43,6 +46,20 @@ const feature: Feature = {
       return { emblem: ext.emblem ?? null };
     });
 
+    api.rpc.handle('progression.setCard', (ctx, data) => {
+      const card = (data as { card?: unknown } | null)?.card;
+      const prof = ctx.session.profile;
+      if (card !== null && (typeof card !== 'string' || card.length > 32)) throw new RpcError('bad_request', 'card must be an id or null');
+      if (card !== null && !ownsCard(prof, card)) throw new RpcError('locked', 'calling card not earned');
+      const ext = featsExt(prof);
+      if (card === null) delete ext.card;
+      else ext.card = card;
+      api.store.save(prof);
+      const p = ctx.room && ctx.player;
+      if (ctx.room && p) broadcastCard(ctx.room, p);
+      return { card: ext.card ?? null };
+    });
+
     api.rpc.handle('progression.checkLoadout', (ctx, data) => {
       const raw = (data as { loadout?: unknown } | null)?.loadout;
       if (!raw || typeof raw !== 'object') throw new RpcError('bad_request', 'loadout required');
@@ -55,7 +72,8 @@ const feature: Feature = {
     reconcileProfile(profile);
   },
   room(room) {
-    attachProgression(room);
+    const prog = attachProgression(room);
+    attachFeats(room, prog);
   },
 };
 

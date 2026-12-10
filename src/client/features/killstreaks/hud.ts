@@ -159,7 +159,10 @@ registerHudWidget(
   63,
 );
 
-// Care packages: a waypoint over every crate on your side (enemy crates only up close), and the
+/** Care package waypoint ranges (m). */
+const CRATE_MARK = { mine: 60, team: 30, enemy: 15, hideWithin: 6 };
+
+// Care packages: a small waypoint over nearby crates (enemy crates only up close), and the
 // "HOLD F" prompt as soon as you are in reach, before you start taking it.
 registerHudWidget(
   'killstreaks.crates',
@@ -176,7 +179,12 @@ registerHudWidget(
       const landed = e.s?.l === true;
       const d = Math.hypot(pos.x - e.x, pos.z - e.z);
       if (landed && d <= CRATE_REACH.r && Math.abs(pos.y - e.y) < CRATE_REACH.dy) inReach = { ours };
-      marks.push({ x: e.x, y: e.y + 1.4, z: e.z, label: 'CARE PACKAGE', caption: landed ? undefined : 'INCOMING', color: ours ? C.friend : C.enemy, hideWithin: CRATE_REACH.r + 0.7, ...(ours ? {} : { maxDist: 20, small: true }) });
+      // Small and short-ranged so crates across the map don't clutter the view: your own drop
+      // reads from further out than a teammate's, an enemy's only up close; none once it's right
+      // in front of you (the crate itself and the HOLD prompt take over).
+      const mine = e.owner === m.myId;
+      const maxDist = mine ? CRATE_MARK.mine : ours ? CRATE_MARK.team : CRATE_MARK.enemy;
+      marks.push({ x: e.x, y: e.y + 1.4, z: e.z, label: 'PACKAGE', color: ours ? C.friend : C.enemy, small: true, maxDist, hideWithin: CRATE_MARK.hideWithin });
     }
     const placed: WaypointSlot[] = [];
     for (const k of marks) drawWaypoint(m, g, W, H, k, placed);

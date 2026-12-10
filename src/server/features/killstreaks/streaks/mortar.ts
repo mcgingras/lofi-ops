@@ -1,6 +1,6 @@
 /**
- * Mortar Team: three spots chosen on the tactical map, two rounds on each a moment apart (BO1:
- * explosions about seven metres across, `STRIKE.mortar`). Each spot shows a ring to
+ * Mortar Team: three spots chosen on the tactical map, three rounds on each a moment apart
+ * (explosions about ten metres across, `STRIKE.mortar`). Each spot shows a ring to
  * everyone (`ks_mark` entity with the landing time) so whoever is under it can move. Shells land on
  * the first thing above the spot (a roof takes it). Pattern after Blockyard's Mortar Team (MIT).
  */
@@ -11,7 +11,7 @@ import type { PlayerState } from '../../../player';
 import type { Active, KsRoom } from '../world';
 import type { CallArgs } from './types';
 
-export const MORTAR = { first: 3, apart: 0.7, perMark: 2, second: 0.45, spread: STRIKE.mortar.spread, blast: { r: STRIKE.mortar.blastR, max: 220, min: 60 } };
+export const MORTAR = { first: 2.5, apart: 0.6, perMark: 3, second: 0.4, spread: STRIKE.mortar.spread, blast: { r: STRIKE.mortar.blastR, max: 300, min: 80 } };
 
 export function callMortar(ctx: KsRoom, p: PlayerState, args: CallArgs): string | null {
   const room = ctx.room;

@@ -277,6 +277,15 @@ describe('jungle: walks', () => {
     expect(into.state.y).toBeCloseTo(L.redHut, 1);
   });
 
+  it('under the Bridge house: the space under its tall stairs is open, as drawn (a player was stuck there)', () => {
+    // Reported at (-9.92, -9.49) facing yaw -0.41, beside the stairs among the stilts.
+    const s = createMoveState(-9.92, 0, -9.49);
+    s.onGround = true;
+    for (let i = 0; i < 90; i++) stepMove(world, s, Buttons.FORWARD, -0.41, TICK_DT);
+    expect(Math.hypot(s.x + 9.92, s.z + 9.49)).toBeGreaterThan(5);
+    expect(s.y).toBeCloseTo(0, 3);
+  });
+
   it('the Lookout: the one ledge path up its north-west face to the flat top', () => {
     const route = JUNGLE_PLAN.ledge.map(([a, b, h]) => P(a, b, h));
     const r = walkRoute(world, P(300, 256), [...route, P(358, 215, L.lookout), P(375, 240, L.lookout)]);

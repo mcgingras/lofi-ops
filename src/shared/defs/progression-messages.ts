@@ -17,6 +17,8 @@ declare module '../protocol' {
     'progression.checkLoadout': { req: { loadout: Loadout }; res: { loadout: Loadout; violations: LoadoutViolation[] } };
     /** The caller's last match XP summary (null before the first match). */
     'progression.lastMatch': { req: Record<string, never>; res: MatchXpSummary | null };
+    /** Equip an earned calling card (null = none). */
+    'progression.setCard': { req: { card: string | null }; res: { card: string | null } };
   }
   interface FeatureMessages {
     /** XP just earned (batched per tick): the gains plus the new totals. */
@@ -31,6 +33,12 @@ declare module '../protocol' {
     'progression.summary': MatchXpSummary;
     /** Locked items were removed from the class you spawned with. */
     'progression.locked': { violations: LoadoutViolation[] };
+    /** Calling cards by player id (null = none): everyone's on joining, then changes. */
+    'progression.cards': { cards: Record<string, string | null> };
+    /** A player's charms by weapon id for this life (sent to everyone at each spawn). */
+    'progression.gear': { p: string; charms: Record<string, string> };
+    /** To the owner: career kills on the guns showing a kill counter (all at spawn, then each kill's gun). */
+    'progression.counters': { counters: Record<string, number>; reset?: boolean };
   }
 }
 

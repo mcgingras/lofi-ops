@@ -38,6 +38,12 @@ const F2 = 3.2;
 const TP = 4.6;
 /** Bunker roof (walkable). */
 const BR = 3.25;
+/** Building 7 upper floor, and its stairs (local u/v): along the inside of the south wall, rising east. */
+const B7_UP = 3.4;
+const B7_STAIR = { u0: 7.6, u1: 12.3, v0: 4.4, v1: 5.85 };
+/** Storage upper floor, and its stairs (world x/z): along the inside of the east wall, rising north. */
+const ST_UP = 2.8;
+const ST_STAIR = { x0: 22.8, x1: 24.0, z0: -9.4, z1: -5.6 };
 
 export const FIRING_RANGE_BOUNDS = { min: { x: -41.5, y: -3, z: -46.5 }, max: { x: 40.5, y: 26, z: 46.5 } };
 
@@ -56,8 +62,9 @@ const ROCK_HILL: [number, number][] = [
   [16.1, 0], [16.3, 7.3], [16.3, 12.4], [15.8, 12.4], [15.8, 15.0], [12.9, 15.0], [12.9, 12.2], [6.5, 10.0],
   [3.2, 7.9], [4.4, 5.7], [-3.0, 1.6], [-3.0, 0.2], [-2.7, -3.5],
 ];
+// Its west edge slants clear of Building 7's east end (the rock and its clip used to reach inside).
 const ROCK_SOUTH: [number, number][] = [
-  [-1.8, 17.0], [1.7, 17.0], [5.5, 18.4], [9.4, 20.0], [13.0, 20.4], [15.1, 20.6], [15.1, 27.2], [2.8, 27.2], [2.3, 25.4], [-1.8, 25.4],
+  [0.0, 17.0], [1.7, 17.0], [5.5, 18.4], [9.4, 20.0], [13.0, 20.4], [15.1, 20.6], [15.1, 27.2], [2.8, 27.2], [2.3, 25.4], [-1.8, 25.4], [-1.4, 22.0],
 ];
 
 const MATERIALS: Record<string, MaterialDef> = {
@@ -145,6 +152,26 @@ function span(P: P2[], axis: 0 | 1, t: number): P2 | null {
     hi = Math.max(hi, v);
   }
   return lo <= hi ? [lo, hi] : null;
+}
+
+/** The rectangles of a slab over [u0, v0] .. [u1, v1] minus rectangular holes [u0, v0, u1, v1]. */
+function slabPieces(u0: number, v0: number, u1: number, v1: number, holes: [number, number, number, number][]): [number, number, number, number][] {
+  const us = [...new Set([u0, u1, ...holes.flatMap((h) => [h[0], h[2]])])].filter((x) => x >= u0 && x <= u1).sort((a, b) => a - b);
+  const vs = [...new Set([v0, v1, ...holes.flatMap((h) => [h[1], h[3]])])].filter((x) => x >= v0 && x <= v1).sort((a, b) => a - b);
+  const inHole = (u: number, v: number) => holes.some((h) => u > h[0] && u < h[2] && v > h[1] && v < h[3]);
+  const out: [number, number, number, number][] = [];
+  for (let i = 0; i < us.length - 1; i++) {
+    let start: number | null = null;
+    for (let j = 0; j < vs.length; j++) {
+      const solid = j < vs.length - 1 && !inHole((us[i]! + us[i + 1]!) / 2, (vs[j]! + vs[j + 1]!) / 2);
+      if (solid && start === null) start = vs[j]!;
+      if (!solid && start !== null) {
+        out.push([us[i]!, start, us[i + 1]!, vs[j]!]);
+        start = null;
+      }
+    }
+  }
+  return out;
 }
 
 /** Solid wall segments of a wall from `lo` to `hi` (height h) with holes: [s0, s1, b0, b1]. */
@@ -321,21 +348,48 @@ class Frame {
     }
   }
 
+  /**
+   * A painted band along u (render only) on a wall face, v0 .. v1 deep, cut wherever the wall's
+   * doors and windows (`holes`, the same list the wall was built with) pass through it.
+   */
+  bandU(v0: number, v1: number, u0: number, u1: number, y0: number, y1: number, mat: string, holes: Hole[] = []): void {
+    const hs = holes.filter((k) => k.y1 > y0 && k.y0 < y1).map((k) => ({ ...k, y0: k.y0 - y0, y1: k.y1 - y0 }));
+    for (const [s0, s1, b0, b1] of wallSegments(u0, u1, y1 - y0, hs)) this.vis(s0, v0, s1, v1, y0 + b0, y0 + b1, mat);
+  }
+
+  /** A painted band along v at u0 .. u1 (see `bandU`). */
+  bandV(u0: number, u1: number, v0: number, v1: number, y0: number, y1: number, mat: string, holes: Hole[] = []): void {
+    const hs = holes.filter((k) => k.y1 > y0 && k.y0 < y1).map((k) => ({ ...k, y0: k.y0 - y0, y1: k.y1 - y0 }));
+    for (const [s0, s1, b0, b1] of wallSegments(v0, v1, y1 - y0, hs)) this.vis(u0, s0, u1, s1, y0 + b0, y0 + b1, mat);
+  }
+
   /** A floor slab (top at `top`) over the rect minus rectangular holes [u0, v0, u1, v1]. */
   floor(u0: number, v0: number, u1: number, v1: number, top: number, thick: number, mat: string, holes: [number, number, number, number][] = [], o: BrushOpts = {}): void {
-    const us = [...new Set([u0, u1, ...holes.flatMap((h) => [h[0], h[2]])])].filter((x) => x >= u0 && x <= u1).sort((a, b) => a - b);
-    const vs = [...new Set([v0, v1, ...holes.flatMap((h) => [h[1], h[3]])])].filter((x) => x >= v0 && x <= v1).sort((a, b) => a - b);
-    const inHole = (u: number, v: number) => holes.some((h) => u > h[0] && u < h[2] && v > h[1] && v < h[3]);
-    for (let i = 0; i < us.length - 1; i++) {
-      let start: number | null = null;
-      for (let j = 0; j < vs.length; j++) {
-        const solid = j < vs.length - 1 && !inHole((us[i]! + us[i + 1]!) / 2, (vs[j]! + vs[j + 1]!) / 2);
-        if (solid && start === null) start = vs[j]!;
-        if (!solid && start !== null) {
-          this.box(us[i]!, start, us[i + 1]!, vs[j]!, top - thick, top, mat, o);
-          start = null;
-        }
-      }
+    for (const [a0, b0, a1, b1] of slabPieces(u0, v0, u1, v1, holes)) this.box(a0, b0, a1, b1, top - thick, top, mat, o);
+  }
+
+  /**
+   * A floor slab like `floor`, with its collision rasterised into axis-aligned cells (size `cell`)
+   * inside the turned rect instead of sliced per piece: sliced pieces lose their slanted ends, which
+   * leaves gaps in the floor where pieces meet (beside a stairwell, say). Collision stops `cell`
+   * short of the holes, so it never overhangs a stairwell.
+   */
+  slab(u0: number, v0: number, u1: number, v1: number, top: number, thick: number, mat: string, holes: [number, number, number, number][] = [], o: BrushOpts = {}, cell = 0.25): void {
+    for (const [a0, b0, a1, b1] of slabPieces(u0, v0, u1, v1, holes)) this.vis(a0, b0, a1, b1, top - thick, top, mat, o);
+    const P = [this.w(u0, v0), this.w(u1, v0), this.w(u1, v1), this.w(u0, v1)];
+    const snap = (x: number, up: boolean) => (up ? Math.ceil(x / cell) : Math.floor(x / cell)) * cell;
+    const m = cell * 0.75;
+    const want = (x: number, z: number) => {
+      const dx = x - this.ox;
+      const dz = z - this.oz;
+      const u = dx * this.c + dz * this.s;
+      const v = -dx * this.s + dz * this.c;
+      return u >= u0 && u <= u1 && v >= v0 && v <= v1 && !holes.some((h) => u > h[0] - m && u < h[2] + m && v > h[1] - m && v < h[3] + m);
+    };
+    const xs = P.map((q) => q[0]);
+    const zs = P.map((q) => q[1]);
+    for (const r of raster(snap(Math.min(...xs), false), snap(Math.min(...zs), false), snap(Math.max(...xs), true), snap(Math.max(...zs), true), cell, want)) {
+      this.k.aabb(r.x0, top - thick, r.z0, r.x1, top, r.z1, mat, { noRender: true, players: true, bullets: true, sight: true });
     }
   }
 
@@ -613,7 +667,8 @@ function shootHouse(k: MapKit): void {
   const up = (a0: number, a1: number) => win(a0, a1, F2 + 0.6, F2 + 2.1);
   // The bar: two storeys along the Dirt Road.
   f.wallU(0, 0, 18, 0, top, t, 'ply', [door(7.8), win(9.4, 10.8), door(13.2), up(3, 4.6), up(8.6, 10.4), up(11.6, 13.2), up(14.4, 16)]);
-  f.wallU(4.6, 6.4, 18, 0, top, t, 'ply', [door(10.6), win(13.5, 15.5), door(16.8, 1.2), up(8, 10), up(13, 15.5)]);
+  const south = [door(10.6), win(13.5, 15.5), door(16.8, 1.2), up(8, 10), up(13, 15.5)];
+  f.wallU(4.6, 6.4, 18, 0, top, t, 'ply', south);
   f.wallU(4.6, 0, 6.4, 0, top, t, 'ply', [door(2.6), door(1.6, 1.2, F2), up(3.6, 5.4)]);
   f.wallV(0, 0, 4.6, 0, top, t, 'ply', [door(2.3), up(1.5, 3.1)]);
   f.wallV(18, 0, 4.6, 0, top, t, 'ply', []);
@@ -624,7 +679,7 @@ function shootHouse(k: MapKit): void {
   f.stairs(2.0, 0.15, 7.2, 1.35, 0, F2, '+u', 'wood', 16);
   f.box(2.0, 1.35, 7.2, 1.45, F2, F2 + 0.95, 'wood', { bullets: false, sight: false });
   f.box(-0.3, -0.3, 18.3, 4.9, top, top + 0.2, 'tin', { faceMats: { ny: 'planksDark' } });
-  f.vis(0, 4.75, 18, 4.95, 2.6, 2.95, 'stripe');
+  f.bandU(4.8, 4.83, 6.4, 18, 2.6, 2.95, 'stripe', south);
   // The west room: one storey; its roof is a balcony off the upper floor (sandbag parapet).
   f.wallV(0, 4.6, 10.5, 0, F2 + 0.7, t, 'ply', [win(7, 8.6)]);
   f.wallU(10.5, 0, 6.4, 0, F2 + 0.7, t, 'ply', [door(3.2), win(4.4, 5.8)]);
@@ -706,13 +761,16 @@ function office(k: MapKit): void {
   const L = 19.8;
   const H = 3.6;
   const t = 0.4;
-  f.wallV(0, 0, L, 0, H, t, 'ply', [win(3, 5), win(8.6, 10.6), door(12.4), win(15, 17)]);
-  f.wallV(W, 0, L, 0, H, t, 'ply', [win(2, 4), door(5.6), win(8, 10.5), door(13.6), win(16, 18)]);
+  const west = [win(3, 5), win(8.6, 10.6), door(12.4), win(15, 17)];
+  const east = [win(2, 4), door(5.6), win(8, 10.5), door(13.6), win(16, 18)];
+  f.wallV(0, 0, L, 0, H, t, 'ply', west);
+  f.wallV(W, 0, L, 0, H, t, 'ply', east);
   f.wallU(0, 0, W, 0, H, t, 'ply', [door(3.15)]);
   f.wallU(L, 0, W, 0, H, t, 'ply', [door(3.15)]);
   f.floorDecal(0, 0, W, L, 'planksDark');
-  f.vis(-0.17, 0, -0.16, L, 1.0, 1.25, 'stripe');
-  f.vis(W + 0.16, 0, W + 0.17, L, 1.0, 1.25, 'stripe');
+  // The painted stripe on the outside faces, broken at every door and window.
+  f.bandV(-t / 2 - 0.02, -t / 2, 0, L, 1.0, 1.25, 'stripe', west);
+  f.bandV(W + t / 2, W + t / 2 + 0.02, 0, L, 1.0, 1.25, 'stripe', east);
   // Ceiling (stops jumpers) and a low gable over it.
   f.floor(-0.2, -0.2, W + 0.2, L + 0.2, H + 0.15, 0.15, 'tin', [], { faceMats: { ny: 'planksDark' } });
   f.vis(-0.4, -0.4, W / 2, L + 0.4, H + 0.15, H + 0.85, 'tin', { hide: ['ny'] });
@@ -738,7 +796,7 @@ function office(k: MapKit): void {
   crate(k, -27.4, -1.2, 1.1);
   k.aabb(-27.3, 0, -14.0, -27.1, 2.4, -10.0, 'ply');
   // Outside: log pile west of the south end, a short fence to the north-west.
-  const logs = new Frame(k, -29.4, 14.6, -20 * DEG);
+  const logs = new Frame(k, -29.06, 15.54, -20 * DEG);
   logs.box(0, 0, 1.2, 4.6, 0, 1.0, 'logs');
   k.aabb(-34.4, 0, 2.9, -31.9, 1.2, 3.1, 'plyBlue');
   k.aabb(-39.6, 0, 9.3, -35.3, 1.0, 9.5, 'plyBlue');
@@ -746,33 +804,51 @@ function office(k: MapKit): void {
 }
 
 function building7(k: MapKit): void {
-  // Corrugated workshop south of the crossroads (the "7" with the yellow stripe).
+  // Corrugated workshop south of the crossroads (the "7" with the yellow stripe): two storeys, the
+  // stairs up the inside of the south wall, windows all round the upper floor.
   const f = new Frame(k, -12.9, 10.6, 14.5 * DEG);
   const W = 13.2;
   const D = 6.0;
-  const H = 3.4;
   const t = 0.3;
-  f.wallU(0, 0, W, 0, H, t, 'corr', [door(3.6, 1.3), win(6, 7.8), door(9.6, 1.3)]);
-  f.wallU(D, 0, W, 0, H, t, 'corr', [win(2, 4), door(6.6, 1.3), win(9.5, 11.5)]);
-  f.wallV(0, 0, D, 0, H, t, 'corr', [door(3.0)]);
+  const U = B7_UP;
+  const H = U + 2.9;
+  const up = (a0: number, a1: number) => win(a0, a1, U + 0.9, U + 2.0);
+  const north = [door(3.6, 1.3), win(6, 7.8), door(9.6, 1.3), up(1.4, 3.2), up(5.6, 7.6), up(9.4, 11.0)];
+  // (The stairs run up the inside of the south wall from 7.6, so its east window is upstairs.)
+  const south = [win(2, 4), door(6.6, 1.3), up(1.6, 3.6), up(5.8, 7.8), up(10.0, 11.8)];
+  f.wallU(0, 0, W, 0, H, t, 'corr', north);
+  f.wallU(D, 0, W, 0, H, t, 'corr', south);
+  f.wallV(0, 0, D, 0, H, t, 'corr', [door(3.0), up(2.0, 4.0)]);
   f.wallV(W, 0, D, 0, H, t, 'corr', []);
   f.floorDecal(0, 0, W, D, 'concrete');
-  f.vis(0, -0.17, W, -0.16, 1.2, 1.6, 'stripe');
-  f.vis(0, D + 0.16, W, D + 0.17, 1.2, 1.6, 'stripe');
+  f.bandU(-t / 2 - 0.02, -t / 2, 0, W, 1.2, 1.6, 'stripe', north);
+  f.bandU(D + t / 2, D + t / 2 + 0.02, 0, W, 1.2, 1.6, 'stripe', south);
+  // Upper floor (the stairwell open over the stairs, a rail along its edge) and the roof.
+  const S = B7_STAIR;
+  f.slab(0, 0, W, D, U, 0.2, 'wood', [[S.u0, S.v0, S.u1, D]], { faceMats: { ny: 'planksDark' } });
+  f.stairs(S.u0, S.v0, S.u1, S.v1, 0, U, '+u', 'wood', 17);
+  f.box(S.u0, S.v0 - 0.1, S.u1 - 0.8, S.v0, U, U + 0.95, 'wood', { bullets: false, sight: false });
+  f.box(S.u0 - 0.1, S.v0 - 0.1, S.u0, D - t / 2, U, U + 0.95, 'wood', { bullets: false, sight: false });
   f.floor(-0.2, -0.2, W + 0.2, D + 0.2, H + 0.15, 0.15, 'tin', [], { faceMats: { ny: 'planksDark' } });
   f.vis(-0.4, -0.5, W + 0.4, D / 2, H + 0.15, H + 1.3, 'tin', { hide: ['ny'] });
   f.vis(-0.4, D / 2, W + 0.4, D + 0.5, H + 0.15, H + 1.3, 'tin', { hide: ['ny'] });
+  // Player clip between the east end and the rock outcrop, so the slot there isn't a pocket.
+  f.solid(W + t / 2, 2.0, W + 1.2, D + 1.0, 0, 12, 'clip', { bullets: false, sight: false });
   const [sx, sz] = f.w(12.2, -0.17);
   k.wallDecal(1.0, 1.3, 'lane4', sx, 1.9, sz, PI - 14.5 * DEG, { uv: 'raw' });
-  // Inside: workbench, tyre stacks, shelving.
-  f.box(0.4, 0.3, 4.4, 1.0, 0, 0.9, 'wood');
-  f.box(11.0, 4.6, 12.8, 5.6, 0, 1.9, 'steel');
-  for (const u of [7.6, 8.4]) {
-    const [x, z] = f.w(u, 4.9);
+  // Inside: workbench, tyre stacks, shelving; crates and a cot upstairs.
+  f.box(0.4, 0.3, 2.7, 1.0, 0, 0.9, 'wood');
+  f.box(0.3, 4.2, 1.3, 5.6, 0, 1.9, 'steel');
+  for (const u of [11.2, 12.1]) {
+    const [x, z] = f.w(u, 0.75);
     k.cyl(0.4, 0.9, 10, 'rubber', x, 0.45, z);
   }
-  const c = f.p(6.6, 3.0, 3);
+  f.box(4.6, 4.4, 5.8, 5.6, U, U + 1.2, 'crate', { uv: 'raw' });
+  f.box(0.6, 0.4, 2.6, 1.3, U, U + 0.5, 'planksDark', { sight: false });
+  const c = f.p(6.6, 2.8, 3);
   k.light(c.x, c.y, c.z, [1.3, 1.05, 0.75], 8, 'lamp');
+  const c2 = f.p(6.6, U + 2.4, 3);
+  k.light(c2.x, c2.y, c2.z, [1.3, 1.05, 0.75], 8, 'lamp');
   // The fence stub between it and the hill.
   k.aabb(-1.75, 0, 10.6, -1.55, 1.1, 13.2, 'plyBlue');
 }
@@ -831,23 +907,35 @@ function containers(k: MapKit): void {
 }
 
 function storage(k: MapKit): void {
-  // The red Storage shed on the Dirt Road ("NEXT TIME BRING BEER").
+  // The red Storage shed on the Dirt Road ("NEXT TIME BRING BEER"): two storeys, the stairs up the
+  // inside of the east wall (in from the south door), windows over the Dirt Road upstairs.
   const X0 = 19.4;
   const X1 = 24.2;
   const Z0 = -10.4;
   const Z1 = -4.6;
   const t = 0.2;
-  k.wall('z', Z0, Z1, X0 + t / 2, 0, 2.8, t, 'corrRed', [door(-7.4, 1.2), win(-5.8, -5.0)]);
-  k.wall('z', Z0, Z1, X1 - t / 2, 0, 2.8, t, 'corrRed', []);
-  k.wall('x', X0 + t, X1 - t, Z0 + t / 2, 0, 2.8, t, 'corrRed', []);
-  k.wall('x', X0 + t, X1 - t, Z1 - t / 2, 0, 2.8, t, 'corrRed', [door(21.4, 1.2), win(22.6, 23.6)]);
-  k.ramp(X0 - 0.3, 2.8, Z0 - 0.3, (X0 + X1) / 2, 3.5, Z1 + 0.3, '+x', 'tin', { collide: false });
-  k.ramp((X0 + X1) / 2, 2.8, Z0 - 0.3, X1 + 0.3, 3.5, Z1 + 0.3, '-x', 'tin', { collide: false });
-  k.aabb(X0, 2.8, Z0, X1, 2.9, Z1, 'planksDark', { hide: ['py'] });
-  crate(k, 23.4, -9.6, 1.1);
-  crate(k, 23.4, -8.4, 1.1);
+  const U = ST_UP;
+  const H = U + 2.7;
+  const up = (a0: number, a1: number) => win(a0, a1, U + 0.9, U + 2.0);
+  k.wall('z', Z0, Z1, X0 + t / 2, 0, H, t, 'corrRed', [door(-7.4, 1.2), win(-5.8, -5.0), up(-9.6, -8.4), up(-6.6, -5.4)]);
+  k.wall('z', Z0, Z1, X1 - t / 2, 0, H, t, 'corrRed', []);
+  k.wall('x', X0 + t, X1 - t, Z0 + t / 2, 0, H, t, 'corrRed', [up(20.0, 21.4), up(21.9, 22.9)]);
+  k.wall('x', X0 + t, X1 - t, Z1 - t / 2, 0, H, t, 'corrRed', [door(21.4, 1.2), win(22.6, 23.6), up(20.0, 21.4)]);
+  // Upper floor round the stairwell (the landing at the north end), a rail along the stairwell.
+  const S = ST_STAIR;
+  k.aabb(X0, U - 0.2, Z0, S.x0, U, Z1, 'wood', { faceMats: { ny: 'planksDark' } });
+  k.aabb(S.x0, U - 0.2, Z0, X1, U, S.z0, 'wood', { faceMats: { ny: 'planksDark' } });
+  k.stairs(S.x0, 0, S.z0, S.x1, U, S.z1, '-z', 'wood', 14);
+  k.aabb(S.x0 - 0.1, U, -8.6, S.x0, U + 0.95, Z1 - t, 'wood', { bullets: false, sight: false });
+  // Roof.
+  k.ramp(X0 - 0.3, H, Z0 - 0.3, (X0 + X1) / 2, H + 0.7, Z1 + 0.3, '+x', 'tin', { collide: false });
+  k.ramp((X0 + X1) / 2, H, Z0 - 0.3, X1 + 0.3, H + 0.7, Z1 + 0.3, '-x', 'tin', { collide: false });
+  k.aabb(X0, H, Z0, X1, H + 0.1, Z1, 'planksDark', { hide: ['py'] });
+  crate(k, 23.45, -9.85, 0.8);
+  crate(k, 20.2, -7.4, 1.1, U);
   k.box(2.0, 0.9, 0.7, 'wood', 21.8, 0, -10.0);
-  k.light(21.8, 2.5, -7.5, [1.2, 1.0, 0.7], 6, 'lamp');
+  k.light(21.8, 2.3, -7.5, [1.2, 1.0, 0.7], 6, 'lamp');
+  k.light(21.0, U + 2.2, -7.5, [1.2, 1.0, 0.7], 6, 'lamp');
   k.wallDecal(3.0, 0.7, 'sign', 21.8, 1.9, -4.48, 0, { uv: 'raw' });
   // Path cover between the shed and the Garage: drums and a sandbag wall.
   for (const [x, z, m] of [[18.4, -2.0, 'barrelRed'], [19.0, -1.3, 'barrelGreen'], [23.4, 0.8, 'barrelGreen']] as const) k.cyl(0.32, 0.9, 8, m, x, 0.45, z);
@@ -861,13 +949,14 @@ function garage(k: MapKit): void {
   const H = 4.2;
   k.wall('z', 12.4, 22.4, 15.8 + t / 2, 0, H, t, 'corr', [door(17.5, 2.0), win(13.4, 14.8)]);
   k.wall('z', 12.4, 22.4, 28.2 - t / 2, 0, H, t, 'corr', [{ a0: 14.0, a1: 18.0, y0: 0, y1: 3.0 }, door(20.6)]);
-  k.wall('x', 15.8 + t, 28.2 - t, 22.4 - t / 2, 0, H, t, 'corr', [door(17.6), door(23.7, 1.4), win(25.4, 27.2)]);
+  const south = [door(17.6), door(23.7, 1.4), win(25.4, 27.2)];
+  k.wall('x', 15.8 + t, 28.2 - t, 22.4 - t / 2, 0, H, t, 'corr', south);
   k.wall('x', 15.8 + t, 28.2 - t, 12.4 + t / 2, 0, H, t, 'corr', [door(20.6), door(26.6)]);
   k.aabb(15.8, H, 12.2, 28.2, H + 0.2, 22.6, 'tin', { faceMats: { ny: 'planksDark' } });
   k.flatDecal(12.4, 10, 'concrete', 22, 0.02, 17.4);
   k.flatDecal(8.6, 5.1, 'planksDark', 20.6, 0.02, 9.85);
   for (let x = 17; x < 28; x += 2.2) k.trim(0.15, 0.2, 10, 'wood', x, H - 0.4, 17.4);
-  k.trim(12.4, 0.3, 0.3, 'stripe', 22, 1.6, 22.58);
+  new Frame(k, 0, 0, 0).bandU(22.4, 22.43, 15.8, 28.2, 1.6, 1.9, 'stripe', south);
   // Inside: the car on blocks, workbenches, tyres, shelving.
   k.box(1.8, 0.8, 4.2, 'car', 18.5, 0.5, 17.6);
   k.box(1.6, 0.5, 2.2, 'car', 18.5, 1.3, 17.9);

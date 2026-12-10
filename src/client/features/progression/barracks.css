@@ -90,3 +90,15 @@
   .pg-ch { grid-template-columns: 1fr; }
   .pg-page { padding-left: 16px; padding-right: 16px; }
 }
+
+/* Feats (feats-tab.ts) */
+.pg-feat { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(120px, 220px); gap: 4px 14px; align-items: center; padding: 8px 10px; background: var(--chip); border-left: 3px solid var(--line); }
+.pg-feat.earned { border-left-color: var(--hi); }
+.pg-feat-art { display: flex; justify-content: center; }
+.pg-feat h4 { margin: 0 0 2px; font-weight: 400; color: var(--paper); }
+.pg-feat.earned h4 { color: var(--hi); }
+.pg-feat p { margin: 0 0 4px; color: var(--dim); font-size: 11px; }
+.pg-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-cardpick { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--chip); border: 1px solid var(--line); color: var(--dim); padding: 6px; font: inherit; font-size: 10px; text-transform: uppercase; cursor: pointer; min-width: 80px; justify-content: center; }
+.pg-cardpick.on { border-color: var(--hi); color: var(--hi); }
+@media (max-width: 640px) { .pg-feat { grid-template-columns: 64px minmax(0, 1fr); } .pg-feat .pg-prog { grid-column: 1 / -1; } }

@@ -18,7 +18,6 @@ import { FakeClient, sleep } from './fake-client';
 /** Either side of Nuketown's house wall brush 140 (`sidingW`, 25 cm thick, x = -19.8 .. -19.55). */
 const INSIDE = { x: -22.675, y: 0, z: -0.375 };
 const OUTSIDE = { x: -16.675, y: 0, z: -0.375 };
-const WALL_SOURCE = 140;
 
 let server: GameServer;
 const clients: FakeClient[] = [];
@@ -44,7 +43,8 @@ describe('penetration over the wire (Nuketown)', () => {
     const joined = await a.waitFor('joined');
     expect(joined.map).toBe('nuketown');
     const room = server.lobby.get(roomId)!;
-    const wall = room.world.solids.find((s) => s.source === WALL_SOURCE)!;
+    // The green garage's back wall: the thin wall between INSIDE and OUTSIDE (found by place, not brush index).
+    const wall = room.world.solids.find((s) => s.min.x > INSIDE.x && s.max.x < OUTSIDE.x && s.min.z <= INSIDE.z && s.max.z >= INSIDE.z && s.min.y <= 1 && s.max.y >= 2 && s.max.x - s.min.x < 0.5)!;
     expect({ mat: wall.mat, bullets: wall.bullets, thick: Math.round((wall.max.x - wall.min.x) * 100) }).toEqual({ mat: 'sidingW', bullets: true, thick: 25 });
 
     const shooter = room.players.get(welcome.sessionId)!;

@@ -10,7 +10,7 @@ import { onFeature, registerMatchHook } from '../../registry';
 import type { Soldier } from '../../render/models/soldier';
 import { makeLookMaterial } from '../../render/shader';
 import { hasTexture, unbindTexture } from '../../render/textures';
-import { FURNITURE, GUNS, Kit } from './gunkit';
+import { FURNITURE, GUNS, Kit, type GunBuild } from './gunkit';
 
 /** Scale from viewmodel units to the soldier (rifle ~0.85 m). */
 const SCALE = 0.7;
@@ -25,6 +25,8 @@ interface Worn {
   key: string;
   obj: THREE.Group;
   mats: THREE.Material[];
+  /** The kit build (gun points in `obj` space); null for world-only models and empty hands. */
+  build: GunBuild | null;
 }
 
 const worn = new WeakMap<Soldier, Worn>();
@@ -80,7 +82,7 @@ export function dressSoldier(s: Soldier, weaponId: string, camo = 'none'): void 
   const special = model ? WORLD_ONLY[model] : undefined;
   const build = model ? GUNS[model] : undefined;
   if (!build && !special) {
-    worn.set(s, { key, obj: new THREE.Group(), mats: [] });
+    worn.set(s, { key, obj: new THREE.Group(), mats: [], build: null });
     return;
   }
   const obj = new THREE.Group();
@@ -107,7 +109,16 @@ export function dressSoldier(s: Soldier, weaponId: string, camo = 'none'): void 
   s.aim.add(obj);
   const tip = b.muzzle.clone().multiplyScalar(scale).applyQuaternion(ROT).add(obj.position);
   s.muzzle.position.copy(tip);
-  worn.set(s, { key, obj, mats });
+  worn.set(s, { key, obj, mats, build: special ? null : (b as GunBuild) });
+}
+
+/**
+ * The gun a soldier wears (its object, rebuilt when the weapon or camo changes: compare identity,
+ * and the kit build with its points in `obj` space), or null when it isn't a kit gun.
+ */
+export function wornGun(s: Soldier): { obj: THREE.Group; build: GunBuild } | null {
+  const w = worn.get(s);
+  return w?.build ? { obj: w.obj, build: w.build } : null;
 }
 
 registerMatchHook('weapons.worldmodels', {

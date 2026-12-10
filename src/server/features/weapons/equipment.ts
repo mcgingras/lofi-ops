@@ -271,6 +271,7 @@ export function explode(room: Room, at: Vec3, equip: EquipmentDef, ownerId: stri
       x.stunAmount = amount;
       room.sendFeature(q, 'weapons.stun', { amount, dur });
     }
+    if (owner && owner !== q) room.send(owner, { t: 'hit', victim: q.id, part: 'torso', damage: 0, kill: false, tac: true });
     room.bus.emit('weapons.tactical', { player: owner, victim: q, equipment: equip.id, amount, duration: dur });
   }
 }

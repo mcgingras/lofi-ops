@@ -53,7 +53,7 @@ export function registerShopRpcs(api: ServerApi): void {
     if (typeof d.camo !== 'string' || !CAMO_BY_ID.has(d.camo)) throw new RpcError('unknown', 'no such camo');
     const weapon = prof.loadouts[d.loadout]![d.slot].weapon;
     if (!canUseCamo(prof, d.camo, weapon)) {
-      // MW2 camos unlock per weapon: say what's missing ("3/5 ACR headshots").
+      // Challenge camos (MW2, Mastery) unlock per weapon: say what's missing ("3/5 ACR headshots").
       const mw2 = weaponCamoProgress(prof, d.camo, weapon);
       throw new RpcError('locked', mw2 ? `camo locked: ${mw2.progress}` : 'camo not owned');
     }

@@ -11,6 +11,9 @@
  *   sold. Each one unlocks per weapon through MW2's own challenge (`weaponChallenge`: headshots
  *   with that gun, the Expert I-VI ladder; Desert and Arctic are open from the start) and only fits
  *   primary weapons, as in MW2. Rules: `src/shared/defs/camo-unlocks.ts`.
+ * - the Mastery collection (`collection: 'mastery'`, ids `mastery_*`): our own hard per-gun ladder
+ *   (`MASTERY_CAMOS` below), never sold, on every classable primary and secondary. Four of them
+ *   animate on the gun (`recipe.fx`).
  */
 import { indexById } from './registry';
 
@@ -31,7 +34,32 @@ export type CamoPattern =
   | 'splinter'
   | 'marpat'
   | 'tigerstripe'
-  | 'fall';
+  | 'fall'
+  // Mastery collection
+  | 'oxide'
+  | 'static'
+  | 'ember'
+  | 'nightglass'
+  | 'aurora'
+  | 'prism';
+
+/**
+ * Cheap on-gun animation for a camo (client look shader, `USE_FX`): no texture repaint, just a few
+ * shared uniforms per camo updated from the clock. Static camos leave it out.
+ */
+export interface CamoFx {
+  /** UV scroll in texture tiles per second, [u, v]; stepped in whole texels (pixel-art motion). */
+  scroll?: [number, number];
+  /** Self-glow on the bright texels (luma above `key`): base strength (0..~1.5). */
+  glow?: number;
+  /** Glow pulse: amplitude added to `glow` at the top of a slow sine, and its rate (Hz). */
+  pulse?: number;
+  pulseHz?: number;
+  /** Luma range [from, to] that glows (smoothstep). Default [0.45, 0.8]. */
+  key?: [number, number];
+  /** Hue rotation rate (turns per second; 0 = none), stepped to 24 steps per turn. */
+  hueHz?: number;
+}
 
 /** Recipe for the texture developer: a source photo id, a CSS filter, and an optional pattern. */
 export interface CamoRecipe {
@@ -45,29 +73,44 @@ export interface CamoRecipe {
   colors?: number[];
   /** Pattern scale (1 = default). */
   scale?: number;
+  /** On-gun animation (Mastery camos). Absent = a static camo. */
+  fx?: CamoFx;
 }
 
-/** Which collection a camo belongs to: the global CoD Points camos, or MW2's per-weapon set. */
-export type CamoCollection = 'mw2';
+/** Which collection a camo belongs to: MW2's per-weapon set, or the Mastery ladder (none = the global CoD Points camos). */
+export type CamoCollection = 'mw2' | 'mastery';
+
+/** Per-weapon career stats a camo challenge can count (`stats['weapon.<id>.<stat>']`, kept by the progression tracker). */
+export const WEAPON_CAMO_STATS = ['kills', 'headshots', 'doubles', 'fives'] as const;
+export type WeaponCamoStat = (typeof WEAPON_CAMO_STATS)[number];
 
 /**
- * A per-weapon challenge (MW2 collection): the camo opens on a gun once the player has this many
- * kills and/or headshots with that gun (career record, `stats['weapon.<id>.kills|headshots']`).
+ * A per-weapon challenge (MW2 and Mastery collections). Every requirement given must be met:
+ * - a count of a per-weapon career stat with that gun (`kills`, `headshots`, `doubles`: the 2nd
+ *   kill of a multi-kill chain where both kills were with this gun, `fives`: a life's 5th kill made
+ *   with this gun);
+ * - `camos`: these other camos all unlocked on that same gun;
+ * - `gunsWith`: account-wide, `camo` unlocked on at least `guns` different guns (then the camo is
+ *   open on every gun it fits).
  * An empty challenge means open from the start.
  */
 export interface WeaponCamoChallenge {
   kills?: number;
   headshots?: number;
-  /** The MW2 challenge name ("Expert I"), shown next to the progress. */
+  doubles?: number;
+  fives?: number;
+  camos?: string[];
+  gunsWith?: { camo: string; guns: number };
+  /** The challenge name ("Expert I", "Mastery II"), shown next to the progress. */
   title?: string;
 }
 
 export interface CamoDef {
   id: string;
   name: string;
-  /** Set for the MW2 collection (shown under its own heading; unlocked per weapon, never sold). */
+  /** Set for the MW2 and Mastery collections (shown under their own headings; unlocked per weapon, never sold). */
   collection?: CamoCollection;
-  /** MW2 collection: what unlocks it on a weapon. */
+  /** MW2 / Mastery collections: what unlocks it on a weapon. */
   weaponChallenge?: WeaponCamoChallenge;
   /** CoD Points price (buy), or an unlock rule. */
   price?: number;
@@ -128,12 +171,35 @@ export const MW2_CAMOS: CamoDef[] = [
   { id: 'mw2_fall', name: 'Fall', collection: 'mw2', price: 0, weaponChallenge: { headshots: 250, title: 'Expert VI' }, recipe: { photo: LINEN, filter: 'sepia(.6) saturate(1.2) brightness(.8)', pattern: 'fall', colors: [0x4a3018, 0xd4661c, 0xe0a82a, 0x8a3416, 0x120e0a] } },
 ];
 
-CAMOS.push(...MW2_CAMOS);
+/**
+ * The Mastery ladder (ours): hard per-gun challenges counted from that gun's own career record, so
+ * each gun has a long-term goal. Fits every classable primary and secondary (not the knife,
+ * launchers, specials or wonder weapons). Tiers:
+ * - Oxide (150 kills): rusted, oxidised orange-brown metal. Static.
+ * - Static (75 headshots): black and white TV-noise grain. Static (the picture, not the motion).
+ * - Ember (25 double kills, both kills with this gun): charred black metal, orange cracks whose
+ *   glow pulses slowly.
+ * - Nightglass (10 lives whose 5th kill was with this gun): glossy black, thin light lines that
+ *   drift across it.
+ * - Aurora (all four above on this gun): green / teal / violet bands that flow along the gun.
+ * - Prism (Aurora on 10 different guns, account-wide; then on every gun it fits): an iridescent
+ *   rainbow sheen whose hue turns over time.
+ */
+export const MASTERY_CAMOS: CamoDef[] = [
+  { id: 'mastery_oxide', name: 'Oxide', collection: 'mastery', price: 0, weaponChallenge: { kills: 150, title: 'Mastery I' }, recipe: { photo: METAL, filter: 'sepia(.9) saturate(1.6) hue-rotate(-18deg) brightness(.75)', pattern: 'oxide', colors: [0x6a3a1c, 0xa4521e, 0x3a2416, 0xc87a3a, 0x4e5048] } },
+  { id: 'mastery_static', name: 'Static', collection: 'mastery', price: 0, weaponChallenge: { headshots: 75, title: 'Mastery II' }, recipe: { photo: METAL, filter: 'grayscale(1) contrast(1.3)', pattern: 'static', colors: [0x2a2a2a, 0xe8e8e8, 0x0c0c0c, 0x8a8a8a] } },
+  { id: 'mastery_ember', name: 'Ember', collection: 'mastery', price: 0, weaponChallenge: { doubles: 25, title: 'Mastery III' }, recipe: { photo: METAL, filter: 'grayscale(1) brightness(.35)', pattern: 'ember', colors: [0x161210, 0x2a2220, 0xff7a1a, 0xffd060], fx: { glow: 0.35, pulse: 0.75, pulseHz: 0.35, key: [0.35, 0.7] } } },
+  { id: 'mastery_nightglass', name: 'Nightglass', collection: 'mastery', price: 0, weaponChallenge: { fives: 10, title: 'Mastery IV' }, recipe: { photo: METAL, filter: 'grayscale(1) brightness(.3) contrast(1.4)', pattern: 'nightglass', colors: [0x07080c, 0x1a1e2a, 0xbfe6ff, 0x6a7cff], fx: { scroll: [0.06, 0.02], glow: 0.7, pulse: 0.2, pulseHz: 0.5, key: [0.4, 0.75] } } },
+  { id: 'mastery_aurora', name: 'Aurora', collection: 'mastery', price: 0, weaponChallenge: { camos: ['mastery_oxide', 'mastery_static', 'mastery_ember', 'mastery_nightglass'], title: 'Mastery' }, recipe: { photo: METAL, filter: 'grayscale(1) brightness(.5)', pattern: 'aurora', colors: [0x0a1020, 0x2ee88a, 0x18b8c0, 0x8a4ae8, 0x5af0c8], fx: { scroll: [0.08, 0], glow: 0.35, key: [0.35, 0.8] } } },
+  { id: 'mastery_prism', name: 'Prism', collection: 'mastery', price: 0, weaponChallenge: { gunsWith: { camo: 'mastery_aurora', guns: 10 }, title: 'Grand Mastery' }, recipe: { photo: METAL, filter: 'grayscale(1) brightness(1.1)', pattern: 'prism', colors: [0x202028, 0xff4a6a, 0xffd24a, 0x4aff8a, 0x4ac8ff, 0xb44aff], fx: { scroll: [0.04, 0.04], glow: 0.25, key: [0.6, 0.95], hueHz: 0.12 } } },
+];
+
+CAMOS.push(...MW2_CAMOS, ...MASTERY_CAMOS);
 
 export const CAMO_BY_ID = indexById(CAMOS);
 
 /** The global CoD Points camos (everything outside a collection), in list order. */
 export const GLOBAL_CAMOS: CamoDef[] = CAMOS.filter((c) => !c.collection);
 
-/** Display name that can't be confused with a global camo of the same name ("Woodland (MW2)"). */
+/** Display name that can't be confused with a global camo of the same name ("Woodland (MW2)"). Mastery names are unique. */
 export const camoName = (def: CamoDef | undefined): string => (!def ? 'None' : def.collection === 'mw2' ? `${def.name} (MW2)` : def.name);

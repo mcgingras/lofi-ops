@@ -94,6 +94,17 @@ export function killRadius(b: BlastProfile, health = 100): number {
 export const GRENADE_INDICATOR = { range: 250 * 0.0254, margin: 1, maxHeight: 104 * 0.0254 } as const;
 
 /** The underbarrel grenade launcher's round (weapon id `gl`). */
+/**
+ * Exploding map props (MapData.explosives), BO1 style: explosions wear their hit points down
+ * (blast damage at the prop's nearest point); at 0 it goes up `delay` s later with its own blast
+ * centred just over it, credited to whoever set it off, and stays a burnt wreck for the match
+ * (the next round in S&D). A frag (200 at the centre) sets a car off within about 4 m of it.
+ */
+export const EXPLOSIVE_PROPS = {
+  car: { hp: 120, radius: 7, max: 250, min: 60, delay: 0.35, weapon: 'exploding_car' },
+  barrel: { hp: 40, radius: 5, max: 180, min: 40, delay: 0.2, weapon: 'exploding_barrel' },
+} as const;
+
 export const GL_ROUND = { speed: 45, gravity: 9, armDistance: 8, radius: 5, max: 150, min: 40, impactDamage: 60 } as const;
 
 /** Knife: BO1 lunge. */
@@ -199,6 +210,10 @@ declare module '../protocol' {
     'weapons.stun': { amount: number; dur: number };
     /** Something exploded (everyone). `e`: frag | semtex | gl | flashbang | concussion. */
     'weapons.boom': { x: number; y: number; z: number; e: string; owner: string | null };
+    /** Exploding map prop `i` (MapData.explosives index) went up at x,y,z (everyone). */
+    'weapons.propboom': { i: number; x: number; y: number; z: number };
+    /** Which exploding map props are wrecks right now (sent on join and when they reset). */
+    'weapons.props': { gone: number[] };
     /** A player knifed (everyone): for the swing animation/sound on remotes. */
     'weapons.melee': { p: string; hit: boolean };
     /** A player threw something (everyone): `e` equipment id. */

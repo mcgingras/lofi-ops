@@ -9,8 +9,9 @@
  *   bursts, one bullet per 0.112 s, with damage and accuracy falling off with distance. Losing sight
  *   of the target for a moment drops it. Bullets do 0.8x to it, explosives 2x, a knife kills it;
  *   flashbangs and concussions stun it for 5 s. Its 60 s only run while it stands on the ground.
- * - SAM: fires homing missiles at enemy aircraft (Spy Planes, helicopters, Chopper Gunner, drop
- *   choppers, Valkyrie rockets). Can be shot / blown up.
+ * - SAM: locks on and fires slow homing missiles at enemy aircraft in range (Spy Planes,
+ *   helicopters, Chopper Gunner), never the Valkyrie or a care package chopper. Can be shot /
+ *   blown up.
  * Hacker Pro: an enemy hacker holding USE beside one for `hackSec` takes it over (it is out for
  * 2.5 s, then works for them, and only its original owner may pick it up again: by hacking it back).
  * The owner can pick a placed turret up again with USE (carry.ts) and put it down elsewhere.
@@ -32,7 +33,12 @@ import { turnToward, chestOf, type Active, type Damageable, type KsRoom } from '
 import type { CallArgs } from './types';
 
 export { SENTRY };
-export const SAM = { range: 160, reload: 2.5, missileSpeed: 60, missileDamage: 1000, missiles: 8 };
+/**
+ * SAM tuning: a lock takes `lockSec` on each new target, then a missile every `reload` s. A Spy
+ * Plane (700) takes two missiles, an Attack Helicopter (1500) five, so it wears air down rather
+ * than deleting it. It never targets the Valkyrie or the care package chopper (`samProof`).
+ */
+export const SAM = { range: 90, reload: 4, lockSec: 1.5, missileSpeed: 40, missileDamage: 350, missiles: 6 };
 
 export type TurretKind = 'sentry' | 'sam';
 
@@ -79,6 +85,7 @@ export class TurretRun implements CarriedTurret {
   // SAM.
   private samNext: number;
   private samLeft = SAM.missiles;
+  private samTarget: number | null = null;
   private missiles: { ent: Entity; target: number; life: number }[] = [];
 
   constructor(
@@ -314,12 +321,15 @@ export class TurretRun implements CarriedTurret {
       // Nearest enemy aircraft in range.
       let best: { id: number; d: number; e: Entity } | null = null;
       for (const [id, d] of ctx.hp) {
-        if (!d.air || ctx.sameSide(d.active.owner, this.owner)) continue;
+        if (!d.air || d.samProof || ctx.sameSide(d.active.owner, this.owner)) continue;
         const e = room.entities.get(id);
         if (!e) continue;
         const dist = Math.hypot(e.x - ent.x, e.y - ent.y, e.z - ent.z);
         if (dist <= SAM.range && (!best || dist < best.d)) best = { id, d: dist, e };
       }
+      // A new target takes a moment to lock.
+      if (best && best.id !== this.samTarget) this.samNext = Math.max(this.samNext, room.time + SAM.lockSec);
+      this.samTarget = best?.id ?? null;
       if (best) ent.yaw = turnToward(ent.yaw, Math.atan2(-(best.e.x - ent.x), -(best.e.z - ent.z)), 3 * dt);
       if (best && this.samLeft > 0 && room.time >= this.samNext) {
         this.samNext = room.time + SAM.reload;

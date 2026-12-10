@@ -68,6 +68,8 @@ const L = JUNGLE_LEVELS;
 export const JUNGLE_BOUNDS = { min: { x: -61, y: -6, z: -51 }, max: { x: 60, y: 30, z: 51 } };
 /** Width of each rice paddy terrace out east (out of bounds). */
 const PADDY_W = 6;
+/** Thickness (m) of each stair step under its tread, drawn and colliding: a tall flight is open underneath. */
+const STAIR_SLAB = 0.6;
 
 /** The playable outline in overhead pixels, clockwise on the overhead (traced from the white line). */
 export const JUNGLE_OUTLINE_PX: P2[] = [
@@ -480,8 +482,9 @@ class Frame {
   }
 
   /**
-   * Stairs over the rect rising towards `dir`: rotated visual steps, and collision as solid
-   * axis-aligned blocks sheared along the run (each step a box from y0 to its tread).
+   * Stairs over the rect rising towards `dir`: rotated visual steps, and collision as
+   * axis-aligned blocks sheared along the run. Each step is a slab at most STAIR_SLAB thick under
+   * its tread, the same as what's drawn, so the space under a tall flight stays open.
    */
   stairs(u0: number, v0: number, u1: number, v1: number, y0: number, y1: number, dir: '+u' | '-u' | '+v' | '-v', mat: string, n?: number): void {
     const alongU = dir === '+u' || dir === '-u';
@@ -500,16 +503,17 @@ class Frame {
       const a = sign > 0 ? r0 + ((r1 - r0) * i) / steps : r1 - ((r1 - r0) * (i + 1)) / steps;
       const b = sign > 0 ? r0 + ((r1 - r0) * (i + 1)) / steps : r1 - ((r1 - r0) * i) / steps;
       const top = y0 + ((y1 - y0) * (i + 1)) / steps;
-      if (alongU) this.vis(a, c0, b, c1, top - Math.min(0.6, top - y0), top, mat, { hide: ['ny'] });
-      else this.vis(c0, a, c1, b, top - Math.min(0.6, top - y0), top, mat, { hide: ['ny'] });
+      const bottom = top - Math.min(STAIR_SLAB, top - y0);
+      if (alongU) this.vis(a, c0, b, c1, bottom, top, mat, { hide: ['ny'] });
+      else this.vis(c0, a, c1, b, bottom, top, mat, { hide: ['ny'] });
       const A = at(a);
       const B = at(b);
       const m = (A[1 - ax]! + B[1 - ax]!) / 2;
       const lo = Math.min(A[ax], B[ax]);
       const hi = Math.max(A[ax], B[ax]);
       const flags: BrushOpts = { noRender: true, players: true, bullets: true, sight: true, tag: 'stairs' };
-      if (ax === 0) this.k.aabb(lo, y0, m - halfW, hi, top, m + halfW, mat, flags);
-      else this.k.aabb(m - halfW, y0, lo, m + halfW, top, hi, mat, flags);
+      if (ax === 0) this.k.aabb(lo, bottom, m - halfW, hi, top, m + halfW, mat, flags);
+      else this.k.aabb(m - halfW, bottom, lo, m + halfW, top, hi, mat, flags);
     }
   }
 

@@ -46,6 +46,8 @@ export interface Damageable {
   active: Active;
   /** Points to whoever destroys it. */
   score: number;
+  /** SAM Turrets leave it alone (the Valkyrie, the care package chopper). */
+  samProof?: boolean;
   /** Damage taken x these: bullets (`onFire`) and explosions (`blast`, `explosion`). Default 1. */
   scale?: { bullet?: number; explosive?: number };
   /** What happens when destroyed (default: the whole active ends). */

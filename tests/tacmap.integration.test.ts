@@ -8,7 +8,7 @@ import { startServer, type GameServer } from '../src/server/app';
 import { grant, ksOf } from '../src/server/features/killstreaks/state';
 import type { KillstreakFx, KillstreakStateMsg } from '../src/shared/defs/perks-streaks-protocol';
 import { KS_ENTITY } from '../src/shared/defs/killstreaks';
-import { strikeFootprint } from '../src/shared/defs/tactical-map';
+import { STRIKE, strikeFootprint } from '../src/shared/defs/tactical-map';
 import { Buttons } from '../src/shared/input';
 import type { ServerMsgOf } from '../src/shared/protocol';
 import { FakeClient, sleep } from './fake-client';
@@ -123,9 +123,9 @@ describe('tactical map over the wire', () => {
     const [marked] = await since(a, from, 'snap', (s) => s.ents.filter((e) => e.kind === KS_ENTITY.mortarMark).length === 3);
     const marks = marked!.ents.filter((e) => e.kind === KS_ENTITY.mortarMark).map((e) => [e.x, e.z]);
     expect(marks).toEqual(spots);
-    // Two rounds per spot, each within the spread of its spot.
-    const booms = (await since(a, from, 'feat', (f) => f.id === 'killstreaks.fx' && ['boom', 'bigboom'].includes((f.data as KillstreakFx).kind), 6)).map((f) => f.data as KillstreakFx);
-    const perSpot = spots.map((s) => booms.filter((b) => Math.hypot(b.x - s[0], b.z - s[1]) < 2.5).length);
-    expect(perSpot).toEqual([2, 2, 2]);
+    // Three rounds per spot, each within the spread of its spot.
+    const booms = (await since(a, from, 'feat', (f) => f.id === 'killstreaks.fx' && ['boom', 'bigboom'].includes((f.data as KillstreakFx).kind), 9)).map((f) => f.data as KillstreakFx);
+    const perSpot = spots.map((s) => booms.filter((b) => Math.hypot(b.x - s[0], b.z - s[1]) < STRIKE.mortar.spread + 0.5).length);
+    expect(perSpot).toEqual([3, 3, 3]);
   });
 });

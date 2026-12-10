@@ -46,6 +46,9 @@ uniform vec2 uHorizon;
 uniform vec3 uUnlitColor;
 uniform vec3 uSunDir, uSun, uAmb, uDyn;
 uniform float uWorldUV;
+#ifdef USE_FX
+uniform vec2 uFxOff;
+#endif
 varying vec3 vLight;
 varying vec3 vUvA;
 varying float vFog;
@@ -86,7 +89,11 @@ void main() {
   float w = mix(1.0, p.w, uAffine * uAffMul);
   // World-space UVs on upward faces: the texture runs on across tiles of any size.
   vec2 uv0 = uWorldUV > 0.5 && n.y > 0.7 ? vec2(wp.x, wp.z) : uv;
-  vUvA = vec3(uv0 * uRepeat * w, w);
+  vec2 uvR = uv0 * uRepeat;
+#ifdef USE_FX
+  uvR += uFxOff;
+#endif
+  vUvA = vec3(uvR * w, w);
 #ifdef USE_BLEND
   vUvB = vec3(uv0 * uBlendRepeat * w, w);
   vWxz = wp.xz;
@@ -102,6 +109,10 @@ const FS = /* glsl */ `
 uniform sampler2D tMap;
 uniform vec3 uTint, uFogColor;
 uniform float uEmissive, uOpacity;
+#ifdef USE_FX
+uniform float uFxGlow, uFxHue;
+uniform vec2 uFxKey;
+#endif
 varying vec3 vLight;
 varying vec3 vUvA;
 varying float vFog;
@@ -151,7 +162,18 @@ void main() {
     tint = uBlendTint;
   } else tint *= mix(vec3(1.0 - uVary, 1.0 - uVary * 0.6, 1.0 - uVary * 1.2), vec3(1.0 + uVary * 0.5, 1.0 + uVary * 0.7, 1.0), n1 * 0.7 + n2 * 0.3);
 #endif
+#ifdef USE_FX
+  // Animated camo: hue turn (Rodrigues rotation about grey), then self-glow on the bright texels.
+  if (uFxHue != 0.0) {
+    vec3 k = vec3(0.57735);
+    float cs = cos(uFxHue), sn = sin(uFxHue);
+    t.rgb = clamp(t.rgb * cs + cross(k, t.rgb) * sn + k * dot(k, t.rgb) * (1.0 - cs), 0.0, 1.0);
+  }
+#endif
   vec3 c = t.rgb * tint * mix(vLight, vec3(1.0), uEmissive);
+#ifdef USE_FX
+  c += t.rgb * tint * smoothstep(uFxKey.x, uFxKey.y, max(t.r, max(t.g, t.b))) * uFxGlow;
+#endif
   gl_FragColor = vec4(mix(c, uFogColor, vFog), uOpacity);
 }`;
 
@@ -209,6 +231,67 @@ export function setSnapDepth(on: boolean): void {
   for (const m of snapping) applySnapDepth(m);
 }
 
+/**
+ * Animated textures (camos): a texture id with an fx entry gets the `USE_FX` shader variant and a
+ * few uniforms shared by every material of that id, so the per-frame cost is one tiny update per
+ * animated texture however many guns wear it (no texture repaint or upload). Values are computed
+ * here in double precision and stepped: the scroll moves in whole texels of the 64 px base and the
+ * glow / hue move in a few discrete levels, so the motion reads as pixel art, not a smooth smear.
+ */
+export interface TextureFx {
+  /** UV scroll in texture tiles per second. */
+  scroll?: readonly [number, number];
+  glow?: number;
+  pulse?: number;
+  pulseHz?: number;
+  key?: readonly [number, number];
+  /** Hue turns per second. */
+  hueHz?: number;
+}
+interface FxSlot {
+  fx: TextureFx;
+  off: { value: THREE.Vector2 };
+  glow: { value: number };
+  hue: { value: number };
+  key: { value: THREE.Vector2 };
+  /** Last clock value applied (seconds). */
+  at: number;
+}
+const FX = new Map<string, FxSlot>();
+const FX_TEXELS = 64;
+const GLOW_LEVELS = 6;
+const HUE_STEPS = 24;
+
+/** Animate texture `id` on every look material made for it from now on (call before building meshes). */
+export function setTextureFx(id: string, fx: TextureFx): void {
+  const k = fx.key ?? [0.45, 0.8];
+  FX.set(id, { fx, off: { value: new THREE.Vector2() }, glow: { value: fx.glow ?? 0 }, hue: { value: 0 }, key: { value: new THREE.Vector2(k[0], k[1]) }, at: -1 });
+}
+
+export const textureHasFx = (id: string) => FX.has(id);
+
+const fract = (x: number) => x - Math.floor(x);
+
+/** The fx uniforms at clock `t` (seconds). Exported for tests. */
+export function fxValues(fx: TextureFx, t: number): { off: [number, number]; glow: number; hue: number } {
+  const [su, sv] = fx.scroll ?? [0, 0];
+  const step = (x: number) => Math.floor(fract(x) * FX_TEXELS) / FX_TEXELS;
+  const wave = fx.pulse ? 0.5 + 0.5 * Math.sin(t * (fx.pulseHz ?? 0.5) * Math.PI * 2) : 0;
+  const glow = (fx.glow ?? 0) + (fx.pulse ?? 0) * (Math.round(wave * GLOW_LEVELS) / GLOW_LEVELS);
+  const hue = fx.hueHz ? (Math.floor(fract(t * fx.hueHz) * HUE_STEPS) / HUE_STEPS) * Math.PI * 2 : 0;
+  return { off: [step(t * su), step(t * sv)], glow, hue };
+}
+
+function tickFx(s: FxSlot): void {
+  const t = performance.now() / 1000;
+  if (t === s.at) return;
+  s.at = t;
+  const v = fxValues(s.fx, t);
+  s.off.value.set(v.off[0], v.off[1]);
+  s.glow.value = v.glow;
+  s.hue.value = v.hue;
+}
+
 export function makeLookMaterial(o: LookMaterialOpts): LookMaterial {
   let mul: [number, number] = o.uvMul ?? [1, 1];
   if (o.rep !== undefined) mul = Array.isArray(o.rep) ? [1 / o.rep[0], 1 / o.rep[1]] : [1 / o.rep, 1 / o.rep];
@@ -248,6 +331,16 @@ export function makeLookMaterial(o: LookMaterialOpts): LookMaterial {
     snapping.add(m);
     m.addEventListener('dispose', () => snapping.delete(m));
     applySnapDepth(m);
+  }
+  const fx = FX.get(o.texture);
+  if (fx) {
+    m.defines.USE_FX = '';
+    Object.assign(m.uniforms, { uFxOff: fx.off, uFxGlow: fx.glow, uFxHue: fx.hue, uFxKey: fx.key });
+    const prev = m.onBeforeRender;
+    m.onBeforeRender = function (...args) {
+      tickFx(fx);
+      prev.apply(this, args);
+    };
   }
   bindTexture(m, o.texture);
   if (o.blend) bindTexture(m, o.blend.texture, 'tBlend');

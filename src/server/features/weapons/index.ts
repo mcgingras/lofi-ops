@@ -24,7 +24,8 @@ import { registerWeaponBehavior, type WeaponBehavior } from '../../combat';
 import type { Feature } from '../../feature';
 import type { Loadout } from '../../../shared/loadout';
 import { makeWeapon } from '../../player';
-import { dropCooked, equipAtSpawn, launchGrenade, refillEquipment, startThrow, stunnedAmount, updateNades, updateThrow } from './equipment';
+import { dropCooked, equipAtSpawn, flashedAmount, launchGrenade, refillEquipment, startThrow, stunnedAmount, updateNades, updateThrow } from './equipment';
+import { wireExplosives } from './explosives';
 import { melee } from './melee';
 import { onReload, updateShells } from './reload';
 import { updateTomahawks } from './tomahawk';
@@ -70,6 +71,7 @@ const feature: Feature = {
     // Secondary launchers: China Lake, RPG-7, M72 LAW, Strela-3, Stinger (launchers/).
     registerLauncherBehaviors(registerWeaponBehavior);
     wireLaunchers(room);
+    wireExplosives(room);
     // BO1: one attachment per weapon; Warlord (perks) adds a primary slot through the modifier. It
     // reads the loadout being spawned: `player.loadout` is still the previous life's here, and a
     // class change mid-match must use the new class's perks. Low priority: after progression's
@@ -131,6 +133,20 @@ const feature: Feature = {
       const a = stunnedAmount(room, p);
       return a > 0 ? 1 + a : undefined;
     }, 'weapons.concussion');
+    // Bots feel tacticals too: a hard flash blinds them (frozen, no fire), a softer one or a
+    // concussion slows their reactions, turning and aim.
+    room.modifiers.add('botFrozen', (bot) => (flashedAmount(room, bot) >= 0.5 ? true : undefined), 'weapons.flash');
+    room.modifiers.add('botSkillMultiplier', (bot, knob) => {
+      const a = Math.max(flashedAmount(room, bot), stunnedAmount(room, bot));
+      if (a <= 0) return undefined;
+      if (knob === 'reactionMs') return 1 + 3 * a;
+      if (knob === 'turnSpeedDeg') return 1 - 0.7 * a;
+      return undefined;
+    }, 'weapons.tactical');
+    room.modifiers.add('botSkillOffset', (bot, knob) => {
+      const a = Math.max(flashedAmount(room, bot), stunnedAmount(room, bot));
+      return a > 0 && knob === 'aimErrorDeg' ? 10 * a : undefined;
+    }, 'weapons.tactical');
     // A gun in each hand (Akimbo, Dual Wield): no sights to aim down (the effective def has `noAds`).
     room.modifiers.add('canAds', (p) => (p.weapons[p.slot]?.def.noAds ? false : undefined), 'weapons.noAds');
   },

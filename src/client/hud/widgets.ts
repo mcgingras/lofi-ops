@@ -18,11 +18,11 @@ import { WEAPON_BY_ID } from '../../shared/defs/weapons';
 import { TEAM_NAMES } from '../../shared/constants';
 import { inputDevice } from '../game/gamepad';
 import { promptKey } from '../game/prompts';
-import { killfeedIcons, registerHudWidget } from '../registry';
+import { killfeedIcons, nameBadges, registerHudWidget } from '../registry';
 import { settings } from '../settings';
 import { currentMatch } from '../state';
 import { ammoHint, ammoWarn } from './ammo-hint';
-import { blink, box, clock, HUD_COLORS as C, rect, txt, unit } from './draw';
+import { blink, box, clock, HUD_COLORS as C, rect, textWidth, txt, unit } from './draw';
 
 /** Display name for a kill's weapon id: guns, lethals, killstreaks ("Attack Helicopter", not "ATTACK_HELICOPTER"). */
 const weaponName = (id: string) => WEAPON_BY_ID.get(id)?.name ?? EQUIPMENT_BY_ID.get(id)?.name ?? KILLSTREAK_BY_ID.get(id)?.name ?? id.replace(/_/g, ' ').toUpperCase();
@@ -434,6 +434,18 @@ registerHudWidget(
       const r = m.roster.get(id);
       const name = `${r?.bot ? '[BOT] ' : ''}${m.nameOf(id)}`;
       txt(g, name.slice(0, 22), x0 + 4 * u, y + u, 8, me ? C.hi : C.paper, 'left', u);
+      // Badges after the name (calling cards), up to the SCORE column.
+      let bx = x0 + 4 * u + textWidth(g, name.slice(0, 22), 8, u) + 4 * u;
+      const bmax = x0 + cols[0]!.x - 22 * u;
+      for (const badge of nameBadges.values()) {
+        if (bx >= bmax) break;
+        try {
+          const used = badge(g, id, bx, y + u, 7 * u, bmax - bx);
+          if (used > 0) bx += used + 3 * u;
+        } catch (err) {
+          console.error('[scoreboard badge]', err);
+        }
+      }
       const vals = [s?.score ?? 0, s?.kills ?? 0, s?.assists ?? 0, s?.deaths ?? 0];
       vals.forEach((val, i) => txt(g, String(val), x0 + cols[i]!.x, y + u, 8, C.paper, 'right', u));
       txt(g, me ? String(Math.round(m.netRtt * 1000)) : r?.bot ? 'BOT' : '-', x0 + cols[4]!.x, y + u, 8, C.dim, 'right', u);

@@ -9,8 +9,8 @@
  * `economy.buy`.
  */
 import { ATTACHMENT_BY_ID, type AttachmentDef, type AttachmentSlot } from '../defs/attachments';
-import { camoFitsWeapon, mw2CamoProgress, type WeaponCamoProgress } from '../defs/camo-unlocks';
-import { MW2_CAMOS } from '../defs/camos';
+import { camoFitsWeapon, masteryCamoProgress, mw2CamoProgress, type CamoMemo, type WeaponCamoProgress } from '../defs/camo-unlocks';
+import { MASTERY_CAMOS, MW2_CAMOS, type CamoDef } from '../defs/camos';
 import { attachmentKillsFor } from '../defs/progression';
 import { gateReason, lockReason, owns, storeCatalog, type LockReason, type ProfileLike, type StoreItem } from '../defs/store';
 import { WEAPON_BY_ID, type WeaponClass, type WeaponDef } from '../defs/weapons';
@@ -78,6 +78,12 @@ export interface BrowseGun extends BrowseItem {
    */
   mw2Camos: WeaponCamoProgress[];
   mw2CamosUnlocked: number;
+  /**
+   * The Mastery ladder on this gun (Oxide, Static, Ember, Nightglass, Aurora, Prism) with this gun's
+   * progress; empty for guns it doesn't fit.
+   */
+  masteryCamos: WeaponCamoProgress[];
+  masteryCamosUnlocked: number;
 }
 
 export interface BrowseGroup {
@@ -151,12 +157,14 @@ export function storeGunGroups(profile: ProfileLike | null, catalog: readonly St
     list.push(it);
   }
   const guns: BrowseGun[] = [];
+  const memo: CamoMemo = new Map(); // Prism's "Aurora on N guns" once per page, not per gun
   for (const it of catalog) {
     if (it.kind !== 'weapon') continue;
     const def = weapons.get(it.id);
     if (!def) continue;
     const attachments = (attsByGun.get(it.id) ?? []).map((a) => browseAttachment(profile, a, def));
     const mw2Camos = MW2_CAMOS.some((c) => camoFitsWeapon(c, def)) ? mw2CamoProgress(profile ?? {}, def.id, weapons) : [];
+    const masteryCamos = MASTERY_CAMOS.some((c) => camoFitsWeapon(c, def)) ? masteryCamoProgress(profile ?? {}, def.id, weapons, memo) : [];
     guns.push({
       ...browseItem(profile, it, def.name),
       id: def.id,
@@ -170,6 +178,8 @@ export function storeGunGroups(profile: ProfileLike | null, catalog: readonly St
       attachmentsOwned: attachments.filter((a) => a.owned).length,
       mw2Camos,
       mw2CamosUnlocked: mw2Camos.filter((c) => c.unlocked).length,
+      masteryCamos,
+      masteryCamosUnlocked: masteryCamos.filter((c) => c.unlocked).length,
     });
   }
   return GUN_GROUPS.map((g) => ({
@@ -236,9 +246,23 @@ export interface Mw2CamoSummary {
 }
 
 export function mw2CamoSummary(groups: readonly BrowseGroup[]): Mw2CamoSummary[] {
-  const guns = groups.flatMap((g) => g.guns).filter((g) => g.mw2Camos.length);
-  return MW2_CAMOS.map((camo, i) => {
-    const rows = guns.map((g) => g.mw2Camos[i]!).filter(Boolean);
+  return collectionSummary(groups, MW2_CAMOS, (g) => g.mw2Camos);
+}
+
+/** "2/6 Mastery camos" (or '' for a gun that takes none). */
+export function masteryCamoCountLabel(gun: Pick<BrowseGun, 'masteryCamos' | 'masteryCamosUnlocked'>): string {
+  return gun.masteryCamos.length ? `${gun.masteryCamosUnlocked}/${gun.masteryCamos.length} Mastery camos` : '';
+}
+
+/** The Mastery ladder across every gun the store sells (Camos tab), like `mw2CamoSummary`. */
+export function masteryCamoSummary(groups: readonly BrowseGroup[]): Mw2CamoSummary[] {
+  return collectionSummary(groups, MASTERY_CAMOS, (g) => g.masteryCamos);
+}
+
+function collectionSummary(groups: readonly BrowseGroup[], defs: readonly CamoDef[], rowsOf: (g: BrowseGun) => WeaponCamoProgress[]): Mw2CamoSummary[] {
+  const guns = groups.flatMap((g) => g.guns).filter((g) => rowsOf(g).length);
+  return defs.map((camo, i) => {
+    const rows = guns.map((g) => rowsOf(g)[i]!).filter(Boolean);
     const locked = rows.filter((r) => !r.unlocked).sort((a, b) => b.fraction - a.fraction);
     return { camo, challenge: rows[0]?.challenge ?? '', guns: rows.length, unlocked: rows.length - locked.length, closest: locked[0] ?? null };
   });

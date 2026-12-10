@@ -2,29 +2,33 @@
  * Create-a-class (screen 'create-a-class'): custom class slots, primary + attachments (one, two
  * with Warlord / an `attachmentSlots` perk), camo per weapon, secondary, lethal, tactical, one perk
  * per tier, three killstreaks sorted by kill count. Camos: the CoD Points camos, then the MW2
- * collection under its own heading with this gun's challenge progress ("Locked: 3/5 ACR headshots"). Locked items show their unlock requirement.
+ * collection under its own heading with this gun's challenge progress ("Locked: 3/5 ACR headshots"),
+ * then the Mastery ladder the same way ("Locked: 37/150 AK-47 kills", "Locked: Aurora on 4/10 guns").
+ * Locked items show their unlock requirement.
  * A live 3D turntable preview of the weapon and stat bars (hover an item to compare). Every
  * change is validated locally with the same rules as the server, then saved (frontend.saveLoadout).
  */
 import { ATTACHMENT_BY_ID } from '../../../shared/defs/attachments';
-import { weaponCamoProgress } from '../../../shared/defs/camo-unlocks';
-import { CAMO_BY_ID, camoName, GLOBAL_CAMOS, MW2_CAMOS, type CamoDef } from '../../../shared/defs/camos';
+import { masteryCamoProgress, weaponCamoProgress } from '../../../shared/defs/camo-unlocks';
+import { CAMO_BY_ID, camoName, GLOBAL_CAMOS, MASTERY_CAMOS, MW2_CAMOS, type CamoDef } from '../../../shared/defs/camos';
 import { KILLSTREAKS, KILLSTREAK_BY_ID } from '../../../shared/defs/killstreaks';
 import { PERKS, PERK_BY_ID } from '../../../shared/defs/perks';
 import { WEAPONS, WEAPON_BY_ID, type WeaponClass } from '../../../shared/defs/weapons';
 import { WAGER_ONLY_WEAPONS } from '../../../shared/defs/wager-weapons';
 import { EQUIPMENT, EQUIPMENT_BY_ID } from '../../../shared/frontend/equipment';
-import { attachmentSlotsFor, canEditClasses, classSlotsFor, itemLock, spawnClass, STAT_LABELS, toggleAttachment, validateLoadout, weaponStats, type ItemKind, type WeaponStats } from '../../../shared/frontend/loadout-rules';
+import { attachmentSlotsFor, canEditClasses, charmLock, classSlotsFor, counterLock, itemLock, spawnClass, STAT_LABELS, toggleAttachment, validateLoadout, weaponStats, type ItemKind, type ItemLock, type WeaponStats } from '../../../shared/frontend/loadout-rules';
+import { CHARM_BY_ID, CHARMS, COUNTER_KILLS, counterShown, featEarned, featForReward } from '../../../shared/defs/feats';
 import { cloneLoadout, DEFAULT_LOADOUTS, type Loadout, type WeaponLoadout } from '../../../shared/loadout';
 import type { Profile } from '../../../shared/profile';
 import { net } from '../../net';
 import { registerScreen } from '../../registry';
 import { back } from '../../router';
 import { camoPreview } from '../economy/camos';
+import { charmPixels, pixelMapCanvas } from '../progression/feats-art';
 import { WeaponPreview } from './preview';
 import { debounce, errText, h } from './ui';
 
-type Section = 'name' | 'primary' | 'primaryAtt' | 'primaryCamo' | 'secondary' | 'secondaryAtt' | 'secondaryCamo' | 'lethal' | 'tactical' | 'perk1' | 'perk2' | 'perk3' | 'streaks';
+type Section = 'name' | 'primary' | 'primaryAtt' | 'primaryCamo' | 'primaryGear' | 'secondary' | 'secondaryAtt' | 'secondaryCamo' | 'secondaryGear' | 'lethal' | 'tactical' | 'perk1' | 'perk2' | 'perk3' | 'streaks';
 
 const CLASS_NAMES: Record<WeaponClass, string> = { ar: 'Assault rifles', smg: 'Submachine guns', lmg: 'Light machine guns', sniper: 'Sniper rifles', shotgun: 'Shotguns', pistol: 'Pistols', machinepistol: 'Machine pistols', launcher: 'Launchers', special: 'Specials' };
 const wName = (id: string) => WEAPON_BY_ID.get(id)?.name ?? id;
@@ -175,6 +179,7 @@ registerScreen('create-a-class', (root, params) => {
   const perkOfTier = (t: number) => work.perks.find((p) => PERK_BY_ID.get(p)?.tier === t);
   const row = (s: Section, k: string, v: string) => h('button', { class: 'fe-row', type: 'button', 'aria-current': String(section === s), onclick: () => ((section = s), (hover = null), render()) }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v));
   const head = (t: string) => h('div', { class: 'fe-row-head' }, t);
+  const gearLabel = (w: WeaponLoadout) => [w.charm ? (CHARM_BY_ID.get(w.charm)?.name ?? w.charm) : 'None', profile && counterShown(profile, w) ? 'kill counter' : ''].filter(Boolean).join(' · ');
   const renderRows = () => {
     const slots = attachmentSlotsFor(work.perks);
     rows.replaceChildren(
@@ -183,9 +188,11 @@ registerScreen('create-a-class', (root, params) => {
       row('primary', 'Primary', wName(work.primary.weapon)),
       row('primaryAtt', slots > 1 ? 'Attachments' : 'Attachment', attNames(work.primary)),
       row('primaryCamo', 'Camo', camoName(CAMO_BY_ID.get(work.primary.camo))),
+      row('primaryGear', 'Charm', gearLabel(work.primary)),
       row('secondary', 'Secondary', wName(work.secondary.weapon)),
       row('secondaryAtt', 'Attachment', attNames(work.secondary)),
       row('secondaryCamo', 'Camo', camoName(CAMO_BY_ID.get(work.secondary.camo))),
+      row('secondaryGear', 'Charm', gearLabel(work.secondary)),
       head('Equipment'),
       row('lethal', 'Lethal', work.lethal ? (EQUIPMENT_BY_ID.get(work.lethal)?.name ?? work.lethal) : 'None'),
       row('tactical', 'Tactical', work.tactical ? (EQUIPMENT_BY_ID.get(work.tactical)?.name ?? work.tactical) : 'None'),
@@ -221,12 +228,13 @@ registerScreen('create-a-class', (root, params) => {
   };
 
   // ---- pickers -------------------------------------------------------------------------------
-  const item = (o: { label: string; sub?: string; pressed: boolean; kind?: ItemKind; id?: string; weapon?: string | null; onPick: () => void; onHover?: () => void; swatch?: string }) => {
-    const l = o.kind && o.id ? lock(o.kind, o.id, o.weapon ?? null) : { unlocked: true, requirement: null };
+  const item = (o: { label: string; sub?: string; pressed: boolean; kind?: ItemKind; id?: string; weapon?: string | null; onPick: () => void; onHover?: () => void; swatch?: string; locked?: ItemLock; art?: HTMLElement }) => {
+    const l = o.locked ?? (o.kind && o.id ? lock(o.kind, o.id, o.weapon ?? null) : { unlocked: true, requirement: null });
     const el = h(
       'button',
       { class: `fe-item${l.unlocked ? '' : ' locked'}`, type: 'button', 'aria-pressed': String(o.pressed), 'aria-disabled': String(!l.unlocked), title: l.requirement ?? o.sub ?? '' },
       o.swatch ? h('div', { class: 'fe-swatch', style: `background:${o.swatch}` }) : null,
+      o.art ?? null,
       o.label,
       o.sub ? h('small', {}, o.sub) : null,
       l.unlocked ? null : h('span', { class: 'lock' }, `Locked: ${l.requirement}`),
@@ -259,7 +267,8 @@ registerScreen('create-a-class', (root, params) => {
           pressed: work[slot].weapon === d.id,
           kind: 'weapon',
           id: d.id,
-          onPick: () => edit((l) => (l[slot] = { weapon: d.id, attachments: [], camo: lock('camo', l[slot].camo, d.id).unlocked ? l[slot].camo : 'none' })),
+          // The charm moves to the new gun; the kill counter is per gun (back to its default).
+          onPick: () => edit((l) => (l[slot] = { weapon: d.id, attachments: [], camo: lock('camo', l[slot].camo, d.id).unlocked ? l[slot].camo : 'none', ...(l[slot].charm ? { charm: l[slot].charm } : {}), ...(l[slot].weapon === d.id && l[slot].counter !== undefined ? { counter: l[slot].counter } : {}) })),
           onHover: () => {
             hover = { weapon: d.id, attachments: [], camo: work[slot].camo };
             renderPreview();
@@ -300,6 +309,32 @@ registerScreen('create-a-class', (root, params) => {
     return [grid(`${def.name} attachments · ${note}`, items)];
   };
 
+  /** Charm (from feats) and the kill counter toggle for a slot's gun. */
+  const gearPicker = (slot: 'primary' | 'secondary') => {
+    const w = work[slot];
+    const noProfile = { unlocked: true, requirement: null };
+    const cl = profile ? counterLock(profile, w.weapon) : noProfile;
+    const on = w.counter !== false;
+    const counter = [
+      item({ label: 'Counter on', sub: `Glowing kill count on the receiver`, pressed: cl.unlocked && on, locked: cl, onPick: () => edit((l) => delete l[slot].counter) }),
+      item({ label: 'Counter off', sub: 'Plain receiver', pressed: cl.unlocked && !on, locked: cl, onPick: () => edit((l) => (l[slot].counter = false)) }),
+    ];
+    const charms = [
+      item({ label: 'None', sub: 'No charm', pressed: !w.charm, onPick: () => edit((l) => delete l[slot].charm) }),
+      ...CHARMS.map((c) =>
+        item({
+          label: c.name,
+          sub: profile && featEarned(profile, featForReward('charm', c.id)?.id ?? '') ? (featForReward('charm', c.id)?.name ?? '') : 'Feat',
+          pressed: w.charm === c.id,
+          locked: profile ? charmLock(profile, c.id) : noProfile,
+          art: pixelMapCanvas(charmPixels(c.id), 32, c.name),
+          onPick: () => edit((l) => (l[slot].charm = c.id)),
+        }),
+      ),
+    ];
+    return [grid(`${wName(w.weapon)} kill counter · at ${COUNTER_KILLS} kills`, counter), grid('Charm · earned from feats (Barracks > Feats)', charms)];
+  };
+
   const camoPicker = (slot: 'primary' | 'secondary') => {
     const w = work[slot];
     const camoItem = (c: CamoDef, sub: string) =>
@@ -331,7 +366,19 @@ registerScreen('create-a-class', (root, params) => {
             mw2.map(({ c, pr }) => camoItem(c, pr.challenge)),
           )
         : h('div', {}, h('h3', { class: 'fe-h' }, 'MW2'), h('div', { class: 'fe-small fe-dim' }, 'MW2 camos go on primary weapons only (as in Modern Warfare 2).')),
+      masteryGrid(w.weapon, camoItem),
     ];
+  };
+
+  /** The Mastery ladder for this gun: each camo with its challenge; locked ones say how far along ("Locked: 37/150 AK-47 kills"). */
+  const masteryGrid = (weapon: string, camoItem: (c: CamoDef, sub: string) => HTMLElement) => {
+    const rows = masteryCamoProgress(profile ?? {}, weapon);
+    if (!rows.some((r) => r.fits)) return h('div', {}, h('h3', { class: 'fe-h' }, 'Mastery'), h('div', { class: 'fe-small fe-dim' }, 'Mastery camos go on classable guns (not launchers or specials).'));
+    const open = rows.filter((r) => r.unlocked).length;
+    return grid(
+      `Mastery · ${open}/${rows.length} unlocked · the ${wName(weapon)}'s own record`,
+      rows.map((r, i) => camoItem(MASTERY_CAMOS[i]!, r.challenge)),
+    );
   };
 
   const equipmentPicker = (kind: 'lethal' | 'tactical') => [
@@ -393,9 +440,11 @@ registerScreen('create-a-class', (root, params) => {
       primary: () => weaponPicker('primary'),
       primaryAtt: () => attachmentPicker('primary'),
       primaryCamo: () => camoPicker('primary'),
+      primaryGear: () => gearPicker('primary'),
       secondary: () => weaponPicker('secondary'),
       secondaryAtt: () => attachmentPicker('secondary'),
       secondaryCamo: () => camoPicker('secondary'),
+      secondaryGear: () => gearPicker('secondary'),
       lethal: () => equipmentPicker('lethal'),
       tactical: () => equipmentPicker('tactical'),
       perk1: () => perkPicker(1),

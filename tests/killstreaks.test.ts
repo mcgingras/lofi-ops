@@ -7,6 +7,7 @@ import { cratesOf, rollContents, PACKAGE } from '../src/server/features/killstre
 import { AIRSPACE } from '../src/server/features/killstreaks/streaks/heli';
 import { ksRoom } from '../src/server/features/killstreaks/world';
 import { CARE_PACKAGE_WEIGHTS, KILLSTREAKS, KS_ENTITY, isStreakWeapon } from '../src/shared/defs/killstreaks';
+import { TICK_DT } from '../src/shared/constants';
 import { Buttons } from '../src/shared/input';
 import type { PlayerState } from '../src/server/player';
 import type { Room } from '../src/server/room';
@@ -391,8 +392,31 @@ describe('turrets', () => {
     expect(callKillstreak(room, a, 'sam_turret').ok).toBe(true);
     const destroyed: string[] = [];
     room.bus.on('killstreaks.destroyed', (x) => destroyed.push(x.id));
-    expect(until(room, () => room.entities.byKind(KS_ENTITY.uav).length === 0, 8)).toBeLessThan(8);
+    // Two missiles: a lock, a reload, their flight.
+    expect(until(room, () => room.entities.byKind(KS_ENTITY.uav).length === 0, 14)).toBeLessThan(14);
     expect(destroyed).toContain('uav');
+  });
+
+  it('SAM Turret leaves the Valkyrie and the care package chopper alone', () => {
+    const room = setup();
+    const a = bot(room, 0);
+    const e = bot(room, 1);
+    place(e, 0, 0);
+    give(a, 'sam_turret');
+    give(e, 'care_package');
+    expect(callKillstreak(room, a, 'sam_turret').ok).toBe(true);
+    expect(callKillstreak(room, e, 'care_package', { target: { x: 2, y: 0, z: 2 } }).ok).toBe(true);
+    const ctx = ksRoom(room);
+    steps(room, 3);
+    const air = [...ctx.hp.values()].filter((d) => d.air && d.active.owner === e);
+    expect(air.length).toBeGreaterThan(0);
+    expect(air.every((d) => d.samProof)).toBe(true);
+    const missiles: number[] = [];
+    for (let i = 0; i < 8 / TICK_DT; i++) {
+      room.step();
+      missiles.push(room.entities.byKind(KS_ENTITY.missile).length);
+    }
+    expect(Math.max(...missiles)).toBe(0);
   });
 });
 

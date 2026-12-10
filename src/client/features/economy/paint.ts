@@ -96,6 +96,21 @@ function leafPath(g: CanvasRenderingContext2D, x: number, y: number, a: number, 
   g.fill();
 }
 
+/**
+ * Fill one cell of a 64x64 grid over the canvas (a texel of the 64 px base, 4x4 px on the 256 px
+ * developed tile). Coordinates wrap and floor, so shapes tile exactly.
+ */
+function cellPainter(g: CanvasRenderingContext2D, w: number, h: number) {
+  const cw = w / 64;
+  const ch = h / 64;
+  return (x: number, y: number, color: number) => {
+    const cx = ((Math.floor(x) % 64) + 64) % 64;
+    const cy = ((Math.floor(y) % 64) + 64) % 64;
+    g.fillStyle = css(color);
+    g.fillRect(cx * cw, cy * ch, cw, ch);
+  };
+}
+
 /** Paint a camo pattern over the whole canvas (opaque). */
 export function paintCamo(g: CanvasRenderingContext2D, w: number, h: number, recipe: CamoRecipe, R: Rand): void {
   const cols = recipe.colors?.length ? recipe.colors : [0x5a6b3a, 0x3d4a28, 0x7a6a45, 0x2e2b22];
@@ -406,6 +421,122 @@ export function paintCamo(g: CanvasRenderingContext2D, w: number, h: number, rec
           wrap(w, h, (ox, oy) => leafPath(g, x + ox, y + oy, a, len, wid));
         }
       }
+      break;
+    }
+    // ---- Mastery collection: cell-based (one cell per texel of the 64 px base, 4x4 px on the
+    // 256 px developed tile), so the patterns stay crisp pixel art and tile exactly (modulo wrap).
+    case 'oxide': {
+      // Rusted steel: bare steel patches, orange rust blooms, pale rust highlights, dark pits and
+      // rust runs dripping down.
+      const [rust, pit, hi, steel] = [layers[0] ?? 0xa4521e, layers[1] ?? 0x3a2416, layers[2] ?? 0xc87a3a, layers[3] ?? 0x4e5048];
+      g.fillStyle = css(steel);
+      for (let i = 0; i < 4; i++) wrap(w, h, blob(g, R, R.rr(0, w), R.rr(0, h), R.rr(4, 7) * s, 1.2, 7));
+      g.fillStyle = css(rust);
+      for (let i = 0; i < 14; i++) wrap(w, h, blob(g, R, R.rr(0, w), R.rr(0, h), R.rr(2.5, 6) * s, 1.3, 7));
+      const c = cellPainter(g, w, h);
+      for (let i = 0; i < 70; i++) c(R.rnd() * 64, R.rnd() * 64, hi);
+      for (let i = 0; i < 260; i++) c(R.rnd() * 64, R.rnd() * 64, pit);
+      for (let i = 0; i < 12; i++) {
+        const x = R.rnd() * 64;
+        const y = R.rnd() * 64;
+        const len = R.rr(4, 11);
+        for (let k = 0; k < len; k++) c(x, y + k, k < len * 0.6 ? rust : pit);
+      }
+      break;
+    }
+    case 'static': {
+      // TV noise: per-texel grain (mostly mid-dark, white and black specks), a few bright and dark
+      // scanlines across the tile.
+      const [white, black, mid] = [layers[0] ?? 0xe8e8e8, layers[1] ?? 0x0c0c0c, layers[2] ?? 0x8a8a8a];
+      const c = cellPainter(g, w, h);
+      for (let y = 0; y < 64; y++)
+        for (let x = 0; x < 64; x++) {
+          const r = R.rnd();
+          if (r < 0.45) continue;
+          c(x, y, r < 0.7 ? white : r < 0.9 ? black : mid);
+        }
+      for (let i = 0; i < 5; i++) {
+        const y = Math.floor(R.rnd() * 64);
+        const col = i % 2 ? black : white;
+        for (let x = 0; x < 64; x++) if (R.rnd() < 0.8) c(x, y, col);
+      }
+      break;
+    }
+    case 'ember': {
+      // Charred metal: soot mottling, then branching crack lines (orange edges, yellow-hot cores).
+      // The look shader makes the bright cracks glow and pulse (recipe.fx).
+      const [soot, crack, core] = [layers[0] ?? 0x2a2220, layers[1] ?? 0xff7a1a, layers[2] ?? 0xffd060];
+      g.fillStyle = css(soot);
+      for (let i = 0; i < 12; i++) wrap(w, h, blob(g, R, R.rr(0, w), R.rr(0, h), R.rr(3, 7) * s, 1.4, 7));
+      const c = cellPainter(g, w, h);
+      const DIRS: [number, number][] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+      const walk = (x: number, y: number, d: number, n: number, depth: number) => {
+        for (let k = 0; k < n; k++) {
+          d = (d + (R.rnd() < 0.3 ? (R.rnd() < 0.5 ? 1 : 7) : 0)) % 8;
+          x += DIRS[d]![0];
+          y += DIRS[d]![1];
+          c(x, y, R.rnd() < 0.3 ? core : crack);
+          if (depth < 2 && R.rnd() < 0.07) walk(x, y, (d + (R.rnd() < 0.5 ? 2 : 6)) % 8, Math.floor(n * 0.4), depth + 1);
+        }
+      };
+      for (let i = 0; i < 7; i++) walk(Math.floor(R.rnd() * 64), Math.floor(R.rnd() * 64), Math.floor(R.rnd() * 8), Math.floor(R.rr(14, 30)), 0);
+      for (let i = 0; i < 10; i++) c(R.rnd() * 64, R.rnd() * 64, core);
+      break;
+    }
+    case 'nightglass': {
+      // Glossy black: faint gloss bands, then thin light lines (long diagonal streaks and shallow
+      // blue ones). The look shader drifts them across the gun and makes them glow.
+      const [gloss, line, blue] = [layers[0] ?? 0x1a1e2a, layers[1] ?? 0xbfe6ff, layers[2] ?? 0x6a7cff];
+      const c = cellPainter(g, w, h);
+      for (let y = 0; y < 64; y++) if (Math.sin(((y + 5) / 64) * Math.PI * 4) > 0.8) for (let x = 0; x < 64; x++) c(x, y, gloss);
+      for (let i = 0; i < 6; i++) {
+        const x = Math.floor(R.rnd() * 64);
+        const y = Math.floor(R.rnd() * 64);
+        const len = Math.floor(R.rr(10, 26));
+        for (let k = 0; k < len; k++) if (R.rnd() < 0.9) c(x + k, y + k, line);
+      }
+      for (let i = 0; i < 5; i++) {
+        const x = Math.floor(R.rnd() * 64);
+        const y = Math.floor(R.rnd() * 64);
+        const len = Math.floor(R.rr(12, 30));
+        for (let k = 0; k < len; k++) c(x + k, y + Math.floor(k / 4), blue);
+      }
+      for (let i = 0; i < 8; i++) c(R.rnd() * 64, R.rnd() * 64, line);
+      break;
+    }
+    case 'aurora': {
+      // Wavy colour bands (green, teal, violet, mint) with dark gaps, two cycles per tile; the
+      // waves use whole periods across the tile so it wraps. The look shader scrolls them.
+      const ramp = layers.length ? layers : [0x2ee88a, 0x18b8c0, 0x8a4ae8];
+      const ph1 = R.rr(0, 6.28);
+      const ph2 = R.rr(0, 6.28);
+      const c = cellPainter(g, w, h);
+      for (let x = 0; x < 64; x++) {
+        const u = (x / 64) * Math.PI * 2;
+        const wave = 0.16 * Math.sin(u + ph1) + 0.07 * Math.sin(2 * u + ph2);
+        for (let y = 0; y < 64; y++) {
+          const v = (y / 64 + wave) * 2;
+          const band = (v - Math.floor(v)) * ramp.length;
+          if (band - Math.floor(band) < 0.22) continue; // dark gap between bands
+          c(x, y, ramp[Math.floor(band) % ramp.length]!);
+        }
+      }
+      break;
+    }
+    case 'prism': {
+      // Iridescent sheen: diagonal rainbow bands (two cycles per tile, so it wraps) with thin dark
+      // seams and a few white glints. The look shader scrolls it and turns its hue.
+      const ramp = layers.length ? layers : [0xff4a6a, 0xffd24a, 0x4aff8a, 0x4ac8ff, 0xb44aff];
+      const ph = R.rr(0, 6.28);
+      const c = cellPainter(g, w, h);
+      for (let y = 0; y < 64; y++)
+        for (let x = 0; x < 64; x++) {
+          const v = ((x + y) / 64 + 0.04 * Math.sin((y / 64) * Math.PI * 2 + ph)) * 2;
+          const band = (v - Math.floor(v)) * ramp.length;
+          if (band - Math.floor(band) < 0.1) continue;
+          c(x, y, ramp[Math.floor(band) % ramp.length]!);
+        }
+      for (let i = 0; i < 14; i++) c(R.rnd() * 64, R.rnd() * 64, 0xffffff);
       break;
     }
     case 'blotch':

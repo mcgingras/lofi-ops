@@ -286,7 +286,8 @@ export function enforceLoadout(p: ProfileLike, loadout: Loadout): { loadout: Loa
       changed.push(keyOf.camo(camo));
       camo = 'none';
     }
-    return { weapon, attachments, camo };
+    // Charm and kill counter ride along (progression gates them at spawn, shared/defs/feats.ts).
+    return { ...w, weapon, attachments, camo };
   };
   out.primary = fix(out.primary, fallback.primary);
   out.secondary = fix(out.secondary, fallback.secondary);

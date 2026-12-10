@@ -1,8 +1,9 @@
 /**
  * The knife (melee on V/E): BO1 lunge. Picks the nearest enemy inside a cone in front of the
- * player within lunge range and line of sight, nudges the attacker towards them and kills in one
- * hit. Lowers the gun for the recovery time (core refuses to fire while "switching"). Cooldown and
- * recovery scale with the `meleeSpeedMultiplier` modifier (Steady Aim Pro).
+ * player within lunge range and line of sight, nudges the attacker towards them and always kills in
+ * one hit (whatever armour or damage multipliers say). Lowers the gun for the recovery time (core
+ * refuses to fire while "switching"). Cooldown and recovery scale with the `meleeSpeedMultiplier`
+ * modifier (Steady Aim Pro).
  */
 import { PLAYER } from '../../../shared/constants';
 import { MELEE } from '../../../shared/defs/equipment';
@@ -67,6 +68,7 @@ export function melee(room: Room, p: PlayerState): PlayerState | null {
   room.bus.emit('weapons.melee', { player: p, victim: t?.victim ?? null });
   room.sendFeature(null, 'weapons.melee', { p: p.id, hit: !!t });
   if (!t) return null;
-  room.damage({ victim: t.victim, attacker: p, amount: MELEE.damage, weapon: 'knife', part: 'torso', means: 'melee', from: { x: p.move.x, y: p.move.y + 1.2, z: p.move.z }, distance: t.distance });
+  // A knife connect is always a kill: more than any armour, perk or mode multiplier can soak.
+  room.damage({ victim: t.victim, attacker: p, amount: Math.max(MELEE.damage, t.victim.maxHealth) * 10, weapon: 'knife', part: 'torso', means: 'melee', from: { x: p.move.x, y: p.move.y + 1.2, z: p.move.z }, distance: t.distance });
   return t.victim;
 }

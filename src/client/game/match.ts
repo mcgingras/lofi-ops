@@ -38,6 +38,7 @@ import { inputDevice, rumble } from './gamepad';
 import { Effects } from './effects';
 import { Remotes } from './remotes';
 import { frameSlot, heldWeapon, SPAWN_SLOT } from './slots';
+import { StepSmoother } from './stepsmooth';
 import { ViewmodelRig } from './viewmodel';
 
 export interface KillfeedEntry {
@@ -128,6 +129,8 @@ export class Match {
   private recoil = { pitch: 0, yaw: 0 };
   private wantReload = false;
   private eye = 1.6;
+  /** Eases the eye over steps the body snaps up and down (stepsmooth.ts). */
+  private steps = new StepSmoother();
   private raf = 0;
   private last = nowSec();
   private offs: (() => void)[] = [];
@@ -381,7 +384,7 @@ export class Match {
         this.hitHead = m.part === 'head';
         this.hitPen = !!m.pen;
         sfx.play('tick', { volume: m.kill ? 0.5 : 0.35, rate: m.kill ? 0.94 : 1 });
-        const v = this.remotes.views.get(m.victim);
+        const v = m.tac ? null : this.remotes.views.get(m.victim);
         if (v) this.effects.puff('blood', { x: v.x, y: v.y + (m.part === 'head' ? 1.65 : m.part === 'legs' ? 0.6 : 1.2) * (v.crouch > 0.5 ? 0.67 : 1), z: v.z });
       }),
       s.on('hurt', (m) => {
@@ -412,6 +415,7 @@ export class Match {
         this.reload = { seq: -1, end: 0, dur: 1 };
         this.swap = { seq: this.net.seq + 1, end: this.serverTime + 0.3, dur: 0.3 };
         this.eye = 1.6;
+        this.steps.reset();
       }),
       s.on('snap', (m) => {
         this.teamScores = m.teams ?? this.teamScores;
@@ -610,9 +614,10 @@ export class Match {
     const shown = this.net.predictor.shown();
     const targetEye = eyeHeight(st);
     this.eye += (targetEye - this.eye) * Math.min(1, dt * 14);
+    const stepEye = this.steps.update(shown.x, shown.y, shown.z, st.onGround, dt);
     const cam = r.cam;
     if (alive || !this.death) {
-      cam.position.set(shown.x, shown.y + this.eye, shown.z);
+      cam.position.set(shown.x, shown.y + this.eye + stepEye, shown.z);
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     } else {
       const k = Math.min(1, (this.time - this.death.at) * 1.5);

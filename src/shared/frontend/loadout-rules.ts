@@ -15,6 +15,8 @@ import { ATTACHMENT_BY_ID, attachmentsClash, BASE_ATTACHMENT_SLOTS, effectiveWea
 import { CAMO_BY_ID, camoName, type CamoDef } from '../defs/camos';
 import { weaponCamoProgress } from '../defs/camo-unlocks';
 import { CHALLENGES } from '../defs/challenges';
+import { CHARM_BY_ID, COUNTER_KILLS, counterUnlocked, featForReward, ownsCharm } from '../defs/feats';
+import { weaponKillCount } from '../defs/camo-unlocks';
 import { KILLSTREAK_BY_ID, type KillstreakDef } from '../defs/killstreaks';
 import { PERK_BY_ID, PERK_TUNING, type PerkDef } from '../defs/perks';
 import { attachmentKillsFor } from '../defs/progression';
@@ -66,7 +68,7 @@ const orPriceText = (price: number | undefined) => (price ? ` or ${price.toLocal
  */
 export function itemLock(p: UnlockProfile, kind: ItemKind, id: string, weapon: string | null = null, cat: Catalog = CATALOG): ItemLock {
   if (kind === 'camo' && cat.camos.get(id)?.weaponChallenge) {
-    // MW2 collection: the same rule as the store's `canUseCamo` (per-weapon challenge).
+    // MW2 / Mastery collections: the same rule as the store's `canUseCamo` (per-weapon challenge).
     const pr = weapon ? weaponCamoProgress(p, id, weapon, cat.weapons) : null;
     return pr?.unlocked ? OPEN : locked(pr?.progress ?? 'Pick a weapon first');
   }
@@ -88,6 +90,21 @@ export function itemLock(p: UnlockProfile, kind: ItemKind, id: string, weapon: s
     return base.unlocked ? locked(LOCK_TEXT[gate ?? 'unknown']) : base;
   }
   return base.unlocked ? locked(`Store: ${price}`) : locked(`${base.requirement}, then ${price} in the Store`);
+}
+
+/** Is a charm available (its feat earned)? Locked: the feat's hint, never the rule. */
+export function charmLock(p: Partial<Pick<Profile, 'ext'>>, charm: string): ItemLock {
+  if (!CHARM_BY_ID.has(charm)) return locked('Unknown');
+  if (ownsCharm(p, charm)) return OPEN;
+  const f = featForReward('charm', charm);
+  return locked(`Feat: ${f?.hint ?? '???'}`);
+}
+
+/** Is the kill counter available on this gun (`COUNTER_KILLS` career kills with it)? */
+export function counterLock(p: Partial<Pick<Profile, 'stats'>>, weapon: string): ItemLock {
+  if (counterUnlocked(p, weapon)) return OPEN;
+  const kills = weaponKillCount(p, weapon);
+  return locked(`${Math.min(kills, COUNTER_KILLS)}/${COUNTER_KILLS} ${WEAPON_BY_ID.get(weapon)?.name ?? weapon} kills`);
 }
 
 /** The level / kills / prestige / challenge requirement alone (prices left to `itemLock` when store-aware). */
@@ -293,7 +310,21 @@ export function validateLoadout(p: UnlockProfile, input: unknown, fallback: Load
         camo = 'none';
       }
     }
-    return { weapon: id, attachments: atts, camo };
+    const out: WeaponLoadout = { weapon: id, attachments: atts, camo };
+    // Charm (a feat reward, profile-wide) and the kill counter (per gun, at COUNTER_KILLS kills): kept
+    // only on the gun that was asked for; locked ones are dropped with a reason.
+    if (def && id === o.weapon) {
+      if (typeof o.charm === 'string' && o.charm !== '') {
+        const l = charmLock(p, o.charm);
+        if (l.unlocked) out.charm = o.charm;
+        else problems.push(CHARM_BY_ID.has(o.charm) ? `${CHARM_BY_ID.get(o.charm)!.name} charm is locked (${l.requirement})` : `unknown charm ${o.charm}`);
+      }
+      if (typeof o.counter === 'boolean') {
+        if (counterUnlocked(p, id)) out.counter = o.counter;
+        else if (o.counter) problems.push(`${def.name} kill counter is locked (${counterLock(p, id).requirement})`);
+      }
+    }
+    return out;
   };
 
   const primary = weapon(src.primary, 'primary', fallback.primary, attachmentSlotsFor(perks, cat));

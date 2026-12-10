@@ -34,6 +34,22 @@ export interface ViewmodelSpec {
    * after the rig has placed `group` (it may add to the group's transform too).
    */
   animate?(s: ViewmodelAnimState): void;
+  /** Where gun accessories (kill counter, charm) can mount: the gun's own frame. Guns only. */
+  mount?: GunMount;
+}
+
+/**
+ * A gun's frame for accessories (features/progression/trinkets.ts): `root` moves with the gun (not
+ * the hands); `parts` are the gun's own meshes; points are in `root` space, the barrel along -z.
+ */
+export interface GunMount {
+  root: THREE.Object3D;
+  parts: readonly THREE.Object3D[];
+  grip: THREE.Vector3;
+  fore: THREE.Vector3;
+  muzzle: THREE.Vector3;
+  sightY: number;
+  pistol: boolean;
 }
 
 /** What `ViewmodelSpec.animate` gets every frame. */

@@ -6,3 +6,6 @@
 import './api';
 import './hud';
 import './barracks';
+import './feats-state';
+import './trinkets';
+import './badges';

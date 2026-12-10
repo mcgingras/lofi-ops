@@ -125,6 +125,7 @@ export function buildWeaponViewmodel(c: ViewmodelCtx, model: string): ViewmodelS
   c.group.add(gunRoot);
   const kit = new Kit(gunRoot, (t, o) => c.mat(t, o), c.camo, FURNITURE[model] ?? 'poly');
   const build: GunBuild = (GUNS[model] ?? GUNS.ak47!)(kit, c.attachments);
+  const gunParts = gunRoot.children.slice();
   const glove = c.mat('glove');
   const sleeve = c.mat('camo', { rep: 0.4 });
 
@@ -221,7 +222,8 @@ export function buildWeaponViewmodel(c: ViewmodelCtx, model: string): ViewmodelS
   };
 
   // Shoulder launchers drop out of view to reload (a tilt would swing the tube's back end into the camera).
-  return { muzzle: build.muzzle, hip, ads, reload: p.barrels || p.cylinder || p.pump ? 'none' : pistol || def?.class === 'launcher' ? 'drop' : 'tilt', animate };
+  const mount = { root: gunRoot, parts: gunParts, grip: build.grip, fore: build.fore, muzzle: build.muzzle, sightY: build.sightY, pistol };
+  return { muzzle: build.muzzle, hip, ads, reload: p.barrels || p.cylinder || p.pump ? 'none' : pistol || def?.class === 'launcher' ? 'drop' : 'tilt', animate, mount };
 }
 
 for (const model of Object.keys(GUNS)) registerViewmodel(model, (c) => buildWeaponViewmodel(c, model));
