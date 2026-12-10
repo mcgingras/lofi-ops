@@ -3,6 +3,7 @@
  * challenges and the combat record. See docs/features/progression.md.
  *
  *   setup(api): RPCs progression.prestige / setEmblem / setCard / checkLoadout / lastMatch
+ *   profileLoaded(profile): repair stored data (reconcileProfile)
  *   room(room): per-room tracker (tracker.ts), then feats (feats.ts: charms, calling cards, career
  *               emblems, kill counters)
  */
@@ -12,7 +13,7 @@ import { gateLoadout, isUnlocked } from '../../../shared/defs/unlocks';
 import { sanitizeLoadout } from '../../../shared/loadout';
 import type { Feature } from '../../feature';
 import { RpcError } from '../../rpc';
-import { enterPrestige, prestigeBlockedReason } from './rules';
+import { enterPrestige, prestigeBlockedReason, reconcileProfile } from './rules';
 import { attachFeats, broadcastCard } from './feats';
 import { attachProgression } from './tracker';
 
@@ -66,6 +67,9 @@ const feature: Feature = {
     });
 
     api.rpc.handle('progression.lastMatch', (ctx) => readProgressionExt(ctx.session.profile).lastMatch ?? null);
+  },
+  profileLoaded(profile) {
+    reconcileProfile(profile);
   },
   room(room) {
     const prog = attachProgression(room);

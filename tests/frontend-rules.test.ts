@@ -329,7 +329,7 @@ describe('create-a-class respects store ownership (real catalog)', () => {
     p.owned.push('weapon.ak74u');
     expect(itemLock(p, 'weapon', 'ak74u').unlocked).toBe(true);
     expect(validateLoadout(p, input).loadout.primary.weapon).toBe('ak74u');
-    // After a prestige the level gate applies again, but the purchase is kept: no price shown.
+    // Owned but level-gated (an old save; prestige now resets purchases): show the gate, not a price.
     p.level = 1;
     p.prestige = 1;
     expect(itemLock(p, 'weapon', 'ak74u')).toEqual({ unlocked: false, requirement: 'Level 4' });

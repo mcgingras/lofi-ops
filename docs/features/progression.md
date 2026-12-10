@@ -35,7 +35,7 @@ Only humans with a profile, only while `playing` (match-end bonuses excepted), o
 
 **Levels**: 800 + 1050 (L-1) XP per level, 1,274,000 total at 50. Rank titles Private ... Commander (`rankFor`).
 
-**Prestige** (`progression.prestige` RPC from the Barracks, level 50, not during a live match): resets level, XP, level unlocks and per-weapon attachment progress (`ext.progression.weaponKills`). Keeps CoD Points, `challengeProgress`, `stats`, `owned`, classes (re-gated at spawn). Grants `prestige_N` in `unlocks` and `owned`, selected for display (`ext.progression.emblem`, change with `progression.setEmblem`).
+**Prestige** (`progression.prestige` RPC from the Barracks, level 50, not during a live match): resets level, XP, level unlocks, per-weapon attachment progress (`ext.progression.weaponKills`) and CoD Point purchases (`resetPurchases`: every store key leaves `owned`, equipped reticle/background back to the defaults; BO1: buy again each prestige). Keeps CoD Points, `challengeProgress`, `stats` (so MW2 camos stay), classes (re-gated at spawn; Create-a-Class and the class picker show them re-gated via `spawnClass`). On load (`profileLoaded` hook) `reconcileProfile` syncs unlocks, clamps the selected class and, for saves that prestiged before purchases were reset, drops purchases whose gate is closed (`dropGatedPurchases`). Grants `prestige_N` in `unlocks` and `owned`, selected for display (`ext.progression.emblem`, change with `progression.setEmblem`).
 
 **Unlocks** (`isUnlocked(profile, kind, id, weapon?)`):
 

@@ -16,7 +16,7 @@ import { PERKS, PERK_BY_ID } from '../../../shared/defs/perks';
 import { WEAPONS, WEAPON_BY_ID, type WeaponClass } from '../../../shared/defs/weapons';
 import { WAGER_ONLY_WEAPONS } from '../../../shared/defs/wager-weapons';
 import { EQUIPMENT, EQUIPMENT_BY_ID } from '../../../shared/frontend/equipment';
-import { attachmentSlotsFor, canEditClasses, charmLock, classSlotsFor, counterLock, itemLock, STAT_LABELS, toggleAttachment, validateLoadout, weaponStats, type ItemKind, type ItemLock, type WeaponStats } from '../../../shared/frontend/loadout-rules';
+import { attachmentSlotsFor, canEditClasses, charmLock, classSlotsFor, counterLock, itemLock, spawnClass, STAT_LABELS, toggleAttachment, validateLoadout, weaponStats, type ItemKind, type ItemLock, type WeaponStats } from '../../../shared/frontend/loadout-rules';
 import { CHARM_BY_ID, CHARMS, COUNTER_KILLS, counterShown, featEarned, featForReward } from '../../../shared/defs/feats';
 import { cloneLoadout, DEFAULT_LOADOUTS, type Loadout, type WeaponLoadout } from '../../../shared/loadout';
 import type { Profile } from '../../../shared/profile';
@@ -55,7 +55,8 @@ const camoSwatch = (id: string) => {
 registerScreen('create-a-class', (root, params) => {
   let profile: Profile | null = net.profile;
   let idx = profile ? Math.min(profile.selectedLoadout, profile.loadouts.length - 1) : 0;
-  let work: Loadout = profile ? cloneLoadout(profile.loadouts[idx] ?? DEFAULT_LOADOUTS[0]!) : cloneLoadout(DEFAULT_LOADOUTS[0]!);
+  // The class as the spawn gives it: items locked again by a prestige (or not bought) are shown replaced.
+  let work: Loadout = profile ? spawnClass(profile, idx) : cloneLoadout(DEFAULT_LOADOUTS[0]!);
   let section: Section = 'primary';
   let hover: WeaponLoadout | null = null;
   let saving = false;
@@ -124,7 +125,7 @@ registerScreen('create-a-class', (root, params) => {
             'aria-pressed': String(i === idx),
             onclick: () => {
               idx = i;
-              work = cloneLoadout(l);
+              work = spawnClass(p, i);
               hover = null;
               render();
             },
@@ -488,7 +489,7 @@ registerScreen('create-a-class', (root, params) => {
       if (saving) return;
       profile = m.profile;
       idx = Math.min(profile.selectedLoadout, profile.loadouts.length - 1);
-      work = cloneLoadout(profile.loadouts[idx] ?? DEFAULT_LOADOUTS[0]!);
+      work = spawnClass(profile, idx);
       render();
     }),
   ];
