@@ -189,7 +189,7 @@ The client joins a lobby by getting a ticket and then calling `navigate('match',
   - every sold gun appears once, under its class group, in BO1 group order, sorted by unlock level
   - every attachment appears under exactly the gun it is sold for and nowhere else, in the def's order
   - owned counts: starters, bought keys, keys for slots the gun doesn't have, and a real `purchase`
-  - lock states and requirement text: level, funds, "Buy the gun first", weapon kills with progress, owned but re-gated after a prestige, offline
+  - lock states and requirement text: level, funds, "Buy the gun first", weapon kills with progress, owned but gated (old saves; prestige now resets purchases), offline
   - search, and the gun page's default focus
   - The screen itself has no DOM test harness (vitest runs in Node without jsdom). It was checked in headless Chrome: the list, gun pages, a purchase, controller focus, B back and LB/RB tabs, and a 400 px window.
 - `tests/frontend-lobby.test.ts`, driving `LobbyManager` directly:

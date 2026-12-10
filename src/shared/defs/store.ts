@@ -12,6 +12,10 @@
  * that weapon is usable (some also need weapon kills); camos/reticles/backgrounds have a level or
  * prestige gate and a price. The MW2 camo collection is not sold: it unlocks per weapon through
  * challenges (`camo-unlocks.ts`), so it is not in the catalog; use `canUseCamo` for any camo check.
+ *
+ * Prestige (BO1): CoD Points carry over, purchases don't. `resetPurchases` drops every store key
+ * from `owned`, so each prestige you buy your guns, attachments and cosmetics again as their
+ * level gates reopen. MW2 camos (combat record) and prestige emblems are not purchases and stay.
  */
 import { ATTACHMENT_BY_ID, ATTACHMENTS } from './attachments';
 import { CAMO_BY_ID, GLOBAL_CAMOS } from './camos';
@@ -287,4 +291,48 @@ export function enforceLoadout(p: ProfileLike, loadout: Loadout): { loadout: Loa
   out.primary = fix(out.primary, fallback.primary);
   out.secondary = fix(out.secondary, fallback.secondary);
   return { loadout: out, changed };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Prestige
+// ---------------------------------------------------------------------------------------------
+
+/** Equipped reticle / emblem background back to the defaults when no longer usable. */
+function fixEquipped(p: ProfileLike): void {
+  const e = p.ext?.economy as { equipped?: { reticle?: string; emblem?: string } } | undefined;
+  const eq = e?.equipped;
+  if (!eq || typeof eq !== 'object') return;
+  if (typeof eq.reticle === 'string' && !canUse(p, keyOf.reticle(eq.reticle))) eq.reticle = DEFAULT_RETICLE;
+  if (typeof eq.emblem === 'string' && !canUse(p, keyOf.emblem(eq.emblem))) eq.emblem = DEFAULT_EMBLEM_BACKGROUND;
+}
+
+/** Entering a prestige: every CoD Point purchase must be bought again. Returns the keys removed. */
+export function resetPurchases(p: ProfileLike): string[] {
+  const removed = p.owned.filter((k) => storeItem(k));
+  if (removed.length) p.owned.splice(0, p.owned.length, ...p.owned.filter((k) => !storeItem(k)));
+  fixEquipped(p);
+  return removed;
+}
+
+/**
+ * Repair a save from before purchases were reset on prestige: drop every purchase whose unlock
+ * gate is closed. Nothing can be bought behind a closed gate and gates never close again except
+ * through a prestige, so those were bought before it. Purchases whose gate is open are kept (they
+ * may have been bought again since). Returns the keys removed.
+ */
+export function dropGatedPurchases(p: ProfileLike): string[] {
+  const removed: string[] = [];
+  // Repeat: dropping a weapon closes the gate of the attachments bought for it.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const k of [...p.owned]) {
+      const item = storeItem(k);
+      if (!item || item.starter || !gateReason(p, item)) continue;
+      p.owned.splice(p.owned.indexOf(k), 1);
+      removed.push(k);
+      changed = true;
+    }
+  }
+  fixEquipped(p);
+  return removed;
 }

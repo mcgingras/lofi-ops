@@ -129,7 +129,7 @@ describe('ownership, counts and lock states', () => {
     expect(ext.state).toBe('buy');
   });
 
-  it('an item bought before a prestige stays owned but is not usable until its level comes back', () => {
+  it('an owned item behind a closed gate (an old save; prestige now resets purchases) is not usable', () => {
     const p = profile({ level: 2, prestige: 1, codPoints: 0, owned: [keyOf.weapon('commando')] });
     const c = storeGun(p, 'commando')!;
     expect(c.owned).toBe(true);

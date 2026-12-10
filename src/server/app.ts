@@ -141,6 +141,15 @@ export async function startServer(opts: ServerOptions = {}): Promise<GameServer>
         // object, so saves from either connection never overwrite the other's progress or CP.
         let profile = auth.profile;
         for (const other of sessions.values()) if (other.profile.id === profile.id) profile = other.profile;
+        if (profile === auth.profile && !auth.created) {
+          for (const f of features) {
+            try {
+              f.profileLoaded?.(profile);
+            } catch (err) {
+              log(`feature ${f.id} profileLoaded failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
+            }
+          }
+        }
         session = new Session(randomUUID().slice(0, 12), ws, profile, token);
         sessions.set(session.id, session);
         session.send({ t: 'welcome', sessionId: session.id, token, profile, version: PROTOCOL_VERSION, defaultLoadouts: DEFAULT_LOADOUTS });
