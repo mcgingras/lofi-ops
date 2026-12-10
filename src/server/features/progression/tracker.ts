@@ -75,6 +75,8 @@ export interface ProgressionRoom {
   metric(p: PlayerState, name: string, amount: number, ctx?: MetricContext, opts?: { atEnd?: boolean }): void;
   /** Summary for a player so far (also what goes into results at match end). */
   summary(p: PlayerState, mode?: string): MatchXpSummary | null;
+  /** Pop "NEW UNLOCK" items for a player mid-match (and list them in the match summary). */
+  unlocked(p: PlayerState, items: UnlockEntry[]): void;
 }
 
 export function attachProgression(room: Room): ProgressionRoom {
@@ -449,5 +451,5 @@ export function attachProgression(room: Room): ProgressionRoom {
     if (r.score > 0) metric(p, 'score', r.score, ctx, atEnd);
   }
 
-  return { award, metric, summary };
+  return { award, metric, summary, unlocked: pushUnlocked };
 }

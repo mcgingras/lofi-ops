@@ -225,6 +225,60 @@ export function prestigeEmblemPixels(prestige: number): (string | null)[] {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Career emblems (feats: shared/defs/feats.ts FEAT_EMBLEMS)
+// ---------------------------------------------------------------------------------------------
+
+const AURORA: Mat[] = [M.cyan, M.purple, M.leaf];
+const featCache = new Map<string, (string | null)[]>();
+
+/** 24x24 colour grid for a career emblem (`feat_*`); empty for an unknown id. */
+export function featEmblemPixels(id: string): (string | null)[] {
+  const hit = featCache.get(id);
+  if (hit) return hit;
+  const g = new Grid(24);
+  const kills = /^feat_kills_(\d+)k$/.exec(id);
+  const aurora = /^feat_aurora_(\d+)$/.exec(id);
+  if (kills) {
+    // Crossed-out tally on a plate: iron 1k, silver 5k, gold 10k with a crown.
+    const k = Number(kills[1]);
+    const mat = k >= 10 ? M.gold : k >= 5 ? M.silver : M.iron;
+    disc(g, 12, 12, 11, M.black);
+    ring(g, 12, 12, 9.5, 11, mat);
+    for (let i = 0; i < 4; i++) g.rect(7 + i * 3, 7, 1, 10, M.bone, false);
+    for (let i = 0; i < 13; i++) g.set(5 + i, 15 - i * 0.6, M.red, false);
+    if (k >= 5) chevron(g, 18, mat, 4, 1);
+    if (k >= 10) crown(g, M.gold, M.red, 0);
+  } else if (aurora) {
+    // Aurora bands over a dark disc, one more star per tier.
+    const n = Number(aurora[1]);
+    disc(g, 12, 12, 11, M.black);
+    for (let b = 0; b < 3; b++) for (let x = 2; x < 22; x++) g.set(x, 7 + b * 3 + Math.round(Math.sin(x * 0.55 + b) * 1.5), AURORA[b]!, false);
+    const stars = n >= 10 ? 3 : n >= 5 ? 2 : 1;
+    const xs = stars === 1 ? [12] : stars === 2 ? [8, 16] : [6, 12, 18];
+    for (const x of xs) star(g, x, 18, 2.6, M.silver);
+  } else if (id === 'feat_charms_all') {
+    // A ring of eight charm beads around a gold key ring.
+    ring(g, 12, 12, 4, 5.5, M.gold);
+    const mats = [M.red, M.gold, M.cyan, M.leaf, M.bronze, M.purple, M.silver, M.blue];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      disc(g, 12 + Math.cos(a) * 8.5, 12 + Math.sin(a) * 8.5, 2.2, mats[i]!);
+    }
+  }
+  const px = resolve(g);
+  featCache.set(id, px);
+  return px;
+}
+
+/** Pixels for any selectable emblem id (`prestige_N` or a career `feat_*`), or null. */
+export function emblemPixelsFor(id: string | null | undefined): (string | null)[] | null {
+  if (!id) return null;
+  if (/^prestige_\d+$/.test(id)) return prestigeEmblemPixels(Number(id.slice(9)));
+  if (id.startsWith('feat_')) return featEmblemPixels(id);
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Rank insignia (levels 1-50)
 // ---------------------------------------------------------------------------------------------
 

@@ -6,11 +6,16 @@ import { WEAPON_BY_ID } from './defs/weapons';
 import { PERK_BY_ID } from './defs/perks';
 import { KILLSTREAK_BY_ID } from './defs/killstreaks';
 import { CAMO_BY_ID } from './defs/camos';
+import { CHARM_BY_ID } from './defs/feats';
 
 export interface WeaponLoadout {
   weapon: string;
   attachments: string[];
   camo: string;
+  /** Charm hanging off the gun (a feat reward, shared/defs/feats.ts); absent = none. */
+  charm?: string;
+  /** Kill counter on the receiver once unlocked (`COUNTER_KILLS` kills with the gun): absent = on, false = hidden. */
+  counter?: boolean;
 }
 
 export interface Loadout {
@@ -54,7 +59,14 @@ export function sanitizeLoadout(input: unknown, fallback: Loadout = DEFAULT_LOAD
     if (!def || def.slot !== slot || def.wonder) return { ...fb, attachments: [...fb.attachments] };
     const atts = Array.isArray(o.attachments) ? o.attachments.filter((a): a is string => typeof a === 'string' && def.attachments.includes(a)).slice(0, 2) : [];
     const camo = str(o.camo);
-    return { weapon: def.id, attachments: [...new Set(atts)], camo: camo && CAMO_BY_ID.has(camo) ? camo : 'none' };
+    const charm = str(o.charm);
+    return {
+      weapon: def.id,
+      attachments: [...new Set(atts)],
+      camo: camo && CAMO_BY_ID.has(camo) ? camo : 'none',
+      ...(charm && CHARM_BY_ID.has(charm) ? { charm } : {}),
+      ...(typeof o.counter === 'boolean' ? { counter: o.counter } : {}),
+    };
   };
   const ids = (v: unknown, ok: (id: string) => boolean, max: number) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && ok(x)))].slice(0, max) : []);
   return {

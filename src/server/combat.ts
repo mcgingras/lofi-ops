@@ -9,7 +9,7 @@
  *   - `registerWeaponBehavior(idOrClass, behavior)`: replace hitscan for a weapon id or class
  *     (launchers, knives, crossbows...). The behaviour gets the validated shot and does its thing
  *     (spawn an entity, radiusDamage, ...).
- *   - bus events `beforeDamage` (mutable), `damage`, `death`, `fire`, `reload`, `weaponSwitch`,
+ *   - bus events `beforeDamage` (mutable), `damage`, `death`, `blast`, `fire`, `reload`, `weaponSwitch`,
  *     `beforeSpawn` (mutable loadout/point), `spawn`.
  *   - modifiers: damageTaken, damageDealt, reloadMultiplier, swapMultiplier, sprintOutMultiplier,
  *     spreadMultiplier, regenDelayMultiplier, maxHealthMultiplier, penetrationMultiplier.
@@ -307,6 +307,7 @@ export function radiusDamage(room: Room, center: Vec3, radius: number, max: numb
     const amount = stuck ? Math.max(max, q.maxHealth) * 10 : (max + (min - max) * (d / radius)) * reach;
     if (damage(room, { victim: q, attacker: opts.attacker, amount, weapon: opts.weapon, part: 'torso', means: opts.means ?? 'explosive', from: center, distance: d }) > 0) hit.push(q);
   }
+  room.bus.emit('blast', { attacker: opts.attacker, weapon: opts.weapon, means: opts.means ?? 'explosive', center, hit });
   return hit;
 }
 

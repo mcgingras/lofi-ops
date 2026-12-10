@@ -68,6 +68,11 @@ export class ViewmodelRig {
     this.root.add(this.vm.group);
   }
 
+  /** The model on screen (rebuilt on weapon / attachment / camo changes: compare identity). */
+  get model(): BuiltViewmodel | null {
+    return this.vm;
+  }
+
   /** A shot: kick and flash. `strength` scales the kick (recoil). */
   shoot(time: number, strength = 1): void {
     this.lastShot = time;

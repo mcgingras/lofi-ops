@@ -123,6 +123,20 @@ export function registerMatchHook(id: string, hook: MatchHook): void {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Scoreboard name badges
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Something drawn after a player's name on the scoreboard (the progression feature's calling card).
+ * Draws at (x, y) within `maxW` pixels, `rowH` tall, and returns the width it used (0 for nothing).
+ */
+export type NameBadge = (g: CanvasRenderingContext2D, playerId: string, x: number, y: number, rowH: number, maxW: number) => number;
+export const nameBadges = new Map<string, NameBadge>();
+export function registerNameBadge(id: string, fn: NameBadge): void {
+  nameBadges.set(id, fn);
+}
+
+// ---------------------------------------------------------------------------------------------
 // End-of-match summary cards
 // ---------------------------------------------------------------------------------------------
 

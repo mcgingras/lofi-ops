@@ -20,6 +20,7 @@ import { challengeComplete } from './challenges';
 import { EQUIPMENT_BY_ID as EQUIPMENT_DEFS } from './equipment';
 import { KILLSTREAK_BY_ID, KILLSTREAKS } from './killstreaks';
 import { PERK_BY_ID, PERKS } from './perks';
+import { featEmblemUnlocked } from './feats';
 import { attachmentKillsFor, MAX_PRESTIGE, prestigeEmblem } from './progression';
 import { LOADOUT_WEAPONS, WEAPON_BY_ID, WEAPONS, type WeaponClass } from './weapons';
 import { WAGER_ONLY_WEAPONS } from './wager-weapons';
@@ -171,7 +172,8 @@ export function isUnlocked(p: UnlockProfile, kind: UnlockKind, id: string, weapo
     case 'class':
       return classSlots(p) >= Number(id);
     case 'emblem':
-      return p.unlocks.includes(id) || (/^prestige_\d+$/.test(id) && p.prestige >= Number(id.slice(9)));
+      // Prestige emblems by prestige reached; career emblems by their feat (ext.feats, shared/defs/feats.ts).
+      return p.unlocks.includes(id) || (/^prestige_\d+$/.test(id) && p.prestige >= Number(id.slice(9))) || featEmblemUnlocked(p, id);
     case 'lethal':
     case 'tactical':
       if (!EQUIPMENT_BY_ID.has(id)) return true;

@@ -24,6 +24,7 @@ import { net } from '../../net';
 import { onFeature, registerHudWidget, registerMatchHook } from '../../registry';
 import { currentMatch } from '../../state';
 import { drawScopeMask } from '../weapons/scope';
+import { drawCallingCard } from '../progression/badges';
 import { badgePixels, drawPixels } from '../progression/emblems';
 import { cardLines, deathcamClock, killcamTimer } from './deathcam-math';
 import { ReplayView } from './replay-view';
@@ -171,6 +172,9 @@ export function drawCard(g: CanvasRenderingContext2D, m: Match, d: CardInfo, W: 
   const ch = 40 * u;
   const x = Math.round(W / 2 - cw / 2);
   txt(g, d.label, W / 2, y - 10 * u, 8, C.paper, 'center', u);
+  // The killer's calling card, sitting on the card's top-right corner.
+  const cardH = 12 * u;
+  drawCallingCard(g, d.killer, x + cw - 48 * u, y - cardH - 2 * u, cardH);
   rect(g, x - u, y - u, cw + 2 * u, ch + 2 * u, C.ink);
   rect(g, x, y, cw, ch, '#26221e');
   rect(g, x, y, cw, 2 * u, d.card.prestige > 0 ? C.hi : C.dim);
