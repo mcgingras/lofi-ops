@@ -104,6 +104,9 @@
 .fe-item.locked { opacity: 0.5; cursor: not-allowed; }
 .fe-item.locked:hover { border-color: var(--line); }
 .fe-item .lock { color: var(--warn); font-size: 8px; }
+.fe-item.buyable { border-style: dashed; }
+.fe-item .buy { color: var(--hi); font-size: 8px; }
+.fe-item.armed { border-color: var(--hi); border-style: solid; background: rgba(255, 216, 74, 0.1); }
 .fe-swatch { height: 10px; border: 1px solid var(--line); }
 .fe-class-name { width: 100%; }
 

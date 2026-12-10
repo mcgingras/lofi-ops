@@ -52,6 +52,8 @@ export interface ItemLock {
   unlocked: boolean;
   /** Human readable requirement when locked ("Level 12", "25 kills with AK-47", "Store: 500 CP"). */
   requirement: string | null;
+  /** Locked only because it isn't bought yet: the store item to buy right here. */
+  buy?: { key: string; price: number };
 }
 
 const OPEN: ItemLock = { unlocked: true, requirement: null };
@@ -89,7 +91,7 @@ export function itemLock(p: UnlockProfile, kind: ItemKind, id: string, weapon: s
     if (gate === 'prestige') return locked(`Prestige ${item.unlock.prestige}`);
     return base.unlocked ? locked(LOCK_TEXT[gate ?? 'unknown']) : base;
   }
-  return base.unlocked ? locked(`Store: ${price}`) : locked(`${base.requirement}, then ${price} in the Store`);
+  return base.unlocked ? { ...locked(`Buy: ${price}`), buy: { key: item.key, price: item.price } } : locked(`${base.requirement}, then ${price} in the Store`);
 }
 
 /** Is a charm available (its feat earned)? Locked: the feat's hint, never the rule. */

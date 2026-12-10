@@ -228,19 +228,61 @@ registerScreen('create-a-class', (root, params) => {
   };
 
   // ---- pickers -------------------------------------------------------------------------------
+  // Buy in place: an item locked only by its price. First click arms, second click buys and picks.
+  let armedBuy: string | null = null;
+  let armTimer = 0;
+  const buyAndPick = async (key: string, onPick: () => void) => {
+    status.textContent = 'Buying...';
+    status.classList.remove('warn');
+    try {
+      await net.rpc('economy.buy', { item: key });
+      profile = net.profile; // the server pushes the updated profile before it answers
+      status.textContent = 'Bought';
+      onPick();
+    } catch (err) {
+      status.textContent = `Not bought: ${errText(err)}`;
+      status.classList.add('warn');
+      render();
+    }
+  };
+
   const item = (o: { label: string; sub?: string; pressed: boolean; kind?: ItemKind; id?: string; weapon?: string | null; onPick: () => void; onHover?: () => void; swatch?: string; locked?: ItemLock; art?: HTMLElement }) => {
     const l = o.locked ?? (o.kind && o.id ? lock(o.kind, o.id, o.weapon ?? null) : { unlocked: true, requirement: null });
+    const buy = !l.unlocked && l.buy ? l.buy : null;
+    const cp = profile?.codPoints ?? 0;
+    const affordable = !!buy && cp >= buy.price;
+    const armed = !!buy && armedBuy === buy.key;
+    const price = buy ? `${buy.price.toLocaleString('en-US')} CP` : '';
+    const tag = l.unlocked
+      ? null
+      : buy
+        ? h('span', { class: affordable ? 'buy' : 'lock' }, armed ? `Click again to buy for ${price}` : affordable ? `Buy · ${price}` : `${price} · need ${(buy.price - cp).toLocaleString('en-US')} more`)
+        : h('span', { class: 'lock' }, `Locked: ${l.requirement}`);
+    const usable = l.unlocked || affordable;
     const el = h(
       'button',
-      { class: `fe-item${l.unlocked ? '' : ' locked'}`, type: 'button', 'aria-pressed': String(o.pressed), 'aria-disabled': String(!l.unlocked), title: l.requirement ?? o.sub ?? '' },
+      { class: `fe-item${l.unlocked ? '' : affordable ? ' buyable' : ' locked'}${armed ? ' armed' : ''}`, type: 'button', 'aria-pressed': String(o.pressed), 'aria-disabled': String(!usable), title: l.requirement ?? o.sub ?? '' },
       o.swatch ? h('div', { class: 'fe-swatch', style: `background:${o.swatch}` }) : null,
       o.art ?? null,
       o.label,
       o.sub ? h('small', {}, o.sub) : null,
-      l.unlocked ? null : h('span', { class: 'lock' }, `Locked: ${l.requirement}`),
+      tag,
     );
     el.addEventListener('click', () => {
-      if (l.unlocked) o.onPick();
+      if (l.unlocked) return o.onPick();
+      if (!buy || !affordable) return;
+      clearTimeout(armTimer);
+      if (armed) {
+        armedBuy = null;
+        void buyAndPick(buy.key, o.onPick);
+        return;
+      }
+      armedBuy = buy.key;
+      armTimer = window.setTimeout(() => {
+        armedBuy = null;
+        renderPicker();
+      }, 4000);
+      renderPicker();
     });
     if (o.onHover) {
       el.addEventListener('pointerenter', o.onHover);
