@@ -66,7 +66,7 @@ const orPriceText = (price: number | undefined) => (price ? ` or ${price.toLocal
  */
 export function itemLock(p: UnlockProfile, kind: ItemKind, id: string, weapon: string | null = null, cat: Catalog = CATALOG): ItemLock {
   if (kind === 'camo' && cat.camos.get(id)?.weaponChallenge) {
-    // MW2 collection: the same rule as the store's `canUseCamo` (per-weapon challenge).
+    // MW2 / Mastery collections: the same rule as the store's `canUseCamo` (per-weapon challenge).
     const pr = weapon ? weaponCamoProgress(p, id, weapon, cat.weapons) : null;
     return pr?.unlocked ? OPEN : locked(pr?.progress ?? 'Pick a weapon first');
   }

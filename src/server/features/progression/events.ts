@@ -38,6 +38,8 @@ export interface PlayerProgress {
   /** Gains not yet pushed to the client (flushed each tick). */
   pending: [string, number][];
   killTimes: number[];
+  /** The gun of the latest kill in the multi-kill chain (null: not a gun kill), for per-gun double kills. */
+  lastKillWeapon: string | null;
   deathsSinceKill: number;
   lastKiller: string | null;
 }

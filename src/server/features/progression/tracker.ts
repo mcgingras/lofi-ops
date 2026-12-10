@@ -11,8 +11,8 @@
  * progression in Blockyard (MIT, see NOTICE).
  */
 import { currentGoal, progressMetric, tierCp, tierGoals, tierName, tiersDone, tierXp, type ChallengeAdvance, type MetricContext } from '../../../shared/defs/challenges';
-import { camoName } from '../../../shared/defs/camos';
-import { mw2CamosUnlockedBetween, weaponHeadshotCount, weaponKillCount } from '../../../shared/defs/camo-unlocks';
+import { camoName, type CamoDef } from '../../../shared/defs/camos';
+import { camosOpenedSince, mw2CamosUnlockedBetween, openCamosOn, weaponHeadshotCount, weaponKillCount } from '../../../shared/defs/camo-unlocks';
 import { KILLSTREAK_BY_ID } from '../../../shared/defs/killstreaks';
 import {
   addXp,
@@ -44,6 +44,13 @@ import './events';
 
 const ORDINAL = ['1ST', '2ND', '3RD'];
 
+/** The unlock popup line for a Mastery camo a kill opened: per gun, or account-wide (Prism). */
+function masteryUnlockEntry(c: CamoDef, weapon: string): UnlockEntry {
+  const ch = c.weaponChallenge!;
+  if (ch.gunsWith) return { level: 0, kind: 'feature', id: `camo:all:${c.id}`, name: `${camoName(c)} · every gun`, detail: ch.title ?? 'Camo' };
+  return { level: 0, kind: 'feature', id: `camo:${weapon}:${c.id}`, name: `${WEAPON_BY_ID.get(weapon)!.name} ${camoName(c)}`, detail: ch.title ?? 'Camo' };
+}
+
 function freshProgress(p: PlayerState): PlayerProgress {
   return {
     xpStart: p.profile?.xp ?? 0,
@@ -55,6 +62,7 @@ function freshProgress(p: PlayerState): PlayerProgress {
     codPoints: 0,
     pending: [],
     killTimes: [],
+    lastKillWeapon: null,
     deathsSinceKill: 0,
     lastKiller: null,
   };
@@ -241,6 +249,7 @@ export function attachProgression(room: Room): ProgressionRoom {
     if (attacker !== victim) vs.deathsSinceKill += 1;
     vs.lastKiller = attacker && attacker !== victim ? attacker.id : null;
     vs.killTimes = [];
+    vs.lastKillWeapon = null;
 
     for (const a of e.assisters) {
       award(a, 'assist', 'ASSIST', XP_SOURCES.assist * (victim.isBot ? BOT_KILL_XP_MULT : 1));
@@ -272,7 +281,10 @@ export function attachProgression(room: Room): ProgressionRoom {
     metric(attacker, 'kills', 1, ctx);
 
     // Combat record + attachment progress (weapon kills only, not killstreak kills).
-    if (WEAPON_BY_ID.has(e.weapon) && e.means !== 'killstreak') {
+    const gunKill = WEAPON_BY_ID.has(e.weapon) && e.means !== 'killstreak';
+    // Mastery camos open on this gun before this kill (the popup lists what the kill adds).
+    const masteryBefore = gunKill ? openCamosOn(prof, e.weapon) : null;
+    if (gunKill) {
       const was = { kills: weaponKillCount(prof, e.weapon), headshots: weaponHeadshotCount(prof, e.weapon) };
       bumpStat(prof, `weapon.${e.weapon}.kills`);
       if (e.headshot) bumpStat(prof, `weapon.${e.weapon}.headshots`);
@@ -335,9 +347,20 @@ export function attachProgression(room: Room): ProgressionRoom {
       metric(attacker, 'multi3', 1, ctx);
       bumpStat(prof, 'tripleKills');
     } else if (chain >= 4) award(attacker, 'multi', 'MULTI KILL', XP_SOURCES.multiKill);
+    const prevKillWeapon = as.lastKillWeapon;
+    as.lastKillWeapon = gunKill ? e.weapon : null;
 
     // Streaks: best streak (max metric), a bonus every 5, killstreak rewards earned.
     const streak = e.attackerStreak;
+
+    // Mastery camo record (per gun): a double kill where both kills were with this gun, and a
+    // life's 5th kill made with this gun. Then pop what this kill opened (Aurora, Prism included).
+    if (gunKill && masteryBefore) {
+      if (chain === 2 && prevKillWeapon === e.weapon) bumpStat(prof, `weapon.${e.weapon}.doubles`);
+      if (streak === 5) bumpStat(prof, `weapon.${e.weapon}.fives`);
+      const opened = camosOpenedSince(prof, e.weapon, masteryBefore);
+      if (opened.length) pushUnlocked(attacker, opened.map((c) => masteryUnlockEntry(c, e.weapon)));
+    }
     if (streak > 0) {
       metric(attacker, 'killstreak', streak, ctx);
       if (streak % 5 === 0) award(attacker, 'streak', `${streak} KILL STREAK`, XP_SOURCES.streakBonus * (streak / 5));

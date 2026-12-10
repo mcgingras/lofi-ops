@@ -2,13 +2,15 @@
  * Create-a-class (screen 'create-a-class'): custom class slots, primary + attachments (one, two
  * with Warlord / an `attachmentSlots` perk), camo per weapon, secondary, lethal, tactical, one perk
  * per tier, three killstreaks sorted by kill count. Camos: the CoD Points camos, then the MW2
- * collection under its own heading with this gun's challenge progress ("Locked: 3/5 ACR headshots"). Locked items show their unlock requirement.
+ * collection under its own heading with this gun's challenge progress ("Locked: 3/5 ACR headshots"),
+ * then the Mastery ladder the same way ("Locked: 37/150 AK-47 kills", "Locked: Aurora on 4/10 guns").
+ * Locked items show their unlock requirement.
  * A live 3D turntable preview of the weapon and stat bars (hover an item to compare). Every
  * change is validated locally with the same rules as the server, then saved (frontend.saveLoadout).
  */
 import { ATTACHMENT_BY_ID } from '../../../shared/defs/attachments';
-import { weaponCamoProgress } from '../../../shared/defs/camo-unlocks';
-import { CAMO_BY_ID, camoName, GLOBAL_CAMOS, MW2_CAMOS, type CamoDef } from '../../../shared/defs/camos';
+import { masteryCamoProgress, weaponCamoProgress } from '../../../shared/defs/camo-unlocks';
+import { CAMO_BY_ID, camoName, GLOBAL_CAMOS, MASTERY_CAMOS, MW2_CAMOS, type CamoDef } from '../../../shared/defs/camos';
 import { KILLSTREAKS, KILLSTREAK_BY_ID } from '../../../shared/defs/killstreaks';
 import { PERKS, PERK_BY_ID } from '../../../shared/defs/perks';
 import { WEAPONS, WEAPON_BY_ID, type WeaponClass } from '../../../shared/defs/weapons';
@@ -330,7 +332,19 @@ registerScreen('create-a-class', (root, params) => {
             mw2.map(({ c, pr }) => camoItem(c, pr.challenge)),
           )
         : h('div', {}, h('h3', { class: 'fe-h' }, 'MW2'), h('div', { class: 'fe-small fe-dim' }, 'MW2 camos go on primary weapons only (as in Modern Warfare 2).')),
+      masteryGrid(w.weapon, camoItem),
     ];
+  };
+
+  /** The Mastery ladder for this gun: each camo with its challenge; locked ones say how far along ("Locked: 37/150 AK-47 kills"). */
+  const masteryGrid = (weapon: string, camoItem: (c: CamoDef, sub: string) => HTMLElement) => {
+    const rows = masteryCamoProgress(profile ?? {}, weapon);
+    if (!rows.some((r) => r.fits)) return h('div', {}, h('h3', { class: 'fe-h' }, 'Mastery'), h('div', { class: 'fe-small fe-dim' }, 'Mastery camos go on classable guns (not launchers or specials).'));
+    const open = rows.filter((r) => r.unlocked).length;
+    return grid(
+      `Mastery · ${open}/${rows.length} unlocked · the ${wName(weapon)}'s own record`,
+      rows.map((r, i) => camoItem(MASTERY_CAMOS[i]!, r.challenge)),
+    );
   };
 
   const equipmentPicker = (kind: 'lethal' | 'tactical') => [

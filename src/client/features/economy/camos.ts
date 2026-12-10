@@ -5,10 +5,17 @@
  * through the developer like every other photo texture.
  *
  * `camoPreview(id, size)` gives a canvas for pickers (frontend create-a-class, the store).
+ *
+ * Animated camos (Mastery: Ember, Nightglass, Aurora, Prism; `recipe.fx`) are registered with the
+ * look shader's texture fx (`setTextureFx`): every gun material of that texture shares a few
+ * uniforms (texel-stepped UV scroll, a stepped glow pulse on the bright texels, a hue turn), so
+ * the animation costs one tiny update per camo per frame however many players wear it, and the
+ * texture itself is never repainted. Previews stay still.
  */
 import { CAMO_BY_ID, CAMOS, type CamoDef } from '../../../shared/defs/camos';
 import { hashString } from '../../../shared/math';
 import { cnv, ctx2d, makeRand, posterize } from '../../render/developer';
+import { setTextureFx } from '../../render/shader';
 import { registerTexture } from '../../render/textures';
 import { paintCamo } from './paint';
 
@@ -32,7 +39,8 @@ function register(def: CamoDef) {
             tile: 256,
             filter: recipe.filter ?? 'none',
             over: (g, w, h) => {
-              g.globalAlpha = recipe.pattern === 'metal' ? 0.55 : 0.8;
+              // Mastery patterns are mostly their own picture (photo grain only underneath).
+              g.globalAlpha = recipe.pattern === 'metal' ? 0.55 : def.collection === 'mastery' ? (recipe.pattern === 'oxide' ? 0.78 : 0.9) : 0.8;
               paintCamo(g, w, h, recipe, c);
               g.globalAlpha = 1;
             },
@@ -40,6 +48,7 @@ function register(def: CamoDef) {
       : 'auto',
     fallback: 'auto',
   });
+  if (recipe.fx) setTextureFx(camoTextureId(def.id), recipe.fx);
 }
 
 for (const def of CAMOS) register(def);

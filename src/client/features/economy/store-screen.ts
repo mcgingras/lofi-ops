@@ -9,6 +9,9 @@
  *   under its own heading (unlocked per gun by headshots, never sold): each card says on how many
  *   guns it's unlocked and opens the gun closest to unlocking it. Each primary's gun page lists the
  *   eight MW2 camos with that gun's challenge progress ("12/15 ACR headshots") and previews them.
+ *   Then the Mastery ladder (ours, never sold, every classable gun) the same way: Camos-tab cards
+ *   and, on each gun page, its six camos with that gun's progress ("37/150 AK-47 kills",
+ *   "Aurora on 4/10 guns"), locked ones dimmed.
  * - Reticles, Emblems: card grids.
  *
  * The browsing model is pure (`shared/frontend/store-browse.ts`); lock states come from the store
@@ -26,6 +29,8 @@ import {
   filterGunGroups,
   groupLabel,
   gunPageFocusKey,
+  masteryCamoCountLabel,
+  masteryCamoSummary,
   mw2CamoCountLabel,
   mw2CamoSummary,
   storeGun,
@@ -51,7 +56,7 @@ type Tab = 'weapon' | 'camo' | 'reticle' | 'emblem';
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'weapon', label: 'Weapons', hint: 'Pick a gun to see its attachments. Guns unlock by level, then cost CoD Points; attachments are bought per gun.' },
-  { id: 'camo', label: 'Camos', hint: 'CoD Points camos are bought once and work on every gun. MW2 camos are free and unlock per gun with headshots (MW2 Expert challenges). Pick one per weapon in Create-a-Class.' },
+  { id: 'camo', label: 'Camos', hint: 'CoD Points camos are bought once and work on every gun. MW2 camos are free and unlock per gun with headshots (MW2 Expert challenges). Mastery camos are the hard per-gun ladder, ending in Aurora and Prism. Pick one per weapon in Create-a-Class.' },
   { id: 'reticle', label: 'Reticles', hint: 'Reticles show in red dot, reflex and ACOG sights. Buy one, then equip it.' },
   { id: 'emblem', label: 'Emblems', hint: 'Emblem backgrounds show behind your emblem in lobbies. Buy one, then equip it.' },
 ];
@@ -146,12 +151,14 @@ registerScreen('store', (root, params) => {
   const gunInfo = h('div', { class: 'ec-gun-info' });
   const attBox = h('div', { class: 'ec-atts' });
   const mw2Box = h('div', { class: 'ec-atts ec-mw2' });
+  const masteryBox = h('div', { class: 'ec-atts ec-mw2 ec-mastery' });
   const gunView = h(
     'div',
     { class: 'ec-view' },
     h('div', { class: 'ec-gun-top' }, previewBox, gunInfo),
     attBox,
     mw2Box,
+    masteryBox,
     h('div', { class: 'ec-camo-note' }, h('span', {}, 'CoD Points camos are bought once and work on every gun.'), h('button', { class: 'lf-btn small', type: 'button', 'data-k': 'tab:camo', onclick: () => openTab('camo') }, 'Browse camos')),
   );
   const grid = h('div', { class: 'ec-grid' });
@@ -411,37 +418,76 @@ registerScreen('store', (root, params) => {
     renderMw2(gun);
   };
 
-  /** The gun page's MW2 camo block: each camo's challenge on this gun, with a progress bar. */
+  /** The gun page's challenge camo blocks (MW2, Mastery): each camo's challenge on this gun, with a progress bar. */
   const renderMw2 = (gun: BrowseGun) => {
-    mw2Box.hidden = !gun.mw2Camos.length;
-    if (!gun.mw2Camos.length) {
-      mw2Box.replaceChildren();
-      return;
-    }
     const pick = (camo: string) => {
       previewCamo = previewCamo === camo ? 'none' : camo;
       showAttachment(gun, gun.attachments.find((a) => a.id === hoverAtt) ?? null);
       renderMw2(gun);
     };
-    mw2Box.replaceChildren(
-      h('h3', { class: 'ec-group-h' }, 'MW2 camos', h('small', {}, `${mw2CamoCountLabel(gun)} · headshots with the ${gun.name} · free once unlocked`)),
-      ...gun.mw2Camos.map((c: WeaponCamoProgress) => {
+    camoBlock(mw2Box, gun, gun.mw2Camos, 'mw2', h('h3', { class: 'ec-group-h' }, 'MW2 camos', h('small', {}, `${mw2CamoCountLabel(gun)} · headshots with the ${gun.name} · free once unlocked`)), pick);
+    camoBlock(masteryBox, gun, gun.masteryCamos, 'mastery', h('h3', { class: 'ec-group-h' }, 'Mastery', h('small', {}, `${masteryCamoCountLabel(gun)} · this gun's own record · Ember to Prism animate`)), pick);
+  };
+
+  const camoBlock = (box: HTMLElement, gun: BrowseGun, rows: WeaponCamoProgress[], key: string, heading: HTMLElement, pick: (camo: string) => void) => {
+    box.hidden = !rows.length;
+    if (!rows.length) {
+      box.replaceChildren();
+      return;
+    }
+    box.replaceChildren(
+      heading,
+      ...rows.map((c: WeaponCamoProgress) => {
         const pct = Math.round(100 * c.fraction);
-        const free = !c.headshots.need && !c.kills.need;
+        const free = !c.requirements.length;
         const state = c.unlocked
           ? h('span', { class: 'ec-state ok' }, free ? 'Free · unlocked' : 'Unlocked')
           : h('span', { class: 'ec-req' }, h('span', { class: 'ec-state lock' }, `${c.camo.name}: ${c.progress}`), h('span', { class: 'ec-kbar', role: 'meter', 'aria-label': `${c.camo.name} progress`, 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${pct}%` })));
         const shown = previewCamo === c.camo.id;
-        const row = h(
+        return h(
           'div',
           { class: `ec-att ec-mw2-row${c.unlocked ? ' owned' : ' locked'}`, 'data-camo': c.camo.id },
           camoPreview(c.camo.id, 40),
           h('span', { class: 'ec-att-main' }, h('span', { class: 'ec-name' }, c.camo.name), h('span', { class: 'ec-att-blurb' }, c.challenge), state),
-          h('span', { class: 'ec-att-buy' }, h('button', { type: 'button', 'data-k': `mw2:${gun.id}:${c.camo.id}`, class: `lf-btn small ec-act${shown ? ' primary' : ''}`, 'aria-pressed': String(shown), onclick: () => pick(c.camo.id) }, shown ? 'Shown' : 'Preview')),
+          h('span', { class: 'ec-att-buy' }, h('button', { type: 'button', 'data-k': `${key}:${gun.id}:${c.camo.id}`, class: `lf-btn small ec-act${shown ? ' primary' : ''}`, 'aria-pressed': String(shown), onclick: () => pick(c.camo.id) }, shown ? 'Shown' : 'Preview')),
         );
-        return row;
       }),
     );
+  };
+
+  /** The Camos tab's Mastery section: one card per camo with its progress across guns (Prism: account-wide). */
+  const masteryCards = (): HTMLElement[] => {
+    const summary = masteryCamoSummary(storeGunGroups(net.profile));
+    return [
+      h('h3', { class: 'ec-group-h ec-grid-h' }, 'Mastery', h('small', {}, 'free · each gun\'s own record · every classable gun · Aurora needs the four before it, Prism needs Aurora on 10 guns')),
+      ...summary.map((m) => {
+        const account = !!m.camo.weaponChallenge?.gunsWith;
+        const closest = !account && m.closest && m.closest.fraction > 0 ? m.closest : null;
+        const gunName = closest ? (WEAPON_BY_ID.get(closest.weapon)?.name ?? closest.weapon) : '';
+        const base = { type: 'button', 'data-k': `mastery:${m.camo.id}`, class: 'lf-btn small ec-act' } as const;
+        const any = m.closest ?? null;
+        const accountProgress = account && any ? any.progress : 'Unlocked';
+        const action = closest
+          ? h('button', { ...base, onclick: () => (openTab('weapon'), openGun(closest.weapon)) }, gunName)
+          : m.unlocked
+            ? h('button', { ...base, class: `${base.class} owned`, 'aria-disabled': 'true', onclick: () => say(`${camoName(m.camo)}: unlocked on ${m.unlocked} of ${m.guns} guns`) }, 'Unlocked')
+            : h('button', { ...base, class: `${base.class} lock`, 'aria-disabled': 'true', onclick: () => say(`${camoName(m.camo)}: ${account ? accountProgress : `${m.challenge} with one gun`}`, true) }, 'Locked');
+        return h(
+          'div',
+          { class: `ec-card ec-mw2-card${m.unlocked ? ' owned' : ' locked'}` },
+          camoPreview(m.camo.id, 56),
+          h(
+            'div',
+            { class: 'ec-card-body' },
+            h('div', { class: 'ec-name' }, m.camo.name),
+            h('div', { class: 'ec-meta' }, `Mastery · ${m.challenge}`),
+            h('div', { class: `ec-state ${m.unlocked ? 'ok' : 'lock'}` }, account ? (m.unlocked ? 'Every gun' : accountProgress) : `Unlocked on ${m.unlocked}/${m.guns} guns`),
+            closest ? h('div', { class: 'ec-meta' }, `Closest: ${closest.progress}`) : null,
+            action,
+          ),
+        );
+      }),
+    ];
   };
 
   /** The Camos tab's MW2 section: a heading, then one card per camo with its progress across guns. */
@@ -517,7 +563,7 @@ registerScreen('store', (root, params) => {
           ),
         );
       }),
-      ...(tab === 'camo' ? mw2Cards() : []),
+      ...(tab === 'camo' ? [...mw2Cards(), ...masteryCards()] : []),
     );
   };
 
