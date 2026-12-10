@@ -1,13 +1,22 @@
 /**
  * Texture recipes for Havana (`hv_*` ids, see src/shared/maps/havana.ts): sun-baked Cuban colonial
- * plaster (neutral so the map tints each building coral, turquoise, ochre, cream, mint, or blue),
- * cobblestones, colonial terracotta/stone floor tiles, ornate wrought-iron balconies, striped cafe
- * awnings, shuttered facades, signs ("EL BOLIVAR", "LA CANTINA", "HOTEL", "VIVA FIDEL"), street
- * pennant bunting, Caribbean fountain/sea water, Havana skyline silhouettes, and noon/sunset skies.
+ * plaster, cobblestones, colonial stone/terracotta/patterned/checkered tiles, ornate wrought-iron
+ * balconies, striped cafe awnings, shuttered & colonnade & modernist facades, authentic BO1 signs
+ * ("EL BOLIVAR", "LA CANTINA", "ORIENTE", "HABANA", "VIVE" star, "HOTEL", "30", "POLICIA NACIONAL"),
+ * bearded revolutionary mural, "VIVA FIDEL" & "REVOLUCION" graffiti, produce stall, red bar rug,
+ * street pennant bunting, Caribbean water, Capitolio skyline, and noon/sunset skies.
  * Photos: Poly Haven CC0 (assets/textures).
  */
 import { blotch, dirtBottom, grain, stencilText, streaks } from '../developer';
 import { registerTexture } from '../textures';
+
+function centeredText(g: CanvasRenderingContext2D, lines: string[], x: number, y: number, sizes: number[], color: string): void {
+  g.save();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  stencilText(g, lines, x, y, sizes, color);
+  g.restore();
+}
 
 /** Weathered colonial stucco, near-neutral so MaterialDef.tint shifts it per pastel facade. */
 registerTexture('hv_plaster', {
@@ -198,7 +207,21 @@ registerTexture('hv_sign', {
     g.fillStyle = 'rgba(40,36,30,.45)';
     g.fillRect(0, 0, w, 2);
     g.fillRect(0, h - 2, w, 2);
-    stencilText(g, ['EL BOLIVAR'], w / 2, h / 2 + 1, [9], '#e8d4a4');
+    centeredText(g, ['EL BOLIVAR'], w / 2, h / 2 + 1, [9], '#e8d4a4');
+  },
+  photo: 'none',
+});
+
+/** Bold gold-trimmed El Bolivar hotel facade marquee signage (step_12_shot_1, uv raw). */
+registerTexture('hv_signBolivarBig', {
+  w: 96,
+  h: 24,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#2c2924', 0.06);
+    g.strokeStyle = '#d8b468';
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    centeredText(g, ['EL BOLIVAR'], w / 2, h / 2 + 1, [12], '#f4dfb0');
   },
   photo: 'none',
 });
@@ -212,7 +235,91 @@ registerTexture('hv_signCantina', {
     g.strokeStyle = '#e8c474';
     g.lineWidth = 1;
     g.strokeRect(2, 2, w - 4, h - 4);
-    stencilText(g, ['LA CANTINA'], w / 2, h / 2 + 1, [8], '#f5e2b0');
+    centeredText(g, ['LA CANTINA'], w / 2, h / 2 + 1, [8], '#f5e2b0');
+  },
+  photo: 'none',
+});
+
+/** Tall vertical "ORIENTE" theater marquee blade sign (step_10_shot_1 & step_76_shot_2, uv raw). */
+registerTexture('hv_signOriente', {
+  w: 24,
+  h: 96,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#3d3a2c', 0.08);
+    g.strokeStyle = '#7c7054';
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = '#222018';
+    g.fillRect(4, 4, w - 8, h - 8);
+    const letters = ['O', 'R', 'I', 'E', 'N', 'T', 'E'];
+    letters.forEach((ch, i) => {
+      centeredText(g, [ch], w / 2, 12 + i * 12, [11], '#dfd0a0');
+    });
+  },
+  photo: 'none',
+});
+
+/** Open-truss rooftop "HABANA" skyline sign (step_10_shot_1, alpha cut-out, uv raw). */
+registerTexture('hv_signHabana', {
+  w: 96,
+  h: 28,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(42,40,36,.85)';
+    g.fillRect(4, 4, w - 8, 2);
+    g.fillRect(4, h - 5, w - 8, 2);
+    for (let x = 8; x < w - 6; x += 14) g.fillRect(x, 4, 2, h - 4);
+    centeredText(g, ['HABANA'], w / 2, h / 2, [17], '#eae2cc');
+  },
+  photo: 'none',
+});
+
+/** Iconic white 5-point star + "VIVE" rooftop cutout sign (step_46_shot_1, alpha cut-out, uv raw). */
+registerTexture('hv_signVive', {
+  w: 64,
+  h: 48,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    // Steel truss legs under sign.
+    g.fillStyle = '#383632';
+    g.fillRect(14, 34, 2, 14);
+    g.fillRect(48, 34, 2, 14);
+    g.fillRect(10, 34, 44, 2);
+    // Crisp white 5-point Cuban star on left.
+    g.fillStyle = '#f0ece0';
+    g.beginPath();
+    const cx = 18;
+    const cy = 18;
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 14 : 6;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.closePath();
+    g.fill();
+    centeredText(g, ['VIVE'], 44, 28, [11], '#eae4d2');
+  },
+  photo: 'none',
+});
+
+/** Circular "30" Cuban boulevard speed limit sign (step_12_shot_3, alpha cut-out, uv raw). */
+registerTexture('hv_signSpeed30', {
+  w: 32,
+  h: 32,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#a8342c';
+    g.beginPath();
+    g.arc(w / 2, h / 2, 14, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#ece6d4';
+    g.beginPath();
+    g.arc(w / 2, h / 2, 11, 0, Math.PI * 2);
+    g.fill();
+    centeredText(g, ['30'], w / 2, h / 2 + 1, [12], '#22201e');
   },
   photo: 'none',
 });
@@ -223,7 +330,7 @@ registerTexture('hv_signHotel', {
   h: 20,
   draw(g, w, h, R) {
     grain(g, R, 0, 0, w, h, '#1e3554', 0.05);
-    stencilText(g, ['HOTEL'], w / 2, h / 2 + 1, [12], '#f2e8cc');
+    centeredText(g, ['HOTEL'], w / 2, h / 2 + 1, [12], '#f2e8cc');
   },
   photo: 'none',
 });
@@ -234,7 +341,305 @@ registerTexture('hv_graffiti', {
   h: 16,
   draw(g, w, h) {
     g.clearRect(0, 0, w, h);
-    stencilText(g, ['VIVA FIDEL'], w / 2, h / 2 + 1, [9], 'rgba(155,34,26,.85)');
+    centeredText(g, ['VIVA FIDEL'], w / 2, h / 2 + 1, [9], 'rgba(155,34,26,.85)');
+  },
+  photo: 'none',
+});
+
+/** Stencilled "REVOLUCION" wall graffiti on the curved east modernist garden wall (step_10_shot_3, uv raw). */
+registerTexture('hv_graffitiRev', {
+  w: 96,
+  h: 20,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    centeredText(g, ['REVOLUCION'], w / 2, h / 2 + 1, [12], 'rgba(42,40,36,.82)');
+  },
+  photo: 'none',
+});
+
+/** Bearded revolutionary portrait mural painted on stucco at Domination B (step_10_shot_4 & step_12_shot_3, uv raw). */
+registerTexture('hv_mural', {
+  w: 64,
+  h: 48,
+  draw(g, w, h, R) {
+    g.clearRect(0, 0, w, h);
+    // Warm faded plaster halo behind the painted mural.
+    grain(g, R, 2, 2, w - 4, h - 4, '#c8beaa', 0.07);
+    blotch(g, R, w, h, 8, '#8a7e6a', 0.25, 3, 9);
+    // Red revolutionary banner arc behind portrait.
+    g.fillStyle = 'rgba(136,36,28,.72)';
+    g.beginPath();
+    g.arc(32, 25, 19, Math.PI * 0.9, Math.PI * 2.1);
+    g.fill();
+    // Iconic dark beret/cap & hair silhouette.
+    g.fillStyle = '#282420';
+    g.beginPath();
+    g.ellipse(32, 13, 14, 6, -0.1, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(19, 14, 5, 16);
+    g.fillRect(40, 14, 5, 14);
+    // Small red star on cap.
+    g.fillStyle = '#c83428';
+    g.fillRect(30, 10, 3, 3);
+    // Face & deep-set eyes/nose.
+    g.fillStyle = '#d4bca0';
+    g.fillRect(23, 16, 18, 12);
+    g.fillStyle = '#2c2622';
+    g.fillRect(26, 20, 4, 2);
+    g.fillRect(34, 20, 4, 2);
+    g.fillRect(31, 22, 2, 4);
+    // Bold full revolutionary beard & mustache.
+    g.fillStyle = '#26201c';
+    g.beginPath();
+    g.moveTo(22, 26);
+    g.lineTo(42, 26);
+    g.lineTo(39, 41);
+    g.lineTo(32, 44);
+    g.lineTo(25, 41);
+    g.closePath();
+    g.fill();
+    // Mustache highlight gap.
+    g.fillStyle = '#b4947a';
+    g.fillRect(29, 30, 6, 2);
+  },
+  photo: 'none',
+});
+
+/** Diagonal black-and-white colonial checkered floor tile (SW Bank 1F, step_10_shot_2). */
+registerTexture('hv_checker', {
+  w: 32,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#dcd4c2', 0.05);
+    g.fillStyle = '#2b2d2e';
+    const s = 8;
+    for (let y = 0; y < h; y += s) {
+      for (let x = 0; x < w; x += s) {
+        if (((x / s + y / s) | 0) % 2 === 0) g.fillRect(x, y, s, s);
+      }
+    }
+    blotch(g, R, w, h, 8, '#766e5e', 0.22, 2, 6);
+  },
+  photos: ['stone_tiles'],
+  photo: (c) =>
+    c.fromPhoto('stone_tiles', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'grayscale(.85) brightness(1.22)',
+      over: (g, w, h) => {
+        g.save();
+        g.translate(w / 2, h / 2);
+        g.rotate(Math.PI / 4);
+        const s = 45.25;
+        for (let y = -w; y < w; y += s) {
+          for (let x = -w; x < w; x += s) {
+            const ix = Math.round(x / s);
+            const iy = Math.round(y / s);
+            g.fillStyle = (ix + iy) % 2 === 0 ? 'rgba(26,28,30,.78)' : 'rgba(238,232,216,.45)';
+            g.fillRect(x, y, s, s);
+          }
+        }
+        g.restore();
+      },
+    }),
+});
+
+/** Ornate Cuban patterned-tile 2F lounge floor for El Bolivar 2F (step_10_shot_5). */
+registerTexture('hv_patternTile', {
+  w: 32,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#d6ceb8', 0.05);
+    g.strokeStyle = '#5c665a';
+    g.lineWidth = 1;
+    g.strokeRect(1, 1, 14, 14);
+    g.strokeRect(17, 1, 14, 14);
+    g.strokeRect(1, 17, 14, 14);
+    g.strokeRect(17, 17, 14, 14);
+    g.fillStyle = '#747e6e';
+    for (const [cx, cy] of [[8, 8], [24, 8], [8, 24], [24, 24]] as const) {
+      g.fillRect(cx - 3, cy - 1, 6, 2);
+      g.fillRect(cx - 1, cy - 3, 2, 6);
+      g.fillStyle = '#9a8468';
+      g.fillRect(cx - 1, cy - 1, 2, 2);
+      g.fillStyle = '#747e6e';
+    }
+  },
+  photos: ['stone_tiles'],
+  photo: (c) =>
+    c.fromPhoto('stone_tiles', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'sepia(.25) brightness(1.12) contrast(.9)',
+      over: (g, w, h) => {
+        const s = 64;
+        for (let y = 0; y < h; y += s) {
+          for (let x = 0; x < w; x += s) {
+            g.strokeStyle = 'rgba(72,82,70,.55)';
+            g.lineWidth = 2;
+            g.strokeRect(x + 3, y + 3, s - 6, s - 6);
+            g.fillStyle = 'rgba(92,104,88,.45)';
+            g.beginPath();
+            g.arc(x + s / 2, y + s / 2, 14, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = 'rgba(232,224,204,.55)';
+            g.beginPath();
+            g.arc(x + s / 2, y + s / 2, 7, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      },
+    }),
+});
+
+/** Warm red-orange Cuban terracotta square patio tiles (West Courtyard patio, step_10_shot_7). */
+registerTexture('hv_terracotta', {
+  w: 32,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#b46244', 0.08);
+    blotch(g, R, w, h, 8, '#8a4630', 0.3, 2, 6);
+    g.fillStyle = 'rgba(56,38,28,.55)';
+    for (let i = 0; i < w; i += 8) {
+      g.fillRect(i, 0, 1, h);
+      g.fillRect(0, i, w, 1);
+    }
+  },
+  photos: ['stone_tiles'],
+  photo: (c) => c.fromPhoto('stone_tiles', { filter: 'sepia(.75) hue-rotate(-22deg) saturate(1.55) brightness(.95)' }),
+});
+
+/** Deep crimson Cuban woven bar area rug with cream border (La Cantina 1F, step_10_shot_6, uv raw). */
+registerTexture('hv_rug', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#781f22', 0.07);
+    g.strokeStyle = '#dfd4ba';
+    g.lineWidth = 2;
+    g.strokeRect(3, 3, w - 6, h - 6);
+    g.strokeStyle = '#a85a48';
+    g.lineWidth = 1;
+    g.strokeRect(7, 7, w - 14, h - 14);
+  },
+  photos: ['rough_linen'],
+  photo: (c) =>
+    c.fromPhoto('rough_linen', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'sepia(.6) hue-rotate(-38deg) saturate(2.2) brightness(.55)',
+      over: (g, w, h) => {
+        g.strokeStyle = 'rgba(232,220,192,.78)';
+        g.lineWidth = 8;
+        g.strokeRect(10, 10, w - 20, h - 20);
+        g.strokeStyle = 'rgba(180,96,68,.55)';
+        g.lineWidth = 4;
+        g.strokeRect(24, 24, w - 48, h - 48);
+      },
+    }),
+});
+
+/** Two-storey arched colonial colonnade facade for SW Fountain Plaza (step_76_shot_1, uv raw). */
+registerTexture('hv_colonnade', {
+  w: 96,
+  h: 96,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#d6ccb4', 0.06);
+    dirtBottom(g, w, h, 0.72, 0.35);
+    // Floor cornice bands.
+    g.fillStyle = '#ece4d0';
+    g.fillRect(0, 4, w, 4);
+    g.fillRect(0, 46, w, 5);
+    g.fillStyle = 'rgba(68,60,48,.45)';
+    g.fillRect(0, 8, w, 2);
+    g.fillRect(0, 51, w, 2);
+    // Three deep recessed colonial arches per storey + 2F wrought-iron balustrades.
+    for (const rowY of [14, 56]) {
+      for (const x of [6, 36, 66]) {
+        g.fillStyle = '#2d2c28';
+        g.beginPath();
+        g.arc(x + 12, rowY + 10, 10, Math.PI, 0);
+        g.lineTo(x + 22, rowY + 34);
+        g.lineTo(x + 2, rowY + 34);
+        g.closePath();
+        g.fill();
+        if (rowY < 40) {
+          // 2nd storey balcony rail inside the arch.
+          g.fillStyle = '#1f2122';
+          g.fillRect(x + 2, rowY + 24, 20, 2);
+          for (let bx = x + 4; bx < x + 22; bx += 3) g.fillRect(bx, rowY + 26, 1, 8);
+        }
+      }
+    }
+  },
+  photo: 'auto',
+});
+
+/** Curved 1950s white modernist Havana apartment/hotel facade with ribbon windows (step_10_shot_3, uv raw). */
+registerTexture('hv_modernist', {
+  w: 64,
+  h: 128,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#dedad0', 0.05);
+    for (let y = 10; y < h - 10; y += 22) {
+      // Cantilevered white concrete slab band.
+      g.fillStyle = '#eceae2';
+      g.fillRect(0, y, w, 5);
+      g.fillStyle = 'rgba(62,64,66,.45)';
+      g.fillRect(0, y + 5, w, 2);
+      // Louvered ribbon window band.
+      g.fillStyle = '#4c5458';
+      g.fillRect(4, y + 8, w - 16, 11);
+      g.fillStyle = '#c8cec8';
+      for (let x = 8; x < w - 14; x += 6) g.fillRect(x, y + 8, 1, 11);
+      // Vertical glass stair shaft on right edge.
+      g.fillStyle = '#6c7c82';
+      g.fillRect(w - 10, y + 6, 8, 16);
+    }
+  },
+  photo: 'auto',
+});
+
+/** Classic 1950s Cuban police patrol sedan door stencil ("POLICIA NACIONAL", step_44_shot_5, uv raw). */
+registerTexture('hv_police', {
+  w: 64,
+  h: 16,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#ece8dc';
+    g.fillRect(0, 2, w, 2);
+    g.fillRect(0, h - 4, w, 2);
+    centeredText(g, ['POLICIA'], w / 2, h / 2 + 1, [8], '#f2eedc');
+  },
+  photo: 'none',
+});
+
+/** Covered wooden produce market stall display (melons, plantains, citrus crates, step_12_shot_2, uv raw). */
+registerTexture('hv_produce', {
+  w: 64,
+  h: 32,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#6e5238', 0.08);
+    // Compartmented wooden bins filled with Cuban fruit & produce.
+    const fruits: [number, string, string][] = [
+      [4, '#4c7a38', '#345824'], // watermelons
+      [20, '#d4b43a', '#a88824'], // plantains/bananas
+      [36, '#d8782c', '#b45a1c'], // oranges/papayas
+      [50, '#b83c32', '#8e2820'], // tomatoes/mangoes
+    ];
+    for (const [x, c1, c2] of fruits) {
+      g.fillStyle = '#4a3624';
+      g.fillRect(x - 1, 3, 14, 26);
+      for (let i = 0; i < 12; i++) {
+        g.fillStyle = i % 2 === 0 ? c1 : c2;
+        g.beginPath();
+        g.arc(x + 2 + ((i * 5) % 9), 7 + ((i * 7) % 18), 3, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
   },
   photo: 'none',
 });
@@ -275,7 +680,7 @@ registerTexture('hv_water', {
   photo: 'none',
 });
 
-/** Distant Havana skyline backdrop card: modernist towers, colonial domes, palm crowns (alpha cut-out). */
+/** Distant Havana skyline backdrop card: modernist towers, Capitolio dome silhouette, colonial roofs (alpha cut-out). */
 registerTexture('hv_skyline', {
   w: 128,
   h: 64,
@@ -288,8 +693,7 @@ registerTexture('hv_skyline', {
     const towers: [number, number, number, string][] = [
       [8, 16, 20, '#b8b6aa'],
       [26, 12, 32, '#c8bfa8'],
-      [44, 18, 14, '#a6aeb2'],
-      [68, 14, 28, '#c2b69e'],
+      [44, 18, 16, '#a6aeb2'],
       [88, 22, 22, '#aeb4b2'],
       [112, 14, 30, '#bab4a4'],
     ];
@@ -299,6 +703,13 @@ registerTexture('hv_skyline', {
       g.fillStyle = 'rgba(70,76,82,.35)';
       for (let yy = y0 + 3; yy < 52; yy += 4) g.fillRect(x + 2, yy, bw - 4, 1);
     }
+    // Capitolio dome silhouette rising in the skyline.
+    g.fillStyle = '#b4b2a8';
+    g.fillRect(68, 30, 14, 20);
+    g.beginPath();
+    g.arc(75, 30, 7, Math.PI, 0);
+    g.fill();
+    g.fillRect(74, 18, 2, 6);
     // Low colonial domes & terracotta roofline bumps.
     g.fillStyle = '#9c7a64';
     for (let i = 0; i < 16; i++) g.fillRect((R.rr(0, w - 10) | 0), R.rr(42, 50) | 0, R.rr(6, 14) | 0, 14);

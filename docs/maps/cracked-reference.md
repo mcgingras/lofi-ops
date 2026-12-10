@@ -27,6 +27,18 @@ What `src/shared/maps/cracked.ts` is built from. Coordinates are our metres: +x 
   vertical red `RẠP HÁT` cinema sign on the west street, the bombed-out concrete pillars and broken
   upper slab spanning the central rubble mound with a flipped sedan at its base, and the pale teal
   `MỸ TOÀN` rooftop sign in the north-west background.
+- BO1 Xbox 360 in-game walkthrough screenshots (30+ captures across all lanes and interiors):
+  verified the raised stepped stone terrace (`y = 0.48 m`), carved balustrades, obelisk, scalloped-
+  parapet Teal Corner Villa with corner 2F wrought-iron balconies, hanging South Vietnamese banner,
+  and green-grey sedan at East Monument Plaza (`C4`); the balustraded concrete overpass bridge on
+  angled V-shaped concrete columns with open arched wrought-iron gate at Cracked Center; the
+  acoustic drop-ceiling, hanging ceiling fans, checkered floor tiles, brick blast breach hole, and
+  sandbagged 2F corner terrace inside B3; the sloped dirt-and-rubble rise (`y = 0 -> 0.85 m`) beside
+  the sandbag barricade on the east/SE flank; the 3-storey weathered ochre Terracotta Manor south
+  facade with heavy upper cornice, full-width 2F balustraded balcony, shuttered windows, and shaded
+  arched 1F portico; the South Spawn Plaza yellow dumpster and `PHẢI TRẢ NỢ MÁU` propaganda wall
+  mural; the intact pitched-roof Butcher Warehouse interior (tiled counter & hanging meat hooks);
+  and authentic Vietnamese street signage (`TIỆM LAN`, `PHỞ BÒ`, `RẠP HÁT`).
 
 None of these Activision images were copied into the repo.
 
@@ -52,28 +64,43 @@ a wide east-west Main Boulevard and anchored in the middle by the shattered Crac
 
 - **North Riverfront (Team 0 / SOG spawn, A2..A4).** A low damaged stone seawall overlooks the
   Perfume River, a wooden jetty to the north-west, and two sampan boats behind the spawn. Framed by
-  the North River House (A3) and NW Long Shed (A2), opening into the NW Courtyard, the Green Truck
-  N-S Avenue (Domination A), the B2 Workshop, and the NE L-Shaped brick ruins.
+  the North River House (A3) and the pitched-roof **Butcher Warehouse** (A2, solid corrugated gable
+  roof, interior tiled butcher counter, tie-beams, and hanging meat hooks), opening into the NW
+  Courtyard, the Green Truck N-S Avenue (Domination A), the pitched-roof B2 Workshop, and the
+  war-torn NE L-Shaped brick ruins (jagged brick walls, charred rafters, partial collapsed tin).
 - **North Boulevard Frontage (B1..B4).** Four distinct buildings face south onto the Main Boulevard:
-  the ochre NW Corner Shop (B1), the two-storey **Mỹ Toàn House** (B2, interior stairs with the wall
-  clock, red `MỸ TOÀN` rooftop sign), the iconic **B3 Checkered-Floor Ruin** (open blown-out roof
-  exposing the black-and-white tiled floor and L-shaped upper sniper deck), and the flat-roofed
-  **NE Concrete Corner** (B4).
+  the pitched-roof ochre NW Corner Shop (B1, `PHỞ BÒ` street sign), the two-storey **Mỹ Toàn House**
+  (B2, interior stairs with wall clock, red `MỸ TOÀN` rooftop sign), the iconic **B3 Checkered-Floor
+  Ruin** (partial solid roof with gridded acoustic drop-ceiling & two ceiling fans over the intact
+  south gallery, blasted NE roof opening crossed by charred wooden rafters, brick blast breach hole
+  through the 2F interior wall, and sandbagged NW 2F corner terrace), and the flat-roofed **NE
+  Concrete Corner** (B4, shuttered window & damaged parapet).
 - **Main East-West Boulevard (C1..C4).** Spans the entire `72.8 m` width of the map from the west
-  barricade to the east barricade, scattered with five wrecked cars, sandbag nests, street lamps,
-  and overhead wires.
+  barricade to the east barricade, scattered with five wrecked cars (including the green-grey sedan
+  outside East Monument Plaza and teal sedan mid-boulevard), sandbag nests, hanging yellow-and-red
+  South Vietnamese banners, street lamps, and overhead wires.
 - **The Cracked Center (C1..C4).** Immediately south of the boulevard: the **RẠP HÁT Cinema** arcade
-  (C1) on the west avenue, the two-storey **West Arch (C2)** blown open on its east side, the
-  signature **Cracked Central Archway & Rubble Mound** (Domination B — four cracked concrete pillars
-  holding a broken upper slab over a walkable stepped rubble mound and flipped grey car), the
-  two-storey **Center Hall (C3)** with its exterior east staircase, and **East Monument Plaza (C4)**
-  featuring the stone pedestal monument (S&D A) and the two-storey **Teal Corner Villa**.
-- **South Bus Street, Burnt Ruins & Terracotta Manor (D1..E3).** South of the Cracked Center runs
-  the bus street past the **Wrecked City Bus** (D2, S&D B) down to the roofless **Burnt Ruins** and
-  South Brick Shop on the west, the two-storey L-shaped **Terracotta Manor** (D3, clay-tile gabled
-  roofs and central interior staircase) in the middle, and the **SE Courtyard House & Shack**
-  (D3/D4) on the east. Behind the manor sits the cobbled **South Spawn Plaza (Team 1 / NVA)** framed
-  by two corner sheds and linked west to the long Cinema/SW flanking street.
+  (C1, projecting marquee & vertical red cinema sign) on the west avenue, the two-storey **West Arch
+  (C2)** blown open on its east side with street-facing `TIỆM LAN` sign, the signature **Cracked
+  Central Archway & Rubble Mound** (Domination B — balustraded concrete overpass bridge carried by
+  angled V-shaped concrete columns, arched wrought-iron gate standing ajar, walkable stepped rubble
+  mound `y = 1.14 m`, and flipped grey car), the two-storey **Center Hall (C3)** (exterior east
+  staircase, 2F checkered tile floor, sandbag cover, fluorescent lamps), and the raised **East
+  Monument Plaza (C4)** stepped stone terrace (`y = 0 -> 0.24 -> 0.48 m`) framed by carved stone
+  balustrades, the multi-tier stone obelisk (S&D A), and the two-storey **Teal Corner Villa**
+  (signature scalloped parapet roof, rooftop antennas, and corner 2F wrought-iron balconies).
+- **South Bus Street, Burnt Ruins, Terracotta Manor & East Dirt Rise (D1..E3).** South of the
+  Cracked Center runs the bus street past the **Wrecked City Bus** (D2, S&D B) down to the war-torn
+  **Burnt Ruins** (varied jagged scorched brick wall heights, exposed charred wooden rafters,
+  partial collapsed corrugated sheeting, wrecked teal sedan, and smoldering ember pile) and
+  pitched-roof South Brick Shop on the west; the 3-storey L-shaped **Terracotta Manor** (D3,
+  clay-tile gabled west wing meeting an `8.4 m` 3-storey weathered ochre south/east parapet facade
+  with heavy upper cornice, playable full-width 2F balustraded concrete balcony, shuttered 2F/3F
+  windows, and shaded arched 1F portico) in the middle; and the **SE Courtyard House, Shack & East
+  Dirt-and-Rubble Rise** (D3/D4, walkable sloped hillside `y = 0 -> 0.85 m` beside the sandbag-and-
+  wire barricade) on the east. Behind the manor sits the cobbled **South Spawn Plaza (Team 1 / NVA)**
+  featuring the yellow metal dumpster, `PHẢI TRẢ NỢ MÁU` propaganda mural on the barbed-wire concrete
+  perimeter wall, two corner sheds, and the long Cinema/SW flanking street.
 
 ## Callouts (approximate centres, metres)
 
@@ -81,24 +108,24 @@ a wide east-west Main Boulevard and anchored in the middle by the shattered Crac
 |---|---|---|---|
 | North Riverfront (SOG) | A3/A4 | `22.9, -46.5` | Team 0 spawn yard; Perfume River & sampan boats north |
 | North River House | A3 | `8.8, -46.0` | single-storey tin roof along north river edge |
-| NW Long Shed | A2 | `-15.9, -42.1` | two-bay corrugated shed on NW edge |
+| Butcher Warehouse | A2 | `-15.9, -42.1` | pitched corrugated gable roof, tiled butcher counter & hanging hooks |
 | NW Courtyard | B2 | `-16.1, -29.9` | open cobbled yard, HQ 4 |
 | Green Truck Avenue | B2/B3 | `0.0, -28.9` | N-S street with parked green cargo truck; Domination A (`0.0, -28.9`), HQ 5 |
 | Mỹ Toàn House | B2 | `-17.9, -15.1` | 2F (`y = 3.4`), red `MỸ TOÀN` roof sign, wall clock by stairs |
-| B3 Checkered Ruin | B3 | `11.2, -16.9` | 2F (`y = 3.4`) open-roof sniper deck over checkered floor |
-| NE Concrete Corner | B4 | `29.1, -16.9` | flat-roofed battle-damaged corner block |
-| Main Boulevard | C1..C4 | `0.0, -4.4` | 72.8 m E-W avenue, 5 wrecked cars, sandbags, HQ 2 |
-| RẠP HÁT Cinema | C1 | `-30.7, 3.6` | west arcade with vertical red cinema sign |
+| B3 Checkered Ruin | B3 | `11.2, -16.9` | 2F (`y = 3.4`) acoustic drop-ceiling & fans, brick blast breach, blasted NE roof |
+| NE Concrete Corner | B4 | `29.1, -16.9` | flat-roofed battle-damaged corner block with shutters & parapet |
+| Main Boulevard | C1..C4 | `0.0, -4.4` | 72.8 m E-W avenue, 5 wrecked cars, South Vietnamese banners, `PHỞ BÒ`/`TIỆM LAN` signs, HQ 2 |
+| RẠP HÁT Cinema | C1 | `-30.7, 3.6` | west arcade with projecting marquee & vertical red cinema sign |
 | West Arch (C2) | C2 | `-15.6, 8.3` | 2F (`y = 3.4`) blown open east onto central crater |
-| Cracked Center (Archway) | C2/C3 | `-3.6, 4.4` | Domination B (`-3.6, 4.4`), HQ 1; rubble mound (`y = 1.14`) & flipped car |
-| Center Hall (C3) | C3 | `10.4, 8.3` | 2F (`y = 3.4`) via iconic exterior east staircase |
-| East Monument Plaza | C4 | `24.7, 6.8` | stone pedestal monument, S&D A (`25.0, 2.3`), HQ 3 |
-| Teal Corner Villa | C4 | `32.8, 8.6` | 2F (`y = 3.4`) weathered teal stucco & scalloped parapet |
+| Cracked Center (Archway) | C2/C3 | `-3.6, 4.4` | Domination B (`-3.6, 4.4`), HQ 1; balustraded overpass on V-columns, iron gate, rubble mound (`y = 1.14`) |
+| Center Hall (C3) | C3 | `10.4, 8.3` | 2F (`y = 3.4`) checkered floor, sandbags & fluorescent lamps via exterior east staircase |
+| East Monument Plaza | C4 | `24.7, 6.8` | raised stepped stone terrace (`y = 0.48 m`), carved balustrades, obelisk, S&D A (`24.7, 3.9`), HQ 3 |
+| Teal Corner Villa | C4 | `32.8, 8.6` | 2F (`y = 3.4`) weathered teal stucco, scalloped parapet, antennas & 2F iron balconies |
 | Wrecked City Bus | D2 | `-14.0, 19.2` | shattered bus & barrier on south-west street; S&D B (`-18.2, 16.4`), HQ 6 |
-| Burnt Ruins | D2 | `-15.9, 28.9` | roofless charred brick shell with wrecked teal sedan, HQ 8 |
-| Terracotta Manor | D3 | `3.1, 32.5` | L-shaped 2F (`y = 3.4`) clay-tile gabled villa, interior stairs |
-| SE Courtyard | D3/D4 | `15.9, 24.7` | dark-tile house & east courtyard shack |
-| South Spawn Plaza (NVA) | E2/E3 | `8.3, 46.8` | Team 1 spawn behind Terracotta Manor; Domination C (`-6.2, 34.6`), HQ 7 |
+| Burnt Ruins | D2 | `-15.9, 28.9` | jagged charred brick shell, exposed rafters, collapsed sheeting, ember glow, teal sedan, HQ 8 |
+| Terracotta Manor | D3 | `3.1, 32.5` | 3-storey ochre parapet & clay-tile gable villa, playable 2F balustraded balcony, arched 1F portico |
+| East Dirt Rise & SE Yard | D3/D4 | `33.0, 25.0` | sloped dirt-and-rubble hill (`y = 0 -> 0.85 m`) beside sandbag barricade, SE house & shack |
+| South Spawn Plaza (NVA) | E2/E3 | `8.3, 46.8` | Team 1 spawn, yellow dumpster, `PHẢI TRẢ NỢ MÁU` mural; Domination C (`-6.2, 34.6`), HQ 7 |
 
 ## Key distances
 

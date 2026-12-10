@@ -47,6 +47,8 @@ export const pz = (y: number): number => Math.round((y - 248) * GRID_SCALE * 100
 /** Key elevations (metres). */
 export const GRID_LEVELS = {
   ground: 0,
+  /** Raised snowy East Woods & NE spawn hillside overlooking the complex. */
+  eastHill: 1.0,
   /** Second floor of the North Control Building and South Office Building. */
   upper: 3.6,
   /** North Control Building roof (two-storey east wing). */
@@ -60,6 +62,7 @@ export const GRID_LEVELS = {
 } as const;
 const L = GRID_LEVELS;
 const T = 0.3;
+const hillY = (x: number, z: number): number => (x >= 17.0 && z <= -11.0 ? L.eastHill : 0);
 
 export const GRID_BOUNDS = { min: { x: -52, y: -4, z: -42 }, max: { x: 56, y: 36, z: 42 } };
 
@@ -86,13 +89,28 @@ const MATERIALS: Record<string, MaterialDef> = {
   concrete: { texture: 'bo_concrete', tint: 0xb6babd, uvMul: [1 / 3, 1 / 3] },
   concreteDark: { texture: 'bo_concrete', tint: 0x868c92, uvMul: [1 / 3, 1 / 3] },
   brick: { texture: 'gr_brick', uvMul: [1 / 2.8, 1 / 2.8] },
+  tanTile: { texture: 'gr_tanTile', uvMul: [1 / 2.6, 1 / 2.6] },
+  pipeWall: { texture: 'gr_pipeWall', uvMul: [1 / 2.6, 1 / 2.6] },
   plaster: { texture: 'nt_plaster', tint: 0xcfc8b4, uvMul: [1 / 3, 1 / 3] },
   plasterGreen: { texture: 'nt_plaster', tint: 0x92a494, uvMul: [1 / 3, 1 / 3] },
+  wainscot: { texture: 'gr_wainscot', uvMul: [1 / 3, 1 / 3.4] },
+  woodPanel: { texture: 'gr_woodPanel', uvMul: [1 / 2.4, 1 / 2.4] },
   tile: { texture: 'nt_tile', tint: 0x96a498, uvMul: [1 / 2, 1 / 2] },
   floor: { texture: 'gr_floor', uvMul: [1 / 3, 1 / 3] },
+  floorStriped: { texture: 'gr_floorStriped', uvMul: [1 / 3, 1 / 3] },
+  floorTracks: { texture: 'gr_floorTracks', uvMul: [1 / 3.2, 1 / 3.2] },
   ceiling: { texture: 'bo_concrete', tint: 0x828482, uvMul: [1 / 3, 1 / 3] },
   transformer: { texture: 'gr_transformer', uvMul: [1 / 2, 1 / 2] },
   switchgear: { texture: 'gr_switchgear', uvMul: [1 / 2, 1 / 2] },
+  mainframe: { texture: 'gr_mainframe', uvMul: [1 / 2.2, 1 / 2.4] },
+  wallMap: { texture: 'gr_wallMap', emissive: 0.62 },
+  exitSign: { texture: 'gr_exit', emissive: 0.85 },
+  vending: { texture: 'gr_vending', emissive: 0.35 },
+  blinds: { texture: 'gr_blinds' },
+  bulletin: { texture: 'gr_bulletin' },
+  greenDoor: { texture: 'gr_greenDoor' },
+  dumpster: { texture: 'steel', tint: 0xb69a4a, uvMul: [1 / 2, 1 / 2] },
+  razorWire: { texture: 'gr_razorWire', side: 'double', uvMul: [1 / 2.2, 1] },
   console: { texture: 'sm_console', uvMul: [1 / 2, 1 / 1] },
   screens: { texture: 'sm_screens', emissive: 0.55 },
   steel: { texture: 'steel', uvMul: [1 / 2, 1 / 2] },
@@ -215,21 +233,23 @@ interface RoomOpts {
   eave?: number;
   floor?: string;
   t?: number;
+  y0?: number;
 }
 
 /** Rectangular room: N/S walls full width, W/E walls inset by `t` at closed ends (zero corner overlap). */
 function room(k: MapKit, x0: number, z0: number, x1: number, z1: number, h: number, mat: string, o: RoomOpts = {}): void {
   const t = o.t ?? T;
+  const y0 = o.y0 ?? 0;
   const za = o.n === null ? z0 : z0 + t;
   const zb = o.s === null ? z1 : z1 - t;
   const fm = (f: 'px' | 'nx' | 'pz' | 'nz'): BrushOpts => (o.inner ? { faceMats: { [f]: o.inner } } : {});
-  if (o.n !== null) k.wall('x', x0, x1, z0 + t / 2, 0, h, t, mat, o.n ?? [], fm('pz'));
-  if (o.s !== null) k.wall('x', x0, x1, z1 - t / 2, 0, h, t, mat, o.s ?? [], fm('nz'));
-  if (o.w !== null) k.wall('z', za, zb, x0 + t / 2, 0, h, t, mat, o.w ?? [], fm('px'));
-  if (o.e !== null) k.wall('z', za, zb, x1 - t / 2, 0, h, t, mat, o.e ?? [], fm('nx'));
+  if (o.n !== null) k.wall('x', x0, x1, z0 + t / 2, y0, h, t, mat, o.n ?? [], fm('pz'));
+  if (o.s !== null) k.wall('x', x0, x1, z1 - t / 2, y0, h, t, mat, o.s ?? [], fm('nz'));
+  if (o.w !== null) k.wall('z', za, zb, x0 + t / 2, y0, h, t, mat, o.w ?? [], fm('px'));
+  if (o.e !== null) k.wall('z', za, zb, x1 - t / 2, y0, h, t, mat, o.e ?? [], fm('nx'));
   const e = o.eave ?? 0.15;
-  if (o.roof !== null) k.aabb(x0 - e, h, z0 - e, x1 + e, h + 0.28, z1 + e, o.roof ?? 'roofSnow', { faceMats: { ny: 'ceiling' } });
-  if (o.floor) k.flatDecal(x1 - x0 - 2 * t - 0.1, z1 - z0 - 2 * t - 0.1, o.floor, (x0 + x1) / 2, 0.02, (z0 + z1) / 2);
+  if (o.roof !== null) k.aabb(x0 - e, y0 + h, z0 - e, x1 + e, y0 + h + 0.28, z1 + e, o.roof ?? 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  if (o.floor) k.flatDecal(x1 - x0 - 2 * t - 0.1, z1 - z0 - 2 * t - 0.1, o.floor, (x0 + x1) / 2, y0 + 0.02, (z0 + z1) / 2);
 }
 
 /** Steel railing along a straight line: alpha-cut rail card + optional waist-high player clip. */
@@ -249,12 +269,12 @@ function barrels(k: MapKit, pts: [number, number][], mat = 'barrel'): void {
   for (const [x, z] of pts) k.cyl(0.32, 0.92, 8, mat, x, 0.46, z);
 }
 
-function lampPost(k: MapKit, x: number, z: number, h = 5.2, addLight = true): void {
-  k.box(0.16, h, 0.16, 'steelDark', x, 0, z);
-  k.trim(0.7, 0.12, 0.28, 'steelDark', x, h - 0.1, z);
-  k.trim(0.45, 0.06, 0.2, 'lamp', x, h - 0.16, z);
-  k.glow(x, h - 0.28, z, [1, 0.9, 0.72], 1.3, 'lamp');
-  if (addLight) k.light(x, h - 0.45, z, [1.25, 1.12, 0.92], 12, 'lamp');
+function lampPost(k: MapKit, x: number, z: number, h = 5.2, addLight = true, y0 = 0): void {
+  k.box(0.16, h, 0.16, 'steelDark', x, y0, z);
+  k.trim(0.7, 0.12, 0.28, 'steelDark', x, y0 + h - 0.1, z);
+  k.trim(0.45, 0.06, 0.2, 'lamp', x, y0 + h - 0.16, z);
+  k.glow(x, y0 + h - 0.28, z, [1, 0.9, 0.72], 1.3, 'lamp');
+  if (addLight) k.light(x, y0 + h - 0.45, z, [1.25, 1.12, 0.92], 12, 'lamp');
 }
 
 function ceilingLamp(k: MapKit, x: number, z: number, y: number, r = 9.5, addLight = true): void {
@@ -288,6 +308,13 @@ function groundAndPerimeter(k: MapKit): void {
   // Single seamless snowy ground slab extending well beyond the perimeter fence (zero ground seams).
   k.aabb(-150, -2, -150, 150, 0, 150, 'snow', { hide: ['ny'] });
 
+  // Raised East Woods & NE Spawn Hillside (y = 1.0 m, step_16_shot_1.png): flat plateau + wide smooth snow ramps down to Main Road & East Alley.
+  k.aabb(17.0, 0, -44.0, 58.0, L.eastHill, -11.0, 'snow', { hide: ['ny'], faceMats: { pz: 'concreteDark' } });
+  k.ramp(13.15, 0, -37.0, 17.0, L.eastHill, -11.0, '+x', 'snow', { hide: ['ny'] });
+  k.aabb(13.15, 0, -11.0, 17.0, 1.25, -10.7, 'concreteDark', { faceMats: { py: 'roofSnow' } });
+  k.ramp(17.0, 0, -11.0, 31.6, L.eastHill, -6.0, '-z', 'snow', { hide: ['ny'], faceMats: { nx: 'concreteDark', px: 'concreteDark' } });
+  k.ramp(38.2, 0, -11.0, 40.5, L.eastHill, -6.0, '-z', 'snow', { hide: ['ny'], faceMats: { nx: 'concreteDark', px: 'concreteDark' } });
+
   // Surface decals (non-overlapping): Main Road east-west, paved courtyards, trampled snow yards.
   const road = (x0: number, z0: number, x1: number, z1: number) =>
     k.flatDecal(x1 - x0, z1 - z0, 'road', (x0 + x1) / 2, 0.012, (z0 + z1) / 2, { seg: Math.max(2, Math.round((x1 - x0) / 4)) });
@@ -313,8 +340,9 @@ function groundAndPerimeter(k: MapKit): void {
   pave(-37.2, 24.8, -33.2, 37.5);
   // South-Central Yard around Boiler Shed.
   dirtSnow(-25.0, 24.8, -6.5, 34.5);
-  // East Woods trampled snow trails.
-  dirtSnow(14.5, -31.0, 39.5, -3.0);
+  // East Woods trampled snow trails (split cleanly between elevated plateau and road-level shoulder).
+  k.flatDecal(21.5, 22.0, 'snowDirty', 28.75, L.eastHill + 0.012, -23.0, { seg: 5 });
+  dirtSnow(14.5, -5.8, 39.5, -2.8);
   dirtSnow(19.5, 2.6, 35.8, 26.2);
 
   // Airtight outline clip via raster (every 0.5 m cell outside GRID_OUTLINE is clipped up to y = 18).
@@ -324,38 +352,49 @@ function groundAndPerimeter(k: MapKit): void {
   }
   k.perimeter(b, 18, 0.5);
 
-  // Visual perimeter chain-link fences & concrete base curbs along GRID_OUTLINE edges (render only; clip stops players).
-  const P = GRID_OUTLINE;
-  for (let i = 0; i < P.length; i++) {
-    const [ax, az] = P[i]!;
-    const [bx, bz] = P[(i + 1) % P.length]!;
+  // Visual perimeter chain-link fences & tall razor-wire concrete blast walls along GRID_OUTLINE edges (render only).
+  const drawEdge = (ax: number, az: number, bx: number, bz: number, y0: number) => {
     const mx = (ax + bx) / 2;
     const mz = (az + bz) / 2;
     const len = Math.hypot(bx - ax, bz - az);
-    if (len < 0.4) continue;
-    // Skip edges flush with building exterior walls (North Building north wall & West Arch Hangar).
-    if (Math.abs(az - -37.0) < 0.1 && Math.abs(bz - -37.0) < 0.1 && mx > -14.5 && mx < 7.5) continue;
-    if (Math.abs(ax - -42.0) < 0.1 && Math.abs(bx - -42.0) < 0.1 && mz > 1.5 && mz < 16.5) continue;
-    // Offset fence 0.08 m outward into out-of-bounds space so it never z-fights interior faces.
+    if (len < 0.4) return;
     const dx = (bx - ax) / len;
     const dz = (bz - az) / len;
-    // Clockwise polygon: outward normal is (+dz, -dx).
     const ox = dz * 0.08;
     const oz = -dx * 0.08;
     const ry = Math.atan2(-(bz - az), bx - ax);
     const isEastWoods = mx > 15 && mz < 28;
     const isConcreteWall = !isEastWoods && (mz > 24 || mx < -26);
     if (isConcreteWall) {
-      k.wallDecal(len, 2.8, 'concreteDark', mx + ox, 0, mz + oz, ry, { seg: Math.max(1, Math.round(len / 4)) });
+      k.wallDecal(len, 3.1, 'concreteDark', mx + ox, y0, mz + oz, ry, { seg: Math.max(1, Math.round(len / 4)) });
+      // Coiled concertina razor wire topping the substation blast wall (step_18_shot_1.png & step_29_shot_5.png).
+      k.wallDecal(len, 0.72, 'razorWire', mx + ox, y0 + 3.08, mz + oz, ry, { seg: Math.max(1, Math.round(len / 3)) });
     } else {
-      k.wallDecal(len, 3.0, 'fence', mx + ox, 0, mz + oz, ry, { seg: Math.max(1, Math.round(len / 3)) });
+      k.wallDecal(len, 3.0, 'fence', mx + ox, y0, mz + oz, ry, { seg: Math.max(1, Math.round(len / 3)) });
     }
-    // Corner fence posts every ~8 m.
     const posts = Math.max(1, Math.round(len / 8));
     for (let s = 0; s < posts; s++) {
       const f = s / posts;
-      k.trim(0.16, 3.1, 0.16, 'steelDark', ax + (bx - ax) * f + ox, 0, az + (bz - az) * f + oz);
+      k.trim(0.16, 3.2, 0.16, 'steelDark', ax + (bx - ax) * f + ox, y0, az + (bz - az) * f + oz);
     }
+  };
+  const P = GRID_OUTLINE;
+  for (let i = 0; i < P.length; i++) {
+    const [ax, az] = P[i]!;
+    const [bx, bz] = P[(i + 1) % P.length]!;
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    // Skip edges flush with building exterior walls (North Building north wall & West Arch Hangar).
+    if (Math.abs(az - -37.0) < 0.1 && Math.abs(bz - -37.0) < 0.1 && mx > -14.5 && mx < 7.5) continue;
+    if (Math.abs(ax - -42.0) < 0.1 && Math.abs(bx - -42.0) < 0.1 && mz > 1.5 && mz < 16.5) continue;
+    // Split the east woods fence cleanly where the y = 1.0 hillside drops down at z = -11.0.
+    if (Math.abs(ax - 40.5) < 0.1 && Math.abs(bx - 40.5) < 0.1 && az < -11 && bz > -11) {
+      drawEdge(ax, az, bx, -11.0, L.eastHill);
+      drawEdge(ax, -11.0, bx, bz, 0);
+      continue;
+    }
+    const y0 = ax >= 17.0 && bx >= 17.0 && az <= -11.0 && bz <= -11.0 ? L.eastHill : 0;
+    drawEdge(ax, az, bx, bz, y0);
   }
 }
 
@@ -375,9 +414,13 @@ function transformerSubstation(k: MapKit): void {
       const tz0 = z0 + 0.35;
       const tz1 = z1 - 0.35;
       k.aabb(tx0, 0.22, tz0, tx1, 2.82, tz1, 'transformer', { faceMats: { py: 'roofSnow' } });
-      // Side radiator fins (render trim).
-      k.trim(3.2, 1.9, 0.14, 'steelDark', (tx0 + tx1) / 2, 0.55, tz0 - 0.08);
-      k.trim(3.2, 1.9, 0.14, 'steelDark', (tx0 + tx1) / 2, 0.55, tz1 + 0.08);
+      // Distinct vertical dark-steel cooling radiator fin stacks along both faces (step_29_shot_5.png).
+      for (const fx of [tx0 + 0.6, (tx0 + tx1) / 2, tx1 - 0.6]) {
+        k.trim(0.75, 2.05, 0.22, 'steelDark', fx, 0.48, tz0 - 0.11);
+        k.trim(0.75, 2.05, 0.22, 'steelDark', fx, 0.48, tz1 + 0.11);
+      }
+      // Yellow high-voltage warning placard on each transformer casing door (step_18_shot_1.png).
+      k.wallDecal(0.65, 0.48, 'danger', tx1 + 0.02, 1.05, (tz0 + tz1) / 2, PI / 2, { uv: 'raw', seg: 1 });
       // Overhead cylindrical oil conservator tank + 3 tall porcelain insulator bushings.
       k.cyl(0.32, 2.4, 8, 'steel', (tx0 + tx1) / 2, 3.35, (tz0 + tz1) / 2, { axis: 'x', collide: false });
       for (const bx of [tx0 + 0.7, (tx0 + tx1) / 2, tx1 - 0.7]) {
@@ -408,24 +451,36 @@ function transformerSubstation(k: MapKit): void {
 }
 
 function pumpHouse(k: MapKit): void {
-  // L-shaped Soviet brick switchgear / pump house (B1/B2, visible dead-ahead in Bare Load Screen).
+  // L-shaped Soviet brick switchgear / pump house with tight frosted flanged pipe room (step_29_shot_3.png).
   const H = L.shedRoof;
   // West main leg: x = -38.5..-33.5, z = -16.0..-6.0; East wing: x = -33.5..-27.5, z = -16.0..-10.5.
-  // Non-overlapping walls:
-  k.wall('x', -38.5, -27.5, -16.0 + T / 2, 0, H, T, 'brick', [door(-35.8, 1.8, 2.5), win(-31.8, -29.4, 1.1, 2.3)], { faceMats: { pz: 'plaster' } });
-  k.wall('z', -15.7, -6.3, -38.5 + T / 2, 0, H, T, 'brick', [win(-13.8, -11.4, 1.1, 2.3), door(-8.5, 1.8, 2.5)], { faceMats: { px: 'plaster' } });
-  k.wall('x', -38.5, -33.5, -6.0 - T / 2, 0, H, T, 'brick', [door(-36.0, 1.8, 2.5)], { faceMats: { nz: 'plaster' } });
-  k.wall('z', -10.5, -6.3, -33.5 - T / 2, 0, H, T, 'brick', [door(-8.4, 1.8, 2.5)], { faceMats: { nx: 'plaster' } });
-  k.wall('x', -33.5, -27.5, -10.5 - T / 2, 0, H, T, 'brick', [win(-32.2, -30.6, 1.1, 2.3), win(-29.8, -28.4, 1.1, 2.3)], { faceMats: { nz: 'plaster' } });
-  k.wall('z', -15.7, -10.8, -27.5 - T / 2, 0, H, T, 'brick', [door(-13.2, 1.8, 2.5)], { faceMats: { nx: 'plaster' } });
+  // Non-overlapping walls (brick outside, frosty vertical-grooved pipeWall inside):
+  k.wall('x', -38.5, -27.5, -16.0 + T / 2, 0, H, T, 'brick', [door(-35.8, 1.8, 2.5), win(-31.8, -29.4, 1.1, 2.3)], { faceMats: { pz: 'pipeWall' } });
+  k.wall('z', -15.7, -6.3, -38.5 + T / 2, 0, H, T, 'brick', [win(-13.8, -11.4, 1.1, 2.3), door(-8.5, 1.8, 2.5)], { faceMats: { px: 'pipeWall' } });
+  k.wall('x', -38.5, -33.5, -6.0 - T / 2, 0, H, T, 'brick', [door(-36.0, 1.8, 2.5)], { faceMats: { nz: 'pipeWall' } });
+  k.wall('z', -10.5, -6.3, -33.5 - T / 2, 0, H, T, 'brick', [door(-8.4, 1.8, 2.5)], { faceMats: { nx: 'pipeWall' } });
+  k.wall('x', -33.5, -27.5, -10.5 - T / 2, 0, H, T, 'brick', [win(-32.2, -30.6, 1.1, 2.3), win(-29.8, -28.4, 1.1, 2.3)], { faceMats: { nz: 'pipeWall' } });
+  k.wall('z', -15.7, -10.8, -27.5 - T / 2, 0, H, T, 'brick', [door(-13.2, 1.8, 2.5)], { faceMats: { nx: 'pipeWall' } });
 
-  // Non-overlapping dark slate roof slabs meeting cleanly along x = -33.5.
-  k.aabb(-38.65, H, -16.15, -33.5, H + 0.28, -5.85, 'roofSlate', { faceMats: { ny: 'ceiling' } });
-  k.aabb(-33.5, H, -16.15, -27.35, H + 0.28, -10.35, 'roofSlate', { faceMats: { ny: 'ceiling' } });
+  // Non-overlapping snow-covered roofs meeting cleanly along x = -33.5.
+  k.aabb(-38.65, H, -16.15, -33.5, H + 0.28, -5.85, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  k.aabb(-33.5, H, -16.15, -27.35, H + 0.28, -10.35, 'roofSnow', { faceMats: { ny: 'ceiling' } });
 
   // Non-overlapping interior floor decals.
   k.flatDecal(4.4, 9.3, 'floor', -36.0, 0.02, -11.0);
   k.flatDecal(5.7, 4.8, 'floor', -30.6, 0.02, -13.25);
+
+  // Flanged industrial pump pipes & manifold inside Pump House (step_29_shot_3.png).
+  k.aabb(-38.2, 0, -15.7, -37.2, 1.65, -13.9, 'steelDark'); // NW corner pump base (flush to walls)
+  k.cyl(0.14, 9.8, 8, 'steel', -33.1, 3.18, -15.25, { axis: 'x', collide: false }); // Overhead main pipe
+  for (const fx of [-37.2, -34.2, -31.2, -28.4]) k.cyl(0.22, 0.14, 8, 'steelDark', fx, 3.18, -15.25, { axis: 'x', collide: false }); // Pipe flanges
+  k.cyl(0.12, 8.2, 8, 'steel', -37.9, 3.05, -11.0, { axis: 'z', collide: false }); // West ceiling pipe run
+  for (const fz of [-14.2, -11.0, -7.8]) k.cyl(0.19, 0.14, 8, 'steelDark', -37.9, 3.05, fz, { axis: 'z', collide: false });
+  k.cyl(0.12, 2.4, 8, 'steel', -37.65, 1.9, -15.25, { collide: false }); // Vertical riser from pump manifold
+  k.cyl(0.18, 0.12, 8, 'steelDark', -37.65, 2.1, -15.25, { collide: false });
+  k.cyl(0.11, 3.8, 8, 'steel', -30.8, 1.15, -15.35, { axis: 'x', collide: false }); // Lower wall pipe run
+  // Pale green-white industrial bulkhead light (step_29_shot_3.png).
+  k.glow(-36.2, 2.45, -15.55, [0.75, 1.0, 0.82], 0.9, 'lamp');
 
   // Iconic vertical rusty stovepipe chimney on the inner L-corner (from loading screen) + switchgear cabinet.
   k.cyl(0.22, 6.2, 8, 'steelDark', -33.15, 3.1, -10.15, { collide: false });
@@ -449,9 +504,9 @@ function northBuilding(k: MapKit): void {
   k.wall('x', -23.0, -14.5, -30.5 + T / 2, 0, HH, T, 'concrete', [door(-18.8, 2.2, 2.6)], { faceMats: { pz: 'plasterGreen' } });
   k.wall('z', -30.2, -11.3, -23.0 + T / 2, 0, HH, T, 'concrete', [door(-25.0, 2.0, 2.6), win(-21.8, -18.2, 1.1, 2.5), door(-14.8, 2.0, 2.6)], { faceMats: { px: 'plasterGreen' } });
   k.wall('x', -23.0, -8.0, -11.0 - T / 2, 0, HH, T, 'concrete', [win(-21.2, -18.5, 1.1, 2.4), door(-15.5, 2.2, 2.6), win(-12.2, -9.6, 1.1, 2.4)], { faceMats: { nz: 'plasterGreen' } });
-  // Non-overlapping dark slate roof slabs over Wing A (A1 west of -14.5; A2 south of -25.0).
-  k.aabb(-23.15, HH, -30.65, -14.5, HH + 0.28, -10.85, 'roofSlate', { faceMats: { ny: 'ceiling' } });
-  k.aabb(-14.5, HH, -25.0, -8.0, HH + 0.28, -10.85, 'roofSlate', { faceMats: { ny: 'ceiling' } });
+  // Non-overlapping snow-covered roof slabs over Wing A (A1 west of -14.5; A2 south of -25.0).
+  k.aabb(-23.15, HH, -30.65, -14.5, HH + 0.28, -10.85, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  k.aabb(-14.5, HH, -25.0, -8.0, HH + 0.28, -10.85, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   k.flatDecal(14.3, 18.8, 'tile', -15.5, 0.02, -20.75, { seg: 4 });
 
   // Lab furnishings + iconic wall clock near the doorway to Control (wiki trivia).
@@ -462,13 +517,15 @@ function northBuilding(k: MapKit): void {
   ceilingLamp(k, -17.5, -24.5, HH, 10, true);
   ceilingLamp(k, -14.0, -15.0, HH, 10, true);
 
-  // ---- Wing B: North Loading / Substation Hall (x = -14.5..+7.5, z = -37.0..-25.0) ----
-  k.wall('x', -14.5, 7.5, -37.0 + T / 2, 0, HH, T, 'concrete', [win(-11.0, -7.0, 2.5, 3.7), win(-3.0, 1.5, 2.5, 3.7), win(3.5, 6.2, 2.5, 3.7)], { faceMats: { pz: 'plaster' } });
-  k.wall('z', -36.7, -30.5, -14.5 + T / 2, 0, HH, T, 'concrete', [win(-35.0, -32.4, 1.1, 2.5)], { faceMats: { px: 'plaster' } });
-  k.wall('z', -36.7, -25.0, 7.5 - T / 2, 0, HH, T, 'concrete', [door(-31.0, 2.4, 2.8)], { faceMats: { nx: 'plaster' } });
+  // ---- Wing B: North Loading / Concrete Vehicle Service Corridor (x = -14.5..+7.5, z = -37.0..-25.0, step_53_shot_3.png) ----
+  k.wall('x', -14.5, 7.5, -37.0 + T / 2, 0, HH, T, 'concrete', [win(-11.0, -7.0, 2.5, 3.7), win(-3.0, 1.5, 2.5, 3.7), win(3.5, 6.2, 2.5, 3.7)], { faceMats: { pz: 'concrete' } });
+  k.wall('z', -36.7, -30.5, -14.5 + T / 2, 0, HH, T, 'concrete', [win(-35.0, -32.4, 1.1, 2.5)], { faceMats: { px: 'concrete' } });
+  k.wall('z', -36.7, -25.0, 7.5 - T / 2, 0, HH, T, 'concrete', [door(-31.0, 2.4, 2.8)], { faceMats: { nx: 'concrete' } });
   // Snow roof slab (starts cleanly at x = -14.5 so ZERO overlap with Roof A1!).
   k.aabb(-14.5, HH, -37.15, 7.65, HH + 0.28, -25.0, 'roofSnow', { faceMats: { ny: 'ceiling' } });
-  k.flatDecal(21.3, 11.4, 'floor', -3.5, 0.02, -31.0, { seg: 4 });
+  // Tire-tracked concrete service corridor floor + overhead concrete crossbeams (step_53_shot_3.png).
+  k.flatDecal(21.3, 11.4, 'floorTracks', -3.5, 0.02, -31.0, { seg: 4 });
+  for (const bx of [-10.0, -3.5, 3.0]) k.trim(0.38, 0.34, 11.2, 'concreteDark', bx, HH - 0.34, -31.0);
   // Generator equipment & crates in North Hall.
   k.aabb(-10.5, 0, -36.7, -6.5, 2.2, -34.8, 'transformer');
   k.aabb(-1.5, 0, -36.7, 2.5, 2.0, -35.2, 'switchgear');
@@ -478,12 +535,11 @@ function northBuilding(k: MapKit): void {
   ceilingLamp(k, 3.5, -31.0, HH, 9, false);
 
   // ---- Wing C: Two-Storey East Control / Office Overlook (x = -8.0..+7.5, z = -25.0..-5.5) ----
+  // Solid north 2F bulkhead backs the iconic twin mainframe racks & glowing blue wall map (step_18_shot_2.png).
   k.wall('x', -8.0, 7.5, -25.0 + T / 2, 0, CH, T, 'concrete', [
     door(-4.5, 2.2, 2.6),
     door(1.5, 2.2, 2.6),
-    win(-5.8, -2.0, 4.6, 6.3),
-    win(0.2, 3.6, 4.6, 6.3),
-  ], { faceMats: { pz: 'plaster' } });
+  ], { faceMats: { pz: 'concrete' } });
   k.wall('x', -8.0, 7.5, -5.5 - T / 2, 0, CH, T, 'concrete', [
     win(-6.8, -4.8, 1.0, 2.4),
     door(-2.2, 2.4, 2.6),
@@ -498,7 +554,7 @@ function northBuilding(k: MapKit): void {
     door(-14.0, 2.2, 2.6),
     door(-8.2, 2.0, 2.6),
     // Upper west overlook windows over the West Courtyard & Transformers.
-    win(-22.2, -17.5, 4.6, 6.3),
+    win(-22.2, -18.5, 4.6, 6.3),
     win(-14.8, -10.8, 4.6, 6.3),
     win(-9.4, -6.8, 4.6, 6.3),
   ], { faceMats: { px: 'plaster' } });
@@ -514,16 +570,17 @@ function northBuilding(k: MapKit): void {
   // Snow roof slab over Wing C (strictly above CH, starts at x = -8.0, z = -25.0 -> zero overlap).
   k.aabb(-8.0, CH, -25.0, 7.65, CH + 0.3, -5.35, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   // Roof HVAC unit & comms mast (visual detail).
-  k.aabb(-4.5, CH + 0.3, -18.0, -1.5, CH + 1.5, -15.0, 'steelLight', { collide: false });
+  k.aabb(-4.5, CH + 0.3, -18.0, -1.5, CH + 1.5, -15.0, 'steelLight', { collide: false, faceMats: { py: 'roofSnow' } });
   k.cyl(0.08, 6.5, 6, 'steelDark', 5.2, CH + 3.55, -22.5, { collide: false });
 
-  // Ground floor decal.
-  k.flatDecal(14.8, 18.8, 'floor', -0.25, 0.02, -15.25, { seg: 4 });
+  // Ground floor tire-tracked service corridor decal & overhead concrete beams (step_53_shot_3.png).
+  k.flatDecal(14.8, 18.8, 'floorTracks', -0.25, 0.02, -15.25, { seg: 4 });
+  for (const bz of [-21.0, -15.0, -9.5]) k.trim(11.6, 0.28, 0.36, 'concreteDark', -1.8, U - 0.53, bz);
 
-  // Second-floor slab (inset inside walls: x = -7.7..+7.2, z = -24.7..-5.8, y = 3.35..3.60)
+  // Second-floor slab (yellow-striped concrete floor matching step_18_shot_2.png)
   // split cleanly around the NE stairwell opening (x = +4.4..+7.2, z = -24.7..-16.2).
-  k.aabb(-7.7, U - 0.25, -24.7, 4.4, U, -5.8, 'concrete', { faceMats: { ny: 'ceiling', py: 'floor' } });
-  k.aabb(4.4, U - 0.25, -16.2, 7.2, U, -5.8, 'concrete', { faceMats: { ny: 'ceiling', py: 'floor' } });
+  k.aabb(-7.7, U - 0.25, -24.7, 4.4, U, -5.8, 'concrete', { faceMats: { ny: 'ceiling', py: 'floorStriped' } });
+  k.aabb(4.4, U - 0.25, -16.2, 7.2, U, -5.8, 'concrete', { faceMats: { ny: 'ceiling', py: 'floorStriped' } });
   // Wide smooth staircase rising south (+z) up to the second floor.
   k.stairs(4.6, 0, -22.2, 6.9, U, -16.2, '+z', 'stairs', 16);
   railing(k, 4.4, -24.7, 4.4, -16.2, U, 1.0, true);
@@ -536,13 +593,26 @@ function northBuilding(k: MapKit): void {
   railing(k, 7.5, -9.0, 9.6, -9.0, U, 1.0, true);
   railing(k, 9.6, -15.0, 9.6, -12.5, U, 1.0, true);
 
-  // Ground-floor interior cover: central briefing console & control banks (S&D A at 0, -15).
+  // Ground-floor interior cover: concrete service corridor consoles (S&D A at 0, -15 stays wide open).
   k.aabb(-5.4, 0, -18.5, -2.6, 1.05, -17.3, 'console', { faceMats: { py: 'steel' } });
   k.aabb(-5.4, 0, -11.5, -2.4, 1.05, -10.3, 'console', { faceMats: { py: 'steel' } });
   k.aabb(1.2, 0, -10.2, 3.4, 1.05, -9.2, 'wood');
-  // Second-floor interior: Soviet radar wall screens, control desks, cover crates.
-  k.aabb(-6.0, U, -18.2, 0.0, U + 2.4, -17.7, 'steelDark', { faceMats: { pz: 'screens' } });
-  k.aabb(-5.2, U, -15.2, -0.8, U + 1.0, -14.2, 'console', { faceMats: { py: 'steel' } });
+
+  // ---- 2F CONTROL ROOM ICONIC INTERIOR (step_18_shot_2.png) ----
+  // Twin banks of red-rimmed circular-dial mainframe racks flanking the central console desk.
+  k.aabb(-6.6, U, -24.7, -2.6, U + 2.45, -23.6, 'steelDark', { faceMats: { pz: 'mainframe' } });
+  k.aabb(0.4, U, -24.7, 4.4, U + 2.45, -23.6, 'steelDark', { faceMats: { pz: 'mainframe' } });
+  k.aabb(-2.4, U, -24.5, 0.2, U + 1.05, -23.3, 'console', { faceMats: { py: 'steelLight' } });
+  // Glowing blue backlit wall map screens directly above the central desk.
+  k.wallDecal(2.8, 1.45, 'wallMap', -1.1, U + 1.25, -24.66, 0, { uv: 'raw', seg: 1 });
+  k.light(-1.1, U + 2.1, -23.1, [0.68, 0.96, 1.35], 7.5, 'lamp');
+  // Central concrete structural pillar with red fire alarm box (right foreground of step_18_shot_2.png).
+  k.aabb(1.3, U, -15.6, 2.3, CH, -14.6, 'concrete');
+  k.trim(0.14, 0.52, 0.36, 'barrelRed', 1.24, U + 1.4, -15.1);
+  // Wall clock on west 2F wall + overhead steel ceiling ventilation ducts.
+  k.wallDecal(0.85, 0.85, 'clock', -7.68, U + 2.25, -16.8, PI / 2, { uv: 'raw', seg: 1 });
+  k.trim(12.2, 0.32, 0.55, 'steelDark', -1.2, CH - 0.32, -21.2);
+  k.trim(12.2, 0.26, 0.45, 'steelDark', -1.2, CH - 0.28, -12.0);
   k.aabb(-6.6, U, -8.8, -4.4, U + 0.9, -7.8, 'wood');
   crate(k, 2.4, -10.5, 1.1, U);
 
@@ -558,7 +628,7 @@ function northBuilding(k: MapKit): void {
     n: [win(-21.4, -19.6, 1.0, 2.2)],
     e: [win(-7.8, -6.2, 1.0, 2.2)],
     inner: 'plaster',
-    roof: 'roofSlate',
+    roof: 'roofSnow',
     floor: 'floor',
   });
   // Parked pale-grey Soviet staff car (Volga) in the courtyard west of Control.
@@ -578,13 +648,15 @@ function mainRoadAndTrucks(k: MapKit): void {
   k.aabb(-3.4, 0.55, -2.75, 0.8, 2.85, -0.25, 'truckOlive', { faceMats: { py: 'roofSnow' } }); // Tall cargo box
   k.aabb(-5.2, 0, -2.5, 0.6, 0.5, -0.5, 'rubber', { players: true, bullets: false, sight: false });
 
-  // 2. ICONIC ANGLED EAST SOVIET CARGO TRUCK (ZiL-131, C4, x = +21.5, z = +0.5, ry = 0.28).
+  // 2. ICONIC ANGLED EAST SOVIET OLIVE CANVAS-TARP TRUCK (ZiL-131, C4, x = +21.5, z = +0.4, ry = 0.28, step_29_shot_2.png).
   const tx = 21.5;
   const tz = 0.4;
   const ry = 0.28;
   k.box(7.4, 0.65, 2.4, 'rubber', tx, 0, tz, { ry, collide: false });
-  k.box(2.3, 1.75, 2.25, 'truckOlive', tx - 2.35, 0.65, tz + 0.68, { ry, collide: false });
-  k.box(4.8, 2.15, 2.45, 'truckCanvas', tx + 1.15, 0.65, tz - 0.33, { ry, collide: false, faceMats: { py: 'roofSnow' } });
+  k.box(1.5, 0.9, 2.15, 'truckOlive', tx - 3.1, 0.65, tz + 0.9, { ry, collide: false, faceMats: { py: 'roofSnow' } }); // Engine hood
+  k.box(1.6, 1.8, 2.25, 'truckOlive', tx - 1.75, 0.65, tz + 0.5, { ry, collide: false, faceMats: { py: 'roofSnow', nx: 'glass', pz: 'glass', nz: 'glass' } }); // Cab
+  k.box(4.8, 0.72, 2.45, 'truckOlive', tx + 1.15, 0.65, tz - 0.33, { ry, collide: false }); // Lower wooden/steel truck bed
+  k.box(4.7, 1.55, 2.38, 'truckCanvas', tx + 1.15, 1.37, tz - 0.33, { ry, collide: false, faceMats: { py: 'roofSnow' } }); // Tall olive canvas tarp canopy
   // Three clean axis-aligned interior collision boxes following the angled hull.
   for (const [ox, oz] of [[-2.3, 0.65], [0.0, 0.0], [2.3, -0.65]] as const) {
     k.box(2.1, 2.5, 2.1, 'clip', tx + ox, 0, tz + oz, { noRender: true, players: true, bullets: true, sight: true });
@@ -610,19 +682,24 @@ function southBuilding(k: MapKit): void {
   const U = L.upper; // 3.6 m
 
   // ---- Wing S1: West Shower / Locker / Generator Hall (x = -20.0..-10.0, z = +3.0..+22.0) ----
-  k.wall('x', -20.0, -10.0, 3.0 + T / 2, 0, SH, T, 'concrete', [win(-18.6, -16.8, 1.1, 2.5), door(-15.0, 2.2, 2.6), win(-13.2, -11.4, 1.1, 2.5)], { faceMats: { pz: 'tile' } });
-  k.wall('z', 3.3, 21.7, -20.0 + T / 2, 0, SH, T, 'concrete', [door(6.5, 1.8, 2.5), win(9.0, 11.4, 1.1, 2.5), door(14.0, 2.2, 2.6), win(17.4, 20.0, 1.1, 2.5)], { faceMats: { px: 'tile' } });
-  k.wall('x', -20.0, -10.0, 22.0 - T / 2, 0, SH, T, 'concrete', [door(-15.0, 2.0, 2.6), win(-18.4, -17.0, 1.1, 2.4)], { faceMats: { nz: 'tile' } });
-  k.wall('z', 3.3, 21.7, -10.0 - T / 2, 0, SH, T, 'concrete', [door(7.5, 2.0, 2.6), door(16.2, 4.2, 2.8)], { faceMats: { nx: 'tile' } });
-  k.aabb(-20.15, SH, 2.85, -10.0, SH + 0.28, 22.15, 'roofSlate', { faceMats: { ny: 'ceiling' } });
+  // Yellow-brown vertical tiled South Complex exterior facade (step_16_shot_4.png & step_18_shot_3.png).
+  k.wall('x', -20.0, -10.0, 3.0 + T / 2, 0, SH, T, 'tanTile', [win(-18.6, -16.8, 1.1, 2.5), door(-15.0, 2.2, 2.6)], { faceMats: { pz: 'tile' } });
+  k.wall('z', 3.3, 21.7, -20.0 + T / 2, 0, SH, T, 'tanTile', [door(6.5, 1.8, 2.5), win(9.0, 11.4, 1.1, 2.5), door(14.0, 2.2, 2.6), win(17.4, 20.0, 1.1, 2.5)], { faceMats: { px: 'tile' } });
+  k.wall('x', -20.0, -10.0, 22.0 - T / 2, 0, SH, T, 'tanTile', [door(-15.0, 2.0, 2.6), win(-18.4, -17.0, 1.1, 2.4)], { faceMats: { nz: 'tile' } });
+  k.wall('z', 3.3, 21.7, -10.0 - T / 2, 0, SH, T, 'tanTile', [door(7.5, 2.0, 2.6), door(16.2, 4.2, 2.8)], { faceMats: { nx: 'tile' } });
+  k.aabb(-20.15, SH, 2.85, -10.0, SH + 0.28, 22.15, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   k.flatDecal(9.3, 18.3, 'tile', -15.0, 0.02, 12.5, { seg: 4 });
+  // Double green steel exterior doors + weathered yellow dumpster beside Main Road (step_18_shot_3.png).
+  k.wallDecal(2.1, 2.55, 'greenDoor', -12.4, 0, 2.98, PI, { uv: 'raw', seg: 1 });
+  k.aabb(-11.1, 0, 2.25, -9.85, 1.18, 3.0, 'dumpster', { faceMats: { py: 'roofSnow' } });
+  k.trim(0.32, SH, 0.32, 'concreteDark', -10.05, 0, 3.05); // Dark tiled facade corner pilaster
 
   // Covered West Entrance Porch projecting toward the SW Hangar Yard (x = -22.6..-20.0, z = +11.5..+16.5).
   k.aabb(-22.6, 3.2, 11.5, -20.0, 3.45, 16.5, 'concreteDark', { faceMats: { py: 'roofSnow' } });
   k.box(0.24, 3.2, 0.24, 'steelDark', -22.4, 0, 11.7);
   k.box(0.24, 3.2, 0.24, 'steelDark', -22.4, 0, 16.3);
 
-  // Shower partitions & lockers inside S1 (flush against walls or >= 2.2 m clear).
+  // Shower partitions & white lockers inside S1 (flush against walls or >= 2.2 m clear).
   k.aabb(-19.7, 0, 17.5, -17.8, 2.1, 18.0, 'tile');
   k.aabb(-19.7, 0, 19.6, -17.8, 2.1, 20.1, 'tile');
   k.aabb(-12.2, 0, 10.0, -10.3, 2.0, 12.8, 'steelLight');
@@ -634,52 +711,60 @@ function southBuilding(k: MapKit): void {
   // Iconic square concrete ventilation box in the middle of the alcove (C3 on gridded_map.png).
   k.aabb(-0.2, 0, 5.8, 2.2, 2.2, 8.2, 'concreteDark', { faceMats: { py: 'roofSnow' } });
 
-  // ---- Wing S2: Central South Hall (x = -10.0..+5.5, z = +11.5..+24.5) ----
-  k.wall('x', -10.0, 5.5, 11.5 + T / 2, 0, MH, T, 'concrete', [door(-5.5, 2.2, 2.6), win(-2.5, -0.5, 1.0, 2.4), door(2.0, 2.2, 2.6)], { faceMats: { pz: 'plaster' } });
-  k.wall('x', -10.0, 5.5, 24.5 - T / 2, 0, MH, T, 'concrete', [win(-8.2, -5.8, 1.0, 2.4), door(-2.2, 2.2, 2.6), win(1.0, 3.6, 1.0, 2.4)], { faceMats: { nz: 'plaster' } });
+  // ---- Wing S2: Central South 1F Hallway (x = -10.0..+5.5, z = +11.5..+24.5, step_18_shot_5.png) ----
+  // Tan tiled outside, green-wainscoted plaster inside!
+  k.wall('x', -10.0, 5.5, 11.5 + T / 2, 0, MH, T, 'tanTile', [door(-5.5, 2.2, 2.6), win(-2.5, -0.5, 1.0, 2.4), door(2.0, 2.2, 2.6)], { faceMats: { pz: 'wainscot' } });
+  k.wall('x', -10.0, 5.5, 24.5 - T / 2, 0, MH, T, 'tanTile', [win(-8.2, -5.8, 1.0, 2.4), door(-2.2, 2.2, 2.6), win(1.0, 3.6, 1.0, 2.4)], { faceMats: { nz: 'wainscot' } });
   // Close the short south-west corner wall between z = 22.0 and z = 24.5.
-  k.wall('z', 22.0, 24.2, -10.0 + T / 2, 0, MH, T, 'concrete', [], { faceMats: { px: 'plaster' } });
-  // Snow roof slab over Wing S2 (x = -10.0..+5.5, z = +11.35..+24.65 — meets S1 at x=-10, S3 at x=+5.5).
+  k.wall('z', 22.0, 24.2, -10.0 + T / 2, 0, MH, T, 'tanTile', [], { faceMats: { px: 'wainscot' } });
+  // Snow roof slab over Wing S2 with low brick parapet rim (step_16_shot_4.png).
   k.aabb(-10.0, MH, 11.35, 5.5, MH + 0.28, 24.65, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  k.trim(15.5, 0.36, 0.24, 'brick', -2.25, MH + 0.28, 11.48);
+  k.trim(15.5, 0.36, 0.24, 'brick', -2.25, MH + 0.28, 24.52);
   k.flatDecal(14.8, 12.3, 'floor', -2.25, 0.02, 18.0, { seg: 4 });
-  // Briefing tables, crates & the iconic Soviet nuclear-drop aerodynamics poster (wiki trivia!).
+  // South 1F Hallway details (step_18_shot_5.png): glowing green ВЫХОД exit signs, white lockers & backlit ОСВЕЖАТЬ drink machine!
   k.aabb(-4.5, 0, 17.5, -0.8, 0.9, 18.8, 'wood');
   k.aabb(-8.2, 0, 21.5, -5.4, 1.1, 22.6, 'console', { faceMats: { py: 'steel' } });
-  crate(k, 2.2, 21.8, 1.2);
+  k.aabb(4.55, 0, 19.6, 5.5, 2.08, 21.05, 'steelLight', { faceMats: { nx: 'vending' } }); // Backlit ОСВЕЖАТЬ vending machine flush to east wall
+  k.aabb(4.75, 0, 21.05, 5.5, 2.1, 23.6, 'steelLight'); // White steel lockers flush beside vending machine
+  k.wallDecal(0.95, 0.36, 'exitSign', 5.48, 2.74, 17.5, -PI / 2, { uv: 'raw', seg: 1 }); // Glowing ВЫХОД above east hallway door
+  k.wallDecal(0.95, 0.36, 'exitSign', -2.2, 2.74, 24.18, PI, { uv: 'raw', seg: 1 }); // Glowing ВЫХОД above south exit door
+  k.light(4.0, 1.8, 20.3, [1.15, 0.98, 0.68], 5.5, 'lamp'); // Warm vending marquee glow
   k.wallDecal(1.9, 1.4, 'poster', -4.2, 1.2, 24.18, PI, { uv: 'raw', seg: 1 });
   ceilingLamp(k, -2.5, 17.8, MH, 11, true);
 
-  // ---- Wing S3: East Two-Storey Office Overlook (x = +5.5..+16.0, z = +5.0..+24.5) ----
-  k.wall('x', 5.5, 16.0, 5.0 + T / 2, 0, OH, T, 'concrete', [
+  // ---- Wing S3: East Two-Storey Office Overlook (x = +5.5..+16.0, z = +5.0..+24.5, step_18_shot_4.png & step_53_shot_5.png) ----
+  k.wall('x', 5.5, 16.0, 5.0 + T / 2, 0, OH, T, 'tanTile', [
     door(9.5, 2.2, 2.6),
     win(12.2, 14.8, 1.0, 2.4),
     // Iconic north 2F overlook windows staring directly into North Building 2F & across Mid Truck!
     win(6.5, 10.4, 4.45, 6.35),
     win(11.5, 15.0, 4.45, 6.35),
-  ], { faceMats: { pz: 'plaster' } });
-  k.wall('x', 5.5, 16.0, 24.5 - T / 2, 0, OH, T, 'concrete', [
+  ], { faceMats: { pz: 'wainscot' } });
+  k.wall('x', 5.5, 16.0, 24.5 - T / 2, 0, OH, T, 'tanTile', [
     door(10.0, 2.2, 2.6),
     win(6.8, 8.6, 4.6, 6.2),
     win(10.5, 13.5, 4.6, 6.2),
-  ], { faceMats: { nz: 'plaster' } });
-  k.wall('z', 5.3, 24.2, 5.5 + T / 2, 0, OH, T, 'concrete', [
+  ], { faceMats: { nz: 'wainscot' } });
+  k.wall('z', 5.3, 24.2, 5.5 + T / 2, 0, OH, T, 'tanTile', [
     door(8.5, 2.0, 2.6),
     door(17.5, 2.4, 2.6),
-    // Upper west doorway onto West Drop Balcony + window overlooking Alcove.
+    // Upper west doorway onto snow-covered West Lower Roof Terrace + window overlooking Alcove.
     door(8.5, 2.0, 2.5, U),
     win(12.5, 16.5, 4.6, 6.2),
-  ], { faceMats: { px: 'plaster' } });
-  k.wall('z', 5.3, 24.2, 16.0 - T / 2, 0, OH, T, 'concrete', [
+  ], { faceMats: { px: 'wainscot' } });
+  k.wall('z', 5.3, 24.2, 16.0 - T / 2, 0, OH, T, 'tanTile', [
     door(9.0, 2.0, 2.6),
     door(17.0, 2.2, 2.6),
-    // Upper east windows watching the East Truck & East Woods sniper field!
+    // Upper east overlook windows + doorway stepping directly onto snow-covered East Annex Lower Roof Terrace (step_16_shot_4.png)!
     win(6.5, 10.5, 4.55, 6.35),
-    win(11.8, 15.5, 4.55, 6.35),
+    door(14.8, 2.0, 2.5, U),
     win(17.2, 21.0, 4.55, 6.35),
-  ], { faceMats: { nx: 'plaster' } });
+  ], { faceMats: { nx: 'wainscot' } });
 
-  // Dark slate roof over Wing S3 (x = +5.5..+16.15, z = +4.85..+24.65 — zero overlap with S2).
-  k.aabb(5.5, OH, 4.85, 16.15, OH + 0.3, 24.65, 'roofSlate', { faceMats: { ny: 'ceiling' } });
+  // Solid snow-covered roof over Wing S3 (x = +5.5..+16.15, z = +4.85..+24.65 — zero overlap with S2).
+  k.aabb(5.5, OH, 4.85, 16.15, OH + 0.3, 24.65, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  k.aabb(7.2, OH + 0.3, 18.2, 9.6, OH + 1.25, 20.4, 'steelLight', { collide: false, faceMats: { py: 'roofSnow' } });
   k.flatDecal(9.8, 18.8, 'floor', 10.75, 0.02, 14.75, { seg: 4 });
 
   // Second-floor slab (inset inside walls: x = +5.8..+15.7, z = +5.3..+24.2, y = 3.35..3.60)
@@ -690,28 +775,48 @@ function southBuilding(k: MapKit): void {
   k.stairs(13.2, 0, 16.0, 15.5, U, 22.0, '-z', 'stairs', 16);
   railing(k, 13.0, 15.8, 13.0, 24.2, U, 1.0, true);
 
-  // West Drop Balcony (y = 3.6, overlooking Central Alcove; open west drop edge at z = 6.5..9.5).
-  k.aabb(3.5, U - 0.25, 6.5, 5.5, U, 11.0, 'grate', { faceMats: { ny: 'steelDark' } });
-  railing(k, 3.5, 6.5, 5.5, 6.5, U, 1.0, true);
-  railing(k, 3.5, 11.0, 5.5, 11.0, U, 1.0, true);
-  railing(k, 3.5, 9.5, 3.5, 11.0, U, 1.0, true);
+  // West Snow-Covered Lower Roof Parapet Terrace (y = 3.6, overlooking Alcove; open west drop edge).
+  k.aabb(2.6, U - 0.25, 6.5, 5.5, U, 11.5, 'roofSnow', { faceMats: { ny: 'ceiling', nx: 'concreteDark', nz: 'concreteDark', pz: 'concreteDark' } });
+  k.box(0.24, U - 0.25, 0.24, 'steelDark', 2.8, 0, 6.7);
+  k.box(0.24, U - 0.25, 0.24, 'steelDark', 2.8, 0, 11.3);
+  k.aabb(2.6, U, 6.5, 5.5, U + 0.5, 6.75, 'brick', { faceMats: { py: 'roofSnow' } }); // Low brick parapet (north)
+  k.aabb(2.6, U, 11.25, 5.5, U + 0.5, 11.5, 'brick', { faceMats: { py: 'roofSnow' } }); // Low brick parapet (south)
 
-  // Single-storey East Annex projecting toward East Woods (x = +16.0..+19.0, z = +13.5..+21.5, H = 4.0).
-  k.wall('x', 16.0, 19.0, 13.5 + T / 2, 0, 4.0, T, 'concrete', [win(16.8, 18.2, 1.1, 2.4)], { faceMats: { pz: 'plaster' } });
-  k.wall('x', 16.0, 19.0, 21.5 - T / 2, 0, 4.0, T, 'concrete', [win(16.8, 18.2, 1.1, 2.4)], { faceMats: { nz: 'plaster' } });
-  k.wall('z', 13.8, 21.2, 19.0 - T / 2, 0, 4.0, T, 'concrete', [door(17.5, 2.0, 2.6)], { faceMats: { nx: 'plaster' } });
-  k.aabb(16.0, 4.0, 13.35, 19.15, 4.28, 21.65, 'roofSnow', { faceMats: { ny: 'ceiling' } });
-  k.flatDecal(2.4, 7.3, 'floor', 17.5, 0.02, 17.5);
+  // East Annex + Walkable Snow-Covered Lower Roof Parapet Terrace (x = +16.0..+19.4, z = +13.5..+21.5, y = 3.6, step_16_shot_4.png!).
+  k.wall('x', 16.0, 19.4, 13.5 + T / 2, 0, U - 0.28, T, 'tanTile', [win(16.8, 18.4, 1.0, 2.2)], { faceMats: { pz: 'wainscot' } });
+  k.wall('x', 16.0, 19.4, 21.5 - T / 2, 0, U - 0.28, T, 'tanTile', [win(16.8, 18.4, 1.0, 2.2)], { faceMats: { nz: 'wainscot' } });
+  k.wall('z', 13.8, 21.2, 19.4 - T / 2, 0, U - 0.28, T, 'tanTile', [door(17.5, 2.0, 2.5)], { faceMats: { nx: 'wainscot' } });
+  // Lower snow roof slab flush with 2F floor (y = 3.60) + low weathered brick parapet rim (open north drop edge!).
+  k.aabb(16.0, U - 0.28, 13.5, 19.4, U, 21.5, 'roofSnow', { faceMats: { ny: 'ceiling', px: 'concreteDark', pz: 'concreteDark', nz: 'concreteDark' } });
+  k.aabb(19.12, U, 13.5, 19.4, U + 0.48, 21.5, 'brick', { faceMats: { py: 'roofSnow' } });
+  k.aabb(16.0, U, 21.22, 19.12, U + 0.48, 21.5, 'brick', { faceMats: { py: 'roofSnow' } });
+  k.flatDecal(2.8, 7.3, 'floor', 17.7, 0.02, 17.5);
 
-  // Interior furniture in Wing S3 (ground & upper floor).
+  // ---- South 1F & 2F East Office Interiors (step_18_shot_4.png & step_53_shot_5.png) ----
+  // 1F white lockers & desk.
+  k.aabb(5.8, 0, 19.6, 6.5, 2.1, 22.8, 'steelLight');
   k.aabb(6.2, 0, 13.0, 8.8, 0.95, 14.0, 'wood');
-  k.aabb(8.2, U, 11.0, 11.2, U + 1.0, 12.0, 'console', { faceMats: { py: 'steel' } });
-  k.aabb(6.2, U, 18.5, 8.6, U + 0.9, 19.5, 'wood');
-  crate(k, 11.4, 7.2, 1.1, U);
+  // 2F interior office partition (z = 11.2) with doorway + venetian-blinded interior window (step_53_shot_5.png).
+  k.wall('x', 5.8, 15.7, 11.2, U, OH - U, 0.24, 'wainscot', [door(9.6, 2.4, 2.5), win(11.6, 14.8, 1.0, 2.4)]);
+  k.wallDecal(3.2, 1.4, 'blinds', 13.2, U + 1.0, 11.33, 0, { uv: 'raw', seg: 1 });
+  k.wallDecal(3.2, 1.4, 'blinds', 13.2, U + 1.0, 11.07, PI, { uv: 'raw', seg: 1 });
+  // Wood-paneled end wall in the north executive office (step_53_shot_5.png) + upper venetian-blind valances (sightlines open!).
+  k.wallDecal(2.2, OH - U - 0.1, 'woodPanel', 5.82, U, 6.4, PI / 2, { uv: 'raw', seg: 1 });
+  k.wallDecal(3.9, 0.55, 'blinds', 8.45, 5.8, 5.32, 0, { uv: 'raw', seg: 1 });
+  k.wallDecal(3.5, 0.55, 'blinds', 13.25, 5.8, 5.32, 0, { uv: 'raw', seg: 1 });
+  k.wallDecal(3.0, 1.55, 'blinds', 12.0, 4.6, 24.16, PI, { uv: 'raw', seg: 1 });
+  // Rows of Soviet office desks, cork bulletin boards & executive desk (step_18_shot_4.png).
+  k.aabb(12.6, U, 6.2, 14.8, U + 0.85, 7.3, 'wood'); // North executive desk
+  k.aabb(6.0, U, 13.0, 7.5, U + 0.85, 16.0, 'wood'); // Bullpen desk row 1
+  k.aabb(6.0, U, 18.2, 7.5, U + 0.85, 21.2, 'wood'); // Bullpen desk row 2
+  k.aabb(9.2, U, 17.2, 11.4, U + 0.85, 18.2, 'console', { faceMats: { py: 'wood' } }); // Mid office table
+  k.wallDecal(2.2, 1.25, 'bulletin', 5.82, U + 1.35, 14.5, PI / 2, { uv: 'raw', seg: 1 });
+  k.wallDecal(2.2, 1.25, 'bulletin', 5.82, U + 1.35, 19.7, PI / 2, { uv: 'raw', seg: 1 });
+  k.wallDecal(1.8, 1.15, 'bulletin', 8.4, U + 1.4, 24.16, PI, { uv: 'raw', seg: 1 });
   ceilingLamp(k, 9.8, 10.5, U - 0.25, 9.5, true);
   ceilingLamp(k, 9.8, 19.5, U - 0.25, 9.5, false);
-  ceilingLamp(k, 10.0, 10.5, OH, 11, true);
-  ceilingLamp(k, 9.5, 19.5, OH, 10, false);
+  ceilingLamp(k, 10.0, 8.2, OH, 11, true);
+  ceilingLamp(k, 9.5, 18.5, OH, 10, true);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -726,7 +831,7 @@ function boilerShedAndWestYard(k: MapKit): void {
     e: [door(29.0, 2.0, 2.5)],
     w: [win(27.0, 29.0, 1.1, 2.3)],
     inner: 'plaster',
-    roof: 'roofSlate',
+    roof: 'roofSnow',
     floor: 'floor',
   });
   k.aabb(-18.8, 0, 29.8, -16.6, 1.7, 31.8, 'transformer');
@@ -735,16 +840,31 @@ function boilerShedAndWestYard(k: MapKit): void {
   k.aabb(-21.6, 0, 27.6, -19.5, 0.55, 30.4, 'concreteDark');
   k.cyl(0.85, 2.6, 10, 'tank', -20.55, 1.35, 29.0, { axis: 'z' });
 
-  // ---- WEST ARCH HANGAR CONCRETE FACADE (Bare Load Screen landmark, flush on x = -42.0) ----
-  // Sloped concrete blast portal with twin crimson Soviet stars & recessed steel hangar doors.
-  k.aabb(-42.0, 0, 2.4, -41.45, 6.2, 15.6, 'concreteDark');
-  k.aabb(-41.45, 0, 3.0, -40.8, 4.4, 7.2, 'concrete'); // North portal pier
-  k.aabb(-41.45, 0, 10.8, -40.8, 4.4, 15.0, 'concrete'); // South portal pier
-  k.aabb(-41.45, 4.2, 7.2, -41.1, 5.6, 10.8, 'concrete'); // Arch lintel
-  k.aabb(-41.45, 0, 7.2, -41.2, 4.2, 10.8, 'steelDark'); // Closed armored blast door
-  // Twin red Soviet star decals offset 0.02 m east of the portal piers!
-  k.wallDecal(1.6, 1.6, 'star', -40.78, 1.7, 5.1, PI / 2, { uv: 'raw', seg: 1 });
-  k.wallDecal(1.6, 1.6, 'star', -40.78, 1.7, 12.9, PI / 2, { uv: 'raw', seg: 1 });
+  // ---- WEST ARCH HANGAR & TWIN-STAR BLAST PORTAL (step_8.png, step_16_shot_3.png & step_16_shot_5.png) ----
+  // Recessed walkable ribbed concrete vault tunnel (x = -42.0..-39.0, z = 6.8..11.2) flanked by angled sloped buttresses!
+  k.aabb(-42.0, 0, 6.8, -41.55, 4.5, 11.2, 'steelDark'); // Armored back vault blast wall flush on x = -42.0
+  k.aabb(-42.0, 0, 6.4, -39.0, 4.5, 6.8, 'concreteDark'); // North tunnel inner pier
+  k.aabb(-42.0, 0, 11.2, -39.0, 4.5, 11.6, 'concreteDark'); // South tunnel inner pier
+  // Curved stepped arch ceiling haunches + crown + concrete ceiling ribs (step_16_shot_3.png).
+  k.aabb(-42.0, 3.5, 6.8, -39.0, 4.5, 7.45, 'concrete', { faceMats: { ny: 'concreteDark' } });
+  k.aabb(-42.0, 3.5, 10.55, -39.0, 4.5, 11.2, 'concrete', { faceMats: { ny: 'concreteDark' } });
+  k.aabb(-42.0, 4.5, 6.4, -39.0, 6.1, 11.6, 'concrete', { faceMats: { py: 'roofSnow', ny: 'concreteDark' } });
+  for (const rx of [-41.2, -40.2, -39.2]) k.trim(0.24, 0.24, 3.1, 'steelDark', rx, 4.26, 9.0);
+  // Row of 4 low dark entrance bollard stubs across the vault mouth (step_16_shot_3.png, render trim so zero snag).
+  for (const bz of [7.5, 8.5, 9.5, 10.5]) k.trim(0.14, 0.44, 0.14, 'steelDark', -39.15, 0, bz);
+  k.flatDecal(2.6, 4.2, 'pave', -40.3, 0.018, 9.0);
+  // Flanking angled sloped concrete buttress walls bearing the twin Soviet stars (step_8.png!).
+  k.aabb(-42.0, 0, 2.0, -39.2, 2.0, 6.4, 'concrete'); // North buttress base
+  k.ramp(-42.0, 2.0, 2.0, -39.2, 5.5, 6.4, '+z', 'concrete', { faceMats: { py: 'roofSnow' } }); // North angled slope
+  k.aabb(-42.0, 0, 11.6, -39.2, 2.0, 16.0, 'concrete'); // South buttress base
+  k.ramp(-42.0, 2.0, 11.6, -39.2, 5.5, 16.0, '-z', 'concrete', { faceMats: { py: 'roofSnow' } }); // South angled slope
+  // Twin dark weathered Soviet stars on the sloped buttress faces (step_8.png).
+  k.wallDecal(1.65, 1.65, 'star', -39.18, 1.55, 4.3, PI / 2, { uv: 'raw', seg: 1 });
+  k.wallDecal(1.65, 1.65, 'star', -39.18, 1.55, 13.7, PI / 2, { uv: 'raw', seg: 1 });
+  // Snow-capped concrete cover pedestal + white wooden pallet out front (step_8.png foreground!).
+  k.aabb(-37.2, 0, 12.6, -35.6, 1.02, 14.3, 'concrete', { faceMats: { py: 'roofSnow' } });
+  k.trim(0.95, 0.55, 0.14, 'planks', -36.4, 1.02, 13.1);
+  k.trim(0.95, 0.12, 0.55, 'planks', -36.4, 1.02, 13.5);
 
   // ---- TWIN HORIZONTAL WHITE FUEL TANKS (Bare Load Screen right-hand cover, C2) ----
   // Unified solid concrete cradle + inter-tank clip so players can't wedge between the tanks.
@@ -786,20 +906,22 @@ function boilerShedAndWestYard(k: MapKit): void {
 // ---------------------------------------------------------------------------------------------
 
 function eastWoodsAndGate(k: MapKit): void {
+  const H = L.eastHill; // 1.0 m elevated East Woods & NE Spawn hillside (step_16_shot_1.png)
   // North-south concrete security retaining wall separating North Building's East Alley from East Woods (x = +13.0).
   // Three wide openings: north (-31.5..-26.5), mid (-19.5..-13.5), south (-6.5..-2.5).
-  k.aabb(12.85, 0, -37.0, 13.15, 2.6, -31.5, 'concrete');
-  k.aabb(12.85, 0, -26.5, 13.15, 2.6, -19.5, 'concrete');
-  k.aabb(12.85, 0, -13.5, 13.15, 2.6, -6.5, 'concrete');
+  k.aabb(12.85, 0, -37.0, 13.15, 2.8, -31.5, 'concrete');
+  k.aabb(12.85, 0, -26.5, 13.15, 2.8, -19.5, 'concrete');
+  k.aabb(12.85, 0, -13.5, 13.15, 2.8, -6.5, 'concrete');
 
-  // Angled white Soviet UAZ utility van in the East Alley mid opening (B3/B4 on gridded_map.png).
-  const vx = 16.4;
+  // Angled white Soviet UAZ utility van seated on the elevated East Woods hillside (B4, y = 1.0).
+  const vx = 19.2;
   const vz = -17.5;
-  k.box(3.8, 1.55, 1.75, 'sedanGrey', vx, 0.38, vz, { ry: -0.72, collide: false, faceMats: { py: 'roofSnow' } });
-  k.box(2.1, 1.9, 2.1, 'clip', vx, 0, vz, { noRender: true, players: true, bullets: true, sight: true });
+  k.box(3.8, 1.55, 1.75, 'sedanGrey', vx, H + 0.38, vz, { ry: -0.72, collide: false, faceMats: { py: 'roofSnow' } });
+  k.box(2.1, 1.9, 2.1, 'clip', vx, H, vz, { noRender: true, players: true, bullets: true, sight: true });
 
-  // NE Guard Shelter flush against the north compound wall (A4: x = +20.5..+27.0, z = -39.0..-35.5).
+  // NE Guard Shelter flush against the north compound wall on the elevated hillside (A4: y0 = 1.0).
   room(k, 20.5, -39.0, 27.0, -35.5, 3.2, 'concrete', {
+    y0: H,
     n: [],
     s: [door(23.75, 2.4, 2.5)],
     w: [door(-37.2, 1.8, 2.5)],
@@ -808,25 +930,31 @@ function eastWoodsAndGate(k: MapKit): void {
     roof: 'roofSnow',
     floor: 'floor',
   });
-  ceilingLamp(k, 23.75, -37.2, 3.2, 8, false);
+  ceilingLamp(k, 23.75, -37.2, H + 3.2, 8, false);
 
-  // ICONIC PRIPYAT STONE MONUMENT ("ПРИПЯТЬ", B4 on gridded_map.png & wiki trivia!).
-  k.aabb(22.2, 0, -11.6, 25.3, 0.32, -5.8, 'concreteDark', { hide: ['ny'] });
-  k.aabb(22.8, 0.32, -10.8, 24.7, 3.0, -6.6, 'concrete', { faceMats: { py: 'roofSnow' } });
-  k.wallDecal(3.2, 1.5, 'pripyat', 22.78, 1.1, -8.7, -PI / 2, { uv: 'raw', seg: 1 });
-  k.wallDecal(3.2, 1.5, 'pripyat', 24.72, 1.1, -8.7, PI / 2, { uv: 'raw', seg: 1 });
+  // ICONIC CANTILEVERED T-SHAPED CONCRETE "ПРИПЯТЬ" MONUMENT WITH SOVIET STAR (step_29_shot_2.png!).
+  k.aabb(21.8, 0, -5.6, 26.2, 0.34, -3.4, 'concreteDark', { hide: ['ny'] }); // Base plinth
+  k.aabb(23.1, 0.34, -5.1, 24.9, 2.35, -3.9, 'concrete'); // Central pedestal column
+  k.aabb(21.2, 2.35, -5.15, 26.8, 3.35, -3.85, 'concrete', { faceMats: { py: 'roofSnow' } }); // Cantilevered horizontal T-bar lintel
+  k.trim(1.0, 0.45, 1.05, 'concreteDark', 22.6, 1.95, -4.5); // West cantilever haunch
+  k.trim(1.0, 0.45, 1.05, 'concreteDark', 25.4, 1.95, -4.5); // East cantilever haunch
+  // Bold "ПРИПЯТЬ" plaques along the cantilevered T-bar + Soviet star on the pedestal (both N & S faces!).
+  k.wallDecal(4.6, 0.85, 'pripyat', 24.0, 2.42, -3.83, 0, { uv: 'raw', seg: 1 });
+  k.wallDecal(4.6, 0.85, 'pripyat', 24.0, 2.42, -5.17, PI, { uv: 'raw', seg: 1 });
+  k.wallDecal(1.1, 1.1, 'star', 24.0, 0.82, -3.88, 0, { uv: 'raw', seg: 1 });
+  k.wallDecal(1.1, 1.1, 'star', 24.0, 0.82, -5.12, PI, { uv: 'raw', seg: 1 });
 
-  // East Woods Guardhouse / Electrical Booth (B4/C4: x = +34.0..+38.0, z = -10.5..-5.0).
-  room(k, 34.0, -10.5, 38.0, -5.0, 3.4, 'brick', {
-    w: [door(-7.75, 1.8, 2.5)],
-    s: [door(36.0, 1.8, 2.5)],
-    n: [win(35.0, 37.0, 1.1, 2.3)],
-    e: [win(-9.0, -6.5, 1.1, 2.3)],
+  // East Woods Guardhouse / Electrical Booth flush against the south hillside edge (x = +34.0..+38.2, z = -11.0..-5.8).
+  room(k, 34.0, -11.0, 38.2, -5.8, 3.6, 'brick', {
+    w: [door(-8.2, 1.8, 2.5)],
+    s: [door(36.1, 1.8, 2.5)],
+    n: [win(35.1, 37.1, 2.0, 3.1)], // Window rises cleanly above the y = 1.0 plateau behind it
+    e: [win(-9.4, -7.2, 1.1, 2.3)],
     inner: 'plaster',
-    roof: 'roofSlate',
+    roof: 'roofSnow',
     floor: 'floor',
   });
-  ceilingLamp(k, 36.0, -7.75, 3.4, 8, true);
+  ceilingLamp(k, 36.1, -8.4, 3.6, 8, true);
 
   // East Checkpoint Gatehouse flush against the SE spur perimeter wall (C5: x = +44.0..+48.5, z = +4.5..+8.0).
   room(k, 44.0, 4.5, 48.5, 8.0, 3.2, 'concrete', {
@@ -842,11 +970,11 @@ function eastWoodsAndGate(k: MapKit): void {
   k.box(0.35, 1.1, 0.35, 'hazard', 44.0, 0, 3.6);
   k.trim(0.12, 0.14, 3.4, 'hazard', 44.0, 1.65, 2.2, { ry: 0.45 });
 
-  // Decorative RC-XD drainage pipe headwall flush against the east fence (wiki trivia!).
-  k.aabb(39.4, 0, -25.8, 40.5, 1.6, -23.4, 'concreteDark');
-  k.cyl(0.55, 1.4, 10, 'steelDark', 39.6, 0.65, -24.6, { axis: 'x', collide: false });
+  // Decorative RC-XD drainage pipe headwall flush against the east fence on the elevated hillside (y = 1.0).
+  k.aabb(39.4, H, -25.8, 40.5, H + 1.6, -23.4, 'concreteDark');
+  k.cyl(0.55, 1.4, 10, 'steelDark', 39.6, H + 0.65, -24.6, { axis: 'x', collide: false });
 
-  // Snowy pines & natural cover rocks across the East Sniper Field (exact groves from gridded_map.png).
+  // Snowy pines & natural cover rocks across the East Sniper Field (elevated NE grove on y = 1.0, SE grove on y = 0).
   const eastPines: [number, number, number][] = [
     [23.5, -28.0, 9.2],
     [28.5, -29.5, 10.4],
@@ -860,19 +988,19 @@ function eastWoodsAndGate(k: MapKit): void {
     [33.5, 22.5, 9.0],
     [22.5, 21.5, 8.6],
   ];
-  for (const [x, z, h] of eastPines) pine(k, x, z, h, 0, true);
+  for (const [x, z, h] of eastPines) pine(k, x, z, h, hillY(x, z), true);
 
-  // Low snow-capped boulders & sandbag firing positions in East Woods (well spaced >= 3 m).
-  k.aabb(18.5, 0, -28.0, 20.8, 1.25, -25.8, 'concreteDark', { faceMats: { py: 'roofSnow' } });
+  // Low snow-capped boulders, crest cover & sandbag firing positions in East Woods (well spaced >= 3 m).
+  k.aabb(18.5, H, -28.0, 20.8, H + 1.25, -25.8, 'concreteDark', { faceMats: { py: 'roofSnow' } });
   k.aabb(29.5, 0, 12.0, 32.0, 1.2, 14.2, 'concreteDark', { faceMats: { py: 'roofSnow' } });
   k.aabb(25.5, 0, 23.0, 28.5, 0.95, 24.0, 'sandbag');
-  crate(k, 19.2, -9.5, 1.2);
-  crate(k, 41.2, -5.8, 1.2);
+  crate(k, 19.2, -13.0, 1.2, H);
+  crate(k, 41.2, -5.8, 1.2, 0);
 
-  lampPost(k, 25.5, -31.8, 5.2, true);
-  lampPost(k, 27.5, -4.5, 5.2, true);
-  lampPost(k, 26.5, 15.0, 5.2, true);
-  lampPost(k, 46.5, -3.5, 5.2, true);
+  lampPost(k, 25.5, -31.8, 5.2, true, H);
+  lampPost(k, 27.5, -4.5, 5.2, true, 0);
+  lampPost(k, 26.5, 15.0, 5.2, true, 0);
+  lampPost(k, 46.5, -3.5, 5.2, true, 0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -894,9 +1022,12 @@ function backdropAndDuga(k: MapKit): void {
   }
   k.trim(0.7, 0.7, 140, 'steelDark', dugaX, dugaH - 0.5, 0);
   k.trim(0.5, 0.5, 140, 'steelDark', dugaX + 0.6, 28, 0);
-  // High-voltage feeder cables sweeping east from Duga into the NW Transformer Compound.
-  for (const z of [-30.2, -22.1, -12.0]) {
+  // High-voltage feeder cables sweeping east from Duga into the NW Transformer Compound & across the East Woods sky (step_8.png & step_16_shot_1.png).
+  for (const z of [-30.2, -22.1, -12.0, 6.0, 12.0]) {
     k.trim(26, 0.08, 0.08, 'steelDark', -55, 14.5, z);
+  }
+  for (const z of [-28.0, -18.0]) {
+    k.trim(46, 0.06, 0.06, 'steelDark', 26, 9.8, z);
   }
 
   // 2. MASSIVE SNOW-COVERED BARREL-VAULTED ARCH HANGAR ROOF outside the West Perimeter (Bird's Eye View).
@@ -924,7 +1055,7 @@ function backdropAndDuga(k: MapKit): void {
     [-54, 28], [-56, -16], [-48, -42],
     [64, -36], [66, -18], [66, 4], [62, 26], [52, 42], [28, 46], [-10, 52], [-46, -52], [16, -54], [44, -52],
   ];
-  for (const [x, z] of ringPines) pine(k, x, z, 10 + hash(x, z) * 6, 0, false);
+  for (const [x, z] of ringPines) pine(k, x, z, 10 + hash(x, z) * 6, hillY(x, z), false);
 
   // 6. Distant snow-capped mountains surrounding the rural valley (closer N/E/S, farther W behind Duga).
   k.backdropRing('mountainsFar', 235, 10, 250, 62, -10, 0.25);
@@ -959,40 +1090,40 @@ export function buildGrid(): MapData {
   ];
   const team0 = team0Coords.map(([x, z]) => sp(x, 0, z, yawTo(x, z, 0, 0)));
 
-  // Team 1 (10 spawns): East Woods & East Checkpoint Gate (facing West / South-West; every pair > 60 m from team 0).
+  // Team 1 (10 spawns): East Woods Hillside (y = 1.0) & East Checkpoint Gate (y = 0, facing West / South-West; every pair > 60 m from team 0).
   const team1Coords: P2[] = [
     [49.5, -2.0], [49.5, 2.0], [45.0, -5.0], [43.0, 0.5], [40.5, -2.5],
     [37.5, -33.0], [33.5, -33.0], [37.5, -23.0], [37.5, -15.5], [30.0, -32.5],
   ];
-  const team1 = team1Coords.map(([x, z]) => sp(x, 0, z, yawTo(x, z, 0, 0)));
+  const team1 = team1Coords.map(([x, z]) => sp(x, hillY(x, z), z, yawTo(x, z, 0, 0)));
 
-  // FFA (18 spawns): spread across every sector + both second-floor overlooks!
+  // FFA (18 spawns): spread across every sector + both second-floor overlooks & elevated East Woods hillside!
   const ffaAt: [number, number, number][] = [
     [-35.0, 0, 34.0], [-44.5, 0, 21.0], [-36.5, 0, 6.0], [-40.0, 0, -10.0],
     [-37.5, 0, -26.0], [-25.5, 0, -24.0], [-16.0, 0, -27.5], [-3.0, 0, -31.0],
-    [-1.0, 0, -14.0], [-3.0, L.upper, -10.5], [10.0, 0, -26.0], [21.5, 0, -32.0],
-    [36.5, 0, -26.0], [46.5, 0, 0.0], [29.0, 0, 4.0], [27.5, 0, 20.5],
+    [-1.0, 0, -14.0], [-3.0, L.upper, -10.5], [10.0, 0, -26.0], [21.5, L.eastHill, -32.0],
+    [36.5, L.eastHill, -26.0], [46.5, 0, 0.0], [29.0, 0, 4.0], [27.5, 0, 20.5],
     [10.0, L.upper, 9.0], [-15.0, 0, 14.0],
   ];
   const ffa = ffaAt.map(([x, y, z]) => sp(x, y, z, yawTo(x, z, 0, 0)));
 
-  // S&D spawns (8 attackers in SW Spawn Bay, 8 defenders in East Woods / East Gate).
+  // S&D spawns (8 attackers in SW Spawn Bay, 8 defenders in East Woods Hillside / East Gate).
   const attackers = team0.slice(0, 8);
   const defendersCoords: P2[] = [
     [37.5, -15.5], [37.5, -23.0], [40.5, -2.5], [45.0, -5.0],
     [49.5, 0.0], [33.5, 4.0], [33.0, 15.0], [28.0, 21.0],
   ];
-  const defenders = defendersCoords.map(([x, z]) => sp(x, 0, z, yawTo(x, z, 0, 0)));
+  const defenders = defendersCoords.map(([x, z]) => sp(x, hillY(x, z), z, yawTo(x, z, 0, 0)));
 
   // ---- Objectives ----
   const P = (id: string, x: number, y: number, z: number, radius: number, team?: 0 | 1): ObjectivePoint =>
     team === undefined ? { id, x, y, z, radius } : { id, x, y, z, radius, team };
 
-  // Domination: A in West Alley beside North Lab, B by Mid Truck (equidistant within ~5%), C in East Woods by Pripyat monument.
+  // Domination: A in West Alley beside North Lab, B by Mid Truck (equidistant within ~5%), C on East Woods hillside above Pripyat monument.
   const dom = [
     P('A', -25.5, 0, -5.0, 3),
     P('B', 2.0, 0, 1.2, 3),
-    P('C', 28.0, 0, -12.0, 3),
+    P('C', 28.0, L.eastHill, -13.5, 3),
   ];
 
   // S&D: A inside North Control Ground Floor, B inside South Office Ground Floor (both > 40 m from attackers).
@@ -1009,7 +1140,7 @@ export function buildGrid(): MapData {
     P('hq4', -15.0, 0, 13.5, 3.0),
     P('hq5', 10.5, 0, 11.5, 3.0),
     P('hq6', -37.5, 0, -26.0, 3.0),
-    P('hq7', 28.0, 0, -12.0, 3.5),
+    P('hq7', 28.0, L.eastHill, -13.5, 3.5),
     P('hq8', -15.0, 0, 29.0, 2.5),
   ];
 
@@ -1065,7 +1196,7 @@ export function buildGrid(): MapData {
     hotspots: [
       hot(2.0, 0, 1.2), // Mid Truck / Dom B
       hot(-25.5, 0, -5.0), // West Alley / Dom A
-      hot(28.0, 0, -12.0), // Pripyat Monument / Dom C
+      hot(28.0, L.eastHill, -13.5), // East Woods Hillside / Dom C
       hot(-37.5, 0, -26.0), // NW Transformer Substation
       hot(-35.5, 0, -12.5), // NW Pump House
       hot(-16.0, 0, -19.0), // North Lab
@@ -1077,7 +1208,8 @@ export function buildGrid(): MapData {
       hot(-2.0, 0, 16.0), // South Central Hall
       hot(10.5, 0, 11.5), // South Office 1F
       hot(10.0, L.upper, 9.0), // South Office 2F Overlook
-      hot(4.5, L.upper, 8.5), // South West Drop Balcony
+      hot(4.2, L.upper, 8.5), // South West Lower Roof Terrace
+      hot(17.7, L.upper, 17.5), // South East Annex Lower Roof Terrace
       hot(-15.0, 0, 29.0), // Boiler Shed
       hot(-35.0, 0, 31.0), // SW Spawn Bay
       hot(46.0, 0, 0.0), // East Checkpoint Gate

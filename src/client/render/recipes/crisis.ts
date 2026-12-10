@@ -1,9 +1,11 @@
 /**
  * Texture recipes for Crisis (`cs_*` ids, see src/shared/maps/crisis.ts): Cuban coastal sand,
  * wet beach shoreline, turquoise Caribbean shallows, weathered coastal bunker concrete, tropical
- * sun-bleached colonial stucco plaster, terracotta clay roof tiles, industrial chimney brick,
- * military camo netting, the Cuban flag, coastal jungle hills backdrop, and the two Caribbean
- * skies (bright coastal day and golden Cuban sunset).
+ * sun-bleached colonial stucco plaster, terracotta clay roof & floor tiles, industrial chimney
+ * brick, coopered-wood water silo staves, horizontal fuel tank skin, military camo netting, white
+ * landing-craft star stencil, Cuban revolutionary wall graffiti, yellow bunker hazard sign,
+ * industrial steel grid windows, the Cuban flag, coastal jungle hills backdrop, and the two
+ * Caribbean skies (bright coastal day and golden Cuban sunset).
  * Photos: existing Poly Haven CC0 set in assets/textures (no new downloads).
  */
 import { blotch, grain, streaks, type Rand } from '../developer';
@@ -300,6 +302,239 @@ registerTexture('cs_flag', {
     }
   },
   photo: 'small',
+});
+
+/** Weathered white five-point US military star stencil for the beached amphibious landing craft. */
+registerTexture('cs_whiteStar', {
+  w: 64,
+  h: 64,
+  wrap: false,
+  posterize: false,
+  draw(g, w, h, R) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(232,228,214,.92)';
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 10 : 25;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const px = w / 2 + Math.cos(a) * r;
+      const py = h / 2 + Math.sin(a) * r;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+    // Subtle paint wear chips over the star.
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 24; i++) {
+      g.fillStyle = `rgba(0,0,0,${R.rr(0.18, 0.45)})`;
+      g.fillRect(R.rr(10, 54), R.rr(10, 54), R.rr(1, 3), R.rr(1, 3));
+    }
+    g.globalCompositeOperation = 'source-over';
+  },
+  photo: 'none',
+});
+
+/** Sun-faded Cuban colonial wall graffiti ("REVOLUCION SI") for Main HQ exterior plaster. */
+registerTexture('cs_graffiti', {
+  w: 192,
+  h: 48,
+  wrap: false,
+  posterize: false,
+  draw(g, w, h, R) {
+    g.clearRect(0, 0, w, h);
+    g.save();
+    g.translate(w / 2, h / 2 + 4);
+    g.rotate(-0.025);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'bold 21px monospace';
+    g.fillStyle = 'rgba(46,36,28,.82)';
+    g.fillText('REVOLUCION SI', 0, 0);
+    // Hand-painted underline brush stroke.
+    g.fillStyle = 'rgba(132,38,30,.72)';
+    g.fillRect(-74, 13, 148, 3);
+    g.restore();
+    // Weathering scuffs.
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 42; i++) {
+      g.fillStyle = `rgba(0,0,0,${R.rr(0.15, 0.42)})`;
+      g.fillRect(R.rr(8, w - 8), R.rr(8, h - 8), R.rr(1, 4), R.rr(1, 3));
+    }
+    g.globalCompositeOperation = 'source-over';
+  },
+  photo: 'none',
+});
+
+/** Cracked weathered Cuban terracotta clay floor tiles (Main 2F Cuban HQ interior). */
+registerTexture('cs_terracottaFloor', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#8e5a42', 0.08);
+    const s = w / 4;
+    for (let ry = 0; ry < 4; ry++) {
+      for (let rx = 0; rx < 4; rx++) {
+        const k = R.rr(0.84, 1.12);
+        g.fillStyle = `rgb(${(142 * k) | 0},${(84 * k) | 0},${(60 * k) | 0})`;
+        g.fillRect(rx * s + 1, ry * s + 1, s - 2, s - 2);
+      }
+    }
+    g.fillStyle = 'rgba(38,26,20,.65)';
+    for (let i = 0; i < w; i += s) {
+      g.fillRect(i, 0, 1, h);
+      g.fillRect(0, i, w, 1);
+    }
+    blotch(g, R, w, h, 10, '#5a4234', 0.35, 3, 10);
+  },
+  photos: ['stone_tiles'],
+  photo: (c) =>
+    c.fromPhoto('stone_tiles', {
+      filter: 'sepia(.78) saturate(1.35) hue-rotate(-18deg) brightness(.74) contrast(1.14)',
+      over: (g, w, h) => {
+        g.strokeStyle = 'rgba(32,20,14,.42)';
+        g.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          const p = (i * w) / 4;
+          g.beginPath();
+          g.moveTo(p, 0);
+          g.lineTo(p, h);
+          g.moveTo(0, p);
+          g.lineTo(w, p);
+          g.stroke();
+        }
+        g.filter = 'blur(6px)';
+        for (let i = 0; i < 14; i++) {
+          g.fillStyle = `rgba(92,72,56,${c.rr(0.14, 0.28)})`;
+          g.beginPath();
+          g.ellipse(c.rr(0, w), c.rr(0, h), c.rr(16, 54), c.rr(12, 40), c.rr(0, 3), 0, 7);
+          g.fill();
+        }
+        g.filter = 'none';
+      },
+    }),
+});
+
+/** Coopered weathered wooden barrel staves bound with dark riveted iron hoops (Water Silo). */
+registerTexture('cs_woodSilo', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#7c6448', 0.09);
+    // Vertical coopered wooden staves.
+    for (let x = 0; x < w; x += 4) {
+      const k = R.rr(0.82, 1.14);
+      g.fillStyle = `rgb(${(118 * k) | 0},${(96 * k) | 0},${(70 * k) | 0})`;
+      g.fillRect(x, 0, 3, h);
+      g.fillStyle = 'rgba(32,24,16,.65)';
+      g.fillRect(x + 3, 0, 1, h);
+    }
+    // Horizontal rusted iron tension hoops.
+    for (const y of [10, 26, 42, 56]) {
+      g.fillStyle = '#36322e';
+      g.fillRect(0, y, w, 3);
+      g.fillStyle = 'rgba(134,76,48,.48)';
+      g.fillRect(0, y + 2, w, 1);
+    }
+    streaks(g, R, w, 0, 12, 34, 0.25, '30,26,18');
+  },
+  photos: ['weathered_plank_siding'],
+  photo: (c) =>
+    c.fromPhoto('weathered_plank_siding', {
+      filter: 'sepia(.42) saturate(.82) brightness(.78) contrast(1.16)',
+      over: (g, w, h) => {
+        // Vertical stave seams + dark iron tension hoops across the silo.
+        g.fillStyle = 'rgba(24,18,12,.45)';
+        for (let x = 0; x < w; x += w / 16) g.fillRect(x, 0, 2, h);
+        for (const frac of [0.16, 0.4, 0.64, 0.86]) {
+          const y = h * frac;
+          g.fillStyle = 'rgba(42,38,34,.92)';
+          g.fillRect(0, y, w, h * 0.036);
+          g.fillStyle = 'rgba(124,68,42,.55)';
+          g.fillRect(0, y + h * 0.036, w, h * 0.012);
+        }
+        streaks(g, c, w, 0, 22, h * 0.6, 0.24, '28,24,18');
+      },
+    }),
+});
+
+/** Weathered pale industrial metal plating for the horizontal cylindrical fuel tank. */
+registerTexture('cs_fuelTank', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#a6a49a', 0.07);
+    blotch(g, R, w, h, 10, '#7c624a', 0.35, 3, 10);
+    g.fillStyle = 'rgba(48,46,44,.5)';
+    g.fillRect(0, 20, w, 1);
+    g.fillRect(0, 44, w, 1);
+    streaks(g, R, w, 0, 10, 28, 0.28, '94,58,36');
+  },
+  photos: ['rusty_painted_metal'],
+  photo: (c) =>
+    c.fromPhoto('rusty_painted_metal', {
+      filter: 'saturate(.45) sepia(.22) brightness(1.06) contrast(1.04)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(44,42,40,.42)';
+        g.fillRect(0, h * 0.33, w, 3);
+        g.fillRect(0, h * 0.67, w, 3);
+        streaks(g, c, w, 0, 16, h * 0.45, 0.22, '104,62,38');
+      },
+    }),
+});
+
+/** Yellow-and-black triangular hazard warning placard for Central Bunker barred bays. */
+registerTexture('cs_hazardSign', {
+  w: 48,
+  h: 48,
+  wrap: false,
+  draw(g, w, h, R) {
+    g.fillStyle = '#3c3e3a';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d4a624';
+    g.beginPath();
+    g.moveTo(w / 2, 5);
+    g.lineTo(w - 5, h - 6);
+    g.lineTo(5, h - 6);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#1e1c18';
+    g.lineWidth = 3;
+    g.stroke();
+    g.fillStyle = '#1e1c18';
+    g.fillRect(w / 2 - 2, 16, 4, 14);
+    g.fillRect(w / 2 - 2, 33, 4, 4);
+    blotch(g, R, w, h, 8, '#5a4e32', 0.25, 2, 6);
+  },
+  photo: 'small',
+});
+
+/** Weathered industrial steel mullion grid window / wire-mesh frame (alpha cut-out). */
+registerTexture('cs_gridWindow', {
+  w: 64,
+  h: 64,
+  wrap: false,
+  posterize: false,
+  draw(g, w, h, R) {
+    g.clearRect(0, 0, w, h);
+    // Faint dusty translucent glass glint in select panes.
+    g.fillStyle = 'rgba(136,154,158,.14)';
+    g.fillRect(2, 2, w - 4, h - 4);
+    // Heavy outer rusted iron frame.
+    g.strokeStyle = '#383632';
+    g.lineWidth = 4;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    // Mullion grid bars.
+    g.fillStyle = '#423c36';
+    for (let x = 16; x < w; x += 16) g.fillRect(x - 1, 2, 2, h - 4);
+    for (let y = 16; y < h; y += 16) g.fillRect(2, y - 1, w - 4, 2);
+    // Rust flecks on bars.
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = 'rgba(126,72,44,.55)';
+      g.fillRect(R.rr(0, w), R.rr(0, h), 2, 2);
+    }
+  },
+  photo: 'none',
 });
 
 /** Distant lush Cuban coastal hills silhouette (alpha cut-out backdrop ring). */
