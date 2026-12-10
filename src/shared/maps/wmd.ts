@@ -8,24 +8,29 @@
  * at overhead pixel (256, 256)). Metres, +x east, +z south (north is up on the BO1 overhead), yaw 0
  * faces north (-z).
  *
- *   North Compound    A3–A4 (team 0 spawn): the Pump House, circular Silo Base, north snow yard,
- *                     twin tall silos "1" & "2" towering outside the NE fence, overhead steam pipe
+ *   North Compound    A3–A4 (team 0 spawn): concrete blast walls with bent yellow pipe, overhead
+ *                     pipe bridge, Pump House, circular Silo Base, north snow yard, twin tall silos
+ *                     "1" & "2" towering outside the NE fence
  *   NW Warehouse      B2: snow-roofed industrial bay flanking the north-west corner
- *   West Catwalk      B2–C2: elevated steel pipe bridge (y 3.4) with east stairs, linked south into
- *                     the two-storey West Guardhouse sniper tower overlooking mid
- *   West Loading Bay  C1: snowy loading yard, shipping container, covered dock bay; freight railway
- *                     running north-south outside the west fence
- *   Central Processing C3: the iconic two-storey blue-corrugated Steam Hall with twin giant vats and
- *                     smokestacks "4" & "3" rising through the pitched snow roof, exterior west
- *                     stairs and interior east stairs to the upper walkway (y 3.6), space capsule
- *   Curved Rail Track B3–C4–D3: sweeping muddy-snowy railway loop curving around Central Processing
- *   East Wing "2"     C4–C5: two-storey brick & concrete warehouse with upper sniper gallery (y 3.6)
- *                     and C4 covered loading dock looking west over the curved road and mid
- *   Building 3        D2–D3: long two-storey pitched brown-roofed warehouse ("3" on east gable) with
- *                     exterior west stairs and interior east stairs to the north-facing upper balcony
- *   SE Shed & Yard    D3–D4: semi-open corrugated brown garage shed, SE Pump Room, snow flank yard
- *   South Compound    E2–E4 (team 1 spawn): white-roofed South Command Hall with rooftop HVAC units,
- *                     wide SE spawn plaza and SW flank yard
+ *   West Catwalk      B2–C2: elevated steel pipe bridge (y 3.4) with yellow safety railings & east
+ *                     stairs, linked south into the two-storey West Guardhouse & snowy C2 deck
+ *   West Loading Dock C1: raised concrete loading dock (y 0.85) with black-and-yellow hazard curb,
+ *                     shipping container, covered dock bay; freight railway outside the west fence
+ *   Central Processing C3: the iconic two-storey blue-corrugated rail & boiler hall with twin massive
+ *                     ringed smokestacks "4" & "3" above the pitched snow roof, open 1F recessed
+ *                     rail floor & consoles, 2F diamond-plate catwalk with yellow railings (y 3.6)
+ *   Curved Rail Road  B3–C4–D3: sweeping muddy-snowy railway loop with flatbed cable-reel truck,
+ *                     weathered wooden fence gap & thick yellow overhead pipe from Building "3"
+ *   East Wing "2"     C4–C5: two-storey brick & concrete sniper building with ringed "2", low north
+ *                     utility shed with AC unit, stacked twin horizontal fuel tanks, and walkable
+ *                     C4 roofed loading deck (y 3.6) beneath the thick rusted overhead pipe
+ *   Building 3        D2–D3: brown gabled rail-trench warehouse ("3" & AC unit on east gable,
+ *                     rooftop dormer cupola, open 1F recessed rails & barrel platform, 2F balcony)
+ *   Sniper Catwalk    D3–D4: elevated metal-grating sniper catwalk & torn-roof conveyor bridge
+ *                     (y 3.6) with open pass-through underneath, linking SE stairs & South Hall 2F
+ *   South Command     E2–E4 (team 1 spawn): two-storey white-roofed South Command Hall with rooftop
+ *                     HVAC units, yellow-railed interior stairs to 2F (y 3.6) opening onto the
+ *                     D3–D4 Sniper Catwalk, and wide E4 spawn plaza
  */
 import type { Vec3 } from '../math';
 import { MapKit, yawTo, type Hole } from './bo-kit';
@@ -100,9 +105,15 @@ const MATERIALS: Record<string, MaterialDef> = {
   pipe: { texture: 'rust_pipe', uvMul: [1 / 2.2, 1 / 2.2] },
   pipeYellow: { texture: 'rust_pipe', tint: 0xd4a45a, uvMul: [1 / 2.2, 1 / 2.2] },
   grate: { texture: 'sm_grate', uvMul: [1 / 1.6, 1 / 1.6] },
+  diamondPlate: { texture: 'wm_diamondPlate', uvMul: [1 / 2, 1 / 2] },
+  indoorRails: { texture: 'wm_indoorRails', uvMul: [1 / 2.2, 1 / 2.2] },
+  dockCurb: { texture: 'wm_dockCurb', uvMul: [1 / 2.4, 1 / 0.85] },
+  woodFence: { texture: 'wm_woodFence', uvMul: [1 / 2.4, 1 / 2.4] },
   rail: { texture: 'sm_rail', side: 'double', uvMul: [1 / 1.2, 1 / 1.1] },
+  railYellow: { texture: 'wm_railYellow', side: 'double', uvMul: [1 / 1.2, 1 / 1.1] },
   stairs: { texture: 'rust_stairs', tint: 0x9aa4ae, uvMul: [1 / 1.2, 1 / 1.2] },
   glass: { texture: 'bo_glass', tint: 0xb2c4d0, emissive: 0.14 },
+  glassWarm: { texture: 'bo_glass', tint: 0xe2b682, emissive: 0.28 },
   console: { texture: 'sm_console', uvMul: [1 / 2, 1 / 1] },
   screens: { texture: 'sm_screens', emissive: 0.55 },
   crate: { texture: 'crate', uvMul: [1 / 1.2, 1 / 1.2] },
@@ -123,6 +134,8 @@ const MATERIALS: Record<string, MaterialDef> = {
   num2: { texture: 'wm_siloNum2', side: 'double' },
   num3: { texture: 'wm_siloNum3', side: 'double' },
   num4: { texture: 'wm_siloNum4', side: 'double' },
+  bldgNum3: { texture: 'wm_bldgNum3', side: 'double' },
+  wingNum2: { texture: 'wm_wingNum2', side: 'double' },
   pine: { texture: 'sm_pine', side: 'double' },
   mountains: { texture: 'sm_mountains', side: 'double', fog: false, tint: 0xd6dce4 },
   mountainsFar: { texture: 'sm_mountains', side: 'double', fog: false, tint: 0xb6c0cc },
@@ -241,11 +254,11 @@ function room(k: MapKit, x0: number, z0: number, x1: number, z1: number, h: numb
 }
 
 /** Railing card along a line with optional waist-high player-only clip. */
-function railing(k: MapKit, ax: number, az: number, bx: number, bz: number, y = 0, h = 1.0, clip = false): void {
+function railing(k: MapKit, ax: number, az: number, bx: number, bz: number, y = 0, h = 1.0, clip = false, mat: 'rail' | 'railYellow' = 'rail'): void {
   const len = Math.hypot(bx - ax, bz - az);
   if (len < 0.1) return;
   const ry = Math.atan2(-(bz - az), bx - ax);
-  k.wallDecal(len, h, 'rail', (ax + bx) / 2, y, (az + bz) / 2, ry, { seg: Math.max(1, Math.round(len / 3)) });
+  k.wallDecal(len, h, mat, (ax + bx) / 2, y, (az + bz) / 2, ry, { seg: Math.max(1, Math.round(len / 3)) });
   if (clip) k.aabb(Math.min(ax, bx) - 0.06, y, Math.min(az, bz) - 0.06, Math.max(ax, bx) + 0.06, y + h, Math.max(az, bz) + 0.06, 'clip', { noRender: true, players: true, bullets: false, sight: false, tag: 'rail' });
 }
 
@@ -421,13 +434,28 @@ function northCompound(k: MapKit): void {
     k.trim(1.3, 0.22, 0.28, 'steelDark', pipeX, 4.45, pz(py));
   }
 
+  // A3/B3 North Spawn Road high concrete blast wall & overhead pipe bridge (BO1 opening tour shot).
+  k.aabb(-10.16, 0, -54.8, -9.76, 3.8, -35.2, 'concreteDark');
+  for (const bz of [-51.0, -45.0, -39.0]) k.trim(0.28, 3.8, 0.5, 'concrete', -9.62, 0, bz);
+  // Overhead steel pipe bridge spanning the A3/B3 road from the west blast wall to Pump House.
+  k.trim(6.8, 0.34, 1.4, 'steelDark', -6.6, 4.55, -43.5);
+  k.cyl(0.36, 7.2, 8, 'pipe', -6.6, 5.18, -43.15, { axis: 'x', collide: false });
+  k.cyl(0.28, 7.2, 8, 'pipeYellow', -6.6, 5.12, -43.85, { axis: 'x', collide: false });
+  railing(k, -9.8, -44.1, -3.4, -44.1, 4.88, 0.9, false, 'rail');
+
+  // A4 North Silo Yard concrete blast wall with yellow horizontal pipe bending 90 deg into the snow.
+  k.aabb(15.8, 0, -50.12, 24.4, 3.4, -49.72, 'concreteDark');
+  k.cyl(0.2, 6.2, 8, 'pipeYellow', 19.0, 1.55, -49.45, { axis: 'x', collide: false });
+  k.cyl(0.2, 1.6, 8, 'pipeYellow', 22.1, 0.8, -49.45, { axis: 'y', collide: false });
+  k.trim(0.46, 0.46, 0.46, 'steelDark', 22.1, 1.35, -49.45);
+
   lampPost(k, px(234), pz(68));
   lampPost(k, px(304), pz(104));
   lampPost(k, px(374), pz(140));
 }
 
 // ---------------------------------------------------------------------------------------------
-// Zone B: NW Warehouse (B2), West Catwalk/Bridge, West Guardhouse (C2), West Loading Bay (C1)
+// Zone B: NW Warehouse (B2), West Catwalk/Bridge, West Guardhouse (C2), West Loading Dock (C1)
 // ---------------------------------------------------------------------------------------------
 
 function westZone(k: MapKit): void {
@@ -467,16 +495,16 @@ function westZone(k: MapKit): void {
   // Overhead dark steam pipe running parallel beside the bridge.
   k.cyl(0.32, brX1 - brX0 + 8, 8, 'pipe', (brX0 + brX1) / 2 + 2, L.bridge + 1.8, brZ0 - 0.5, { axis: 'x', collide: false });
   // East stairs climbing west (-x) from ground x = -9.6 up to bridge x = -15.6 (run 6.0 m for 3.4 m rise).
-  k.stairs(-15.6, 0, brZ0 + 0.15, -9.6, L.bridge, brZ1 - 0.15, '-x', 'stairs', 15);
-  // Railings along bridge (leaving open south-west link to Guardhouse and an east drop gap).
-  railing(k, brX0, brZ0, brX1, brZ0, L.bridge, 1.0, true);
-  railing(k, brX0, brZ1, -26.8, brZ1, L.bridge, 1.0, true);
-  railing(k, -24.0, brZ1, -18.2, brZ1, L.bridge, 1.0, true);
+  k.stairs(-15.6, 0, brZ0 + 0.15, -9.6, L.bridge, brZ1 - 0.15, '-x', 'stairs', 14);
+  // Yellow tubular safety railings along bridge (leaving open south-west link to Guardhouse & east drop gap).
+  railing(k, brX0, brZ0, brX1, brZ0, L.bridge, 1.0, true, 'railYellow');
+  railing(k, brX0, brZ1, -26.8, brZ1, L.bridge, 1.0, true, 'railYellow');
+  railing(k, -24.0, brZ1, -18.2, brZ1, L.bridge, 1.0, true, 'railYellow');
 
   // Connector catwalk from Bridge south into West Guardhouse upper level (x = -26.8..-24.0, z = -19.8..-17.28).
   k.aabb(-26.8, L.bridge - 0.25, brZ1, -24.0, L.bridge, pz(192), 'grate', { faceMats: { ny: 'steelDark' } });
-  railing(k, -26.8, brZ1, -26.8, pz(192), L.bridge, 1.0, true);
-  railing(k, -24.0, brZ1, -24.0, pz(192), L.bridge, 1.0, true);
+  railing(k, -26.8, brZ1, -26.8, pz(192), L.bridge, 1.0, true, 'railYellow');
+  railing(k, -24.0, brZ1, -24.0, pz(192), L.bridge, 1.0, true, 'railYellow');
 
   // West Guardhouse / Two-Storey Sniper Building (C2): L-shaped block at x=140..186, y=192..246.
   const ghX0 = px(140); // -31.32
@@ -497,39 +525,46 @@ function westZone(k: MapKit): void {
   ceilingLamp(k, (ghX0 + ghX1) / 2, (ghZ0 + ghZ1) / 2, L.bridge - 0.25, 8);
   ceilingLamp(k, (ghX0 + ghX1) / 2, (ghZ0 + ghZ1) / 2, ghH, 8);
 
-  // South Sniper Wing / Raised Deck of C2 (x = -24.2..-18.9, z = -8.64..-2.70):
-  // Ground floor open garage/shelter, walkable upper grated balcony at y = L.bridge (3.4) with clear drop edge!
-  const swX0 = -24.2;
+  // South Snowy Rooftop Deck of C2 (x = -24.8..-18.9, z = -8.64..-2.70):
+  // Accessed via C2 upper south doorway; snowy deck wrapped with iconic yellow tubular railings facing corrugated roof.
+  const swX0 = -24.8;
   const swZ1 = pz(246); // -2.70
-  k.aabb(swX0, L.bridge - 0.25, ghZ1, ghX1, L.bridge, swZ1, 'grate', { faceMats: { ny: 'steelDark' } });
+  k.aabb(swX0, L.bridge - 0.25, ghZ1, ghX1, L.bridge, swZ1, 'concreteDark', { faceMats: { py: 'roofSnow', ny: 'ceiling' } });
   for (const x of [swX0 + 0.2, ghX1 - 0.2]) k.box(0.28, L.bridge - 0.25, 0.28, 'steelDark', x, 0, swZ1 - 0.2);
-  // Waist-high cover wall on east side of upper deck + open drop-off on south/west edge.
-  k.aabb(ghX1 - 0.25, L.bridge, ghZ1, ghX1, L.bridge + 1.05, swZ1 - 1.8, 'concreteDark');
-  railing(k, swX0, ghZ1, swX0, swZ1 - 2.0, L.bridge, 1.0, true);
+  // Yellow tubular railings along west & south-west edge, low east cover wall, open drop-off on SE corner.
+  k.aabb(ghX1 - 0.25, L.bridge, ghZ1, ghX1, L.bridge + 1.05, swZ1 - 2.0, 'concreteDark');
+  railing(k, swX0, ghZ1, swX0, swZ1, L.bridge, 1.0, true, 'railYellow');
+  railing(k, swX0, swZ1, -21.6, swZ1, L.bridge, 1.0, true, 'railYellow');
 
-  // West Loading Bay & Yard (C1): container + south covered loading bay flush on south outline (z = pz(290) = +9.18).
+  // West Loading Dock & Yard (C1): container + raised 0.85 m concrete loading dock with black-and-yellow hazard curb!
   k.aabb(px(122), 0, pz(240), px(146), 2.55, pz(250), 'container0'); // 6.48 x 2.70 m container
   const dkX0 = px(102); // -41.58
   const dkX1 = px(142); // -30.78 (flush on east corner)
   const dkZ0 = pz(266); // +2.70
   const dkZ1 = pz(290); // +9.18 (flush on south outline)
-  room(k, dkX0, dkZ0, dkX1, dkZ1, 3.8, 'corrDark', {
-    n: [{ a0: dkX0 + 1.6, a1: dkX1 - 1.6, y0: 0, y1: 3.0 }], // wide open loading bay
-    s: [],
-    w: [door((dkZ0 + dkZ1) / 2, 2.2)],
-    e: [],
-    inner: 'corr',
-    floor: 'floor',
-  });
-  crate(k, dkX0 + 2.0, dkZ1 - 1.2, 1.2);
-  barrels(k, [[dkX1 - 1.4, dkZ1 - 1.2], [dkX1 - 2.1, dkZ1 - 1.4]], 'barrelRed');
+  const dockH = 0.85;
+  // Raised concrete loading dock apron with black-and-yellow hazard top curb + smooth west & NE ramps (zero traps!).
+  k.aabb(dkX0, 0, 0.0, dkX1, dockH, dkZ0, 'dockCurb', { faceMats: { py: 'roofSnow' }, hide: ['ny'] });
+  k.ramp(dkX0 - 2.2, 0, 0.2, dkX0, dockH, 2.5, '+x', 'concreteDark', { faceMats: { py: 'roofSnow' }, hide: ['ny'] });
+  k.ramp(-33.4, 0, -2.2, -31.0, dockH, 0.0, '+z', 'concreteDark', { faceMats: { py: 'roofSnow' }, hide: ['ny'] });
+  // Covered Loading Bay raised to dockH = 0.85 with solid snow roof and west exit ramp.
+  k.aabb(dkX0, 0, dkZ0, dkX1, dockH, dkZ1, 'concreteDark', { faceMats: { py: 'floor' }, hide: ['ny'] });
+  k.ramp(dkX0 - 2.2, 0, 4.8, dkX0, dockH, 7.1, '+x', 'concreteDark', { faceMats: { py: 'roofSnow' }, hide: ['ny'] });
+  k.wall('x', dkX0, dkX1, dkZ0 + T / 2, dockH, 3.8, T, 'corrDark', [{ a0: dkX0 + 1.8, a1: dkX1 - 1.8, y0: 0, y1: 3.0 }], { faceMats: { pz: 'corr' } });
+  k.wall('x', dkX0, dkX1, dkZ1 - T / 2, dockH, 3.8, T, 'corrDark', [], { faceMats: { nz: 'corr' } });
+  k.wall('z', dkZ0 + T, dkZ1 - T, dkX0 + T / 2, dockH, 3.8, T, 'corrDark', [door((dkZ0 + dkZ1) / 2, 2.2, 2.6)], { faceMats: { px: 'corr' } });
+  k.wall('z', dkZ0 + T, dkZ1 - T, dkX1 - T / 2, dockH, 3.8, T, 'corrDark', [], { faceMats: { nx: 'corr' } });
+  k.aabb(dkX0 - 0.15, dockH + 3.8, dkZ0 - 0.15, dkX1 + 0.15, dockH + 4.05, dkZ1 + 0.15, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  crate(k, dkX0 + 2.0, dkZ1 - 1.2, 1.2, dockH);
+  k.cyl(0.32, 0.94, 8, 'barrelRed', dkX1 - 1.4, dockH + 0.47, dkZ1 - 1.2);
+  k.cyl(0.32, 0.94, 8, 'barrelRed', dkX1 - 2.1, dockH + 0.47, dkZ1 - 1.4);
   k.aabb(px(92), 0, pz(228), px(98), 1.0, pz(242), 'sandbag');
   lampPost(k, px(112), pz(220));
   lampPost(k, px(152), pz(262));
 }
 
 // ---------------------------------------------------------------------------------------------
-// Zone C: Central Processing / Steam Hall (C3) — Iconic Heart of WMD
+// Zone C: Central Processing / Rail & Boiler Hall (C3) — Iconic Heart of WMD
 // ---------------------------------------------------------------------------------------------
 
 function centralProcessing(k: MapKit): void {
@@ -567,6 +602,7 @@ function centralProcessing(k: MapKit): void {
   });
 
   // Main Central Processing Hall walls (blue-grey corrugated exterior, industrial panel interior).
+  // Features both upper & lower clerestory window banks (BO1 Bare Load Screen!).
   const nwHoles: Hole[] = [
     { a0: nvX0 + T, a1: nvX1 - T, y0: 0, y1: 3.3 }, // opening to North Vestibule
     door(x0 + 4.4, 2.2),
@@ -578,6 +614,7 @@ function centralProcessing(k: MapKit): void {
   const swHoles: Hole[] = [
     { a0: swX0 + T, a1: swX1 - T, y0: 0, y1: 3.3 }, // opening to South Wing
     door(x1 - 4.4, 2.4, 2.8),
+    win(x1 - 9.2, x1 - 6.6, 1.2, 2.5),
     win(x0 + 1.5, x0 + 5.2, U + 0.9, U + 2.5),
     win(-6.5, 1.5, U + 0.9, U + 2.5),
     win(x1 - 8.0, x1 - 1.5, U + 0.9, U + 2.5),
@@ -591,7 +628,8 @@ function centralProcessing(k: MapKit): void {
   const ewHoles: Hole[] = [
     door(-12.2, 2.6, 2.8), // wide rolling bay door onto Curved Rail Track
     door(-4.6, 2.6, 2.8),
-    win(-15.2, -9.8, U + 0.9, U + 2.5), // sniper windows facing East Wing & Curved Road
+    win(-10.0, -7.0, 1.2, 2.5), // lower clerestory window between bay doors (Load Screen!)
+    win(-15.2, -9.8, U + 0.9, U + 2.5), // upper sniper windows facing East Wing & Curved Road
     win(-7.6, -2.0, U + 0.9, U + 2.5),
   ];
   k.wall('x', x0, x1, z0 + T / 2, 0, H, T, 'blueCorr', nwHoles, { faceMats: { pz: 'panel' } });
@@ -600,83 +638,97 @@ function centralProcessing(k: MapKit): void {
   k.wall('z', z0 + T, z1 - T, x1 - T / 2, 0, H, T, 'blueCorr', ewHoles, { faceMats: { nx: 'panel' } });
   k.flatDecal(x1 - x0 - 2 * T - 0.04, z1 - z0 - 2 * T - 0.04, 'floor', (x0 + x1) / 2, 0.015, (z0 + z1) / 2, { seg: 6 });
 
+  // Open 1F industrial recessed rail track running cleanly east-west across the hall (BO1 tour shot).
+  k.flatDecal(2.5, 22.8, 'indoorRails', -0.8, 0.022, -8.8, { ry: PI / 2, seg: 6 });
+
   // Stepped pitched snow-covered roof (signature silhouette on Bird's Eye View & Load Screen).
   k.aabb(x0 - 0.2, H, z0 - 0.2, x1 + 0.2, H + 0.3, z1 + 0.2, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   k.aabb(x0 + 1.8, H + 0.3, z0 + 2.2, x1 - 1.8, H + 1.3, z1 - 2.2, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   k.aabb(x0 + 4.4, H + 1.3, z0 + 5.0, x1 - 4.4, H + 2.2, z1 - 5.0, 'roofSnow', { faceMats: { ny: 'ceiling' } });
 
-  // TWO GIANT CIRCULAR STEAM VATS & SMOKESTACKS ("4" and "3") traced at (253, 218) & (276, 218).
-  const vats: [number, number, string][] = [
+  // Sloped snow-covered mid-level awning on the east facade (Load Screen!) & NE overhead hoist beam.
+  k.ramp(x1, 3.2, -16.8, x1 + 1.15, 4.1, -0.4, '-x', 'roofSnow', { collide: false, faceMats: { ny: 'steelDark' } });
+  k.trim(1.8, 0.18, 0.22, 'steelDark', x1 + 0.9, 6.2, -16.2); // NE overhead hoist I-beam
+  k.trim(0.08, 2.2, 0.08, 'steelDark', x1 + 1.65, 4.0, -16.2); // hanging hoist chain
+
+  // TWIN MASSIVE RINGED SMOKESTACKS ("4" and "3") rising proudly ABOVE the pitched snow roof!
+  // Ground floor beneath is now completely open (matching real BO1 open rail/boiler hall!).
+  const stacks: [number, number, string][] = [
     [px(253), pz(218), 'num4'],
     [px(276), pz(218), 'num3'],
   ];
-  for (const [vx, vz, numMat] of vats) {
-    // Ground-to-roof pressurized chemical vat core (radius 2.0 m -> 2.21 m aisle between them!).
-    k.cyl(2.0, H, 14, 'novaTank', vx, H / 2, vz);
-    // Giant concrete smokestack rising straight through the snow roof up to y = 21 m!
-    k.cyl(1.85, 13.4, 14, 'silo', vx, H + 6.7, vz, { collide: false });
-    k.cyl(1.92, 1.2, 14, 'steelDark', vx, H + 7.2, vz, { collide: false });
-    // Stenciled "4" and "3" ringed numbers facing south & east (just like the loading screen!).
-    k.wallDecal(2.6, 2.6, numMat, vx, H + 9.4, vz + 1.92, 0, { uv: 'raw', seg: 1 });
-    k.wallDecal(2.6, 2.6, numMat, vx + 1.92, H + 9.4, vz, PI / 2, { uv: 'raw', seg: 1 });
+  for (const [vx, vz, numMat] of stacks) {
+    k.cyl(1.85, 13.8, 14, 'silo', vx, H + 6.9, vz, { collide: false });
+    k.cyl(1.94, 1.3, 14, 'steelDark', vx, H + 7.2, vz, { collide: false });
+    k.cyl(1.92, 0.6, 14, 'steelDark', vx, H + 13.4, vz, { collide: false });
+    // Stenciled ringed "4" and "3" facing south & east (just like the loading screen!).
+    k.wallDecal(2.6, 2.6, numMat, vx, H + 9.6, vz + 1.92, 0, { uv: 'raw', seg: 1 });
+    k.wallDecal(2.6, 2.6, numMat, vx + 1.92, H + 9.6, vz, PI / 2, { uv: 'raw', seg: 1 });
+    // Diagonal guy-wire struts bracing each stack down toward the roof.
+    k.trim(0.08, 7.6, 0.08, 'steelDark', vx - 2.3, H + 2.6, vz + 2.3, { ry: PI / 4 });
+    k.trim(0.08, 7.6, 0.08, 'steelDark', vx + 2.3, H + 2.6, vz - 2.3, { ry: PI / 4 });
   }
 
-  // Upper Perimeter Catwalk / Mezzanine at y = U (3.6 m):
-  // West gallery (x0+T .. -7.6), North gallery (z0+T .. -13.6), South gallery (-4.2 .. z1-T), East gallery (+8.6 .. x1-T).
-  // Leaves a dramatic open central atrium around the twin vats so upper & lower floors fight each other!
+  // 2F Diamond-Plate Perimeter Catwalk at y = U (3.6 m) with iconic yellow safety railings!
   const slabB = U - 0.25;
-  k.aabb(x0 + T, slabB, z0 + T, -7.6, U, z1 - T, 'grate', { faceMats: { ny: 'steelDark' } }); // West gallery
-  k.aabb(-7.6, slabB, z0 + T, x1 - T, U, -13.6, 'grate', { faceMats: { ny: 'steelDark' } }); // North gallery
-  k.aabb(-7.6, slabB, -4.0, x1 - T, U, z1 - T, 'grate', { faceMats: { ny: 'steelDark' } }); // South gallery
-  k.aabb(8.8, slabB, -13.6, x1 - T, U, -4.0, 'grate', { faceMats: { ny: 'steelDark' } }); // East gallery
-  // Support columns under the catwalk corners.
+  k.aabb(x0 + T, slabB, z0 + T, -7.6, U, z1 - T, 'diamondPlate', { faceMats: { ny: 'steelDark' } }); // West gallery
+  k.aabb(-7.6, slabB, z0 + T, x1 - T, U, -13.6, 'diamondPlate', { faceMats: { ny: 'steelDark' } }); // North gallery
+  k.aabb(-7.6, slabB, -4.0, x1 - T, U, z1 - T, 'diamondPlate', { faceMats: { ny: 'steelDark' } }); // South gallery
+  k.aabb(8.8, slabB, -13.6, x1 - T, U, -4.0, 'diamondPlate', { faceMats: { ny: 'steelDark' } }); // East gallery
   for (const [cx, cz] of [[-7.8, -13.8], [-7.8, -4.2], [9.0, -13.8], [9.0, -4.2]] as const) {
     k.box(0.28, slabB, 0.28, 'steelDark', cx, 0, cz);
   }
-  // Catwalk inner railings with open drop gaps so players/bots can drop cleanly to ground floor!
-  railing(k, -7.6, -13.6, -7.6, -8.8, U, 1.0, true);
-  railing(k, -7.6, -6.2, -7.6, -4.0, U, 1.0, true);
-  railing(k, -7.6, -13.6, 4.0, -13.6, U, 1.0, true);
-  railing(k, -3.5, -4.0, 5.5, -4.0, U, 1.0, true);
+  // Yellow tubular safety railings overlooking the open rail bay (with open drop gaps!).
+  railing(k, -7.6, -13.6, -7.6, -8.8, U, 1.0, true, 'railYellow');
+  railing(k, -7.6, -6.2, -7.6, -4.0, U, 1.0, true, 'railYellow');
+  railing(k, -7.6, -13.6, 4.0, -13.6, U, 1.0, true, 'railYellow');
+  railing(k, -3.5, -4.0, 5.5, -4.0, U, 1.0, true, 'railYellow');
 
   // 1) Exterior West Staircase (traced on Map_WMD_BO.png at x=196..204, y=208..236!).
   const stX0 = x0 - 2.16; // -16.20 (2.70 m clear to West Guardhouse!)
-  k.aabb(stX0, slabB, -15.4, x0, U, -12.8, 'grate', { faceMats: { ny: 'steelDark' } }); // upper landing
+  k.aabb(stX0, slabB, -15.4, x0, U, -12.8, 'diamondPlate', { faceMats: { ny: 'steelDark' } }); // upper landing
   k.box(0.24, slabB, 0.24, 'steelDark', stX0 + 0.16, 0, -15.2);
   k.box(0.24, slabB, 0.24, 'steelDark', stX0 + 0.16, 0, -12.95);
-  k.stairs(stX0 + 0.06, 0, -12.8, x0 - 0.06, U, -5.6, '-z', 'stairs', 16); // run 7.2 m for 3.6 m rise
-  railing(k, stX0, -15.4, x0, -15.4, U, 1.0, true);
-  railing(k, stX0, -15.4, stX0, -12.8, U, 1.0, true);
+  k.stairs(stX0 + 0.06, 0, -12.8, x0 - 0.06, U, -5.6, '-z', 'stairs', 14);
+  railing(k, stX0, -15.4, x0, -15.4, U, 1.0, true, 'railYellow');
+  railing(k, stX0, -15.4, stX0, -12.8, U, 1.0, true, 'railYellow');
 
-  // 2) Interior South-West Staircase rising west (-x) into the West Gallery (clean second route up!).
-  // Bottom at x = -1.6, top at x = -7.6 along z = -6.0..-4.0 (2.0 m wide, 6.0 m run for 3.6 m rise!).
-  k.stairs(-7.6, 0, -6.0, -1.6, U, -4.0, '-x', 'stairs', 16);
+  // 2) Interior South-West Staircase rising west (-x) into the West Gallery.
+  k.stairs(-7.6, 0, -6.0, -1.6, U, -4.0, '-x', 'stairs', 14);
 
-  // Space Capsule / Nova 6 Containment Pod on the ground floor west bay (BO1 WMD trivia!).
-  k.cyl(1.15, 2.2, 10, 'capsule', -10.8, 1.1, -9.2);
-  k.cyl(0.7, 0.8, 10, 'steelDark', -10.8, 2.6, -9.2, { collide: false });
-  k.aabb(-12.2, 0, -10.6, -9.4, 0.25, -7.8, 'hazard', { collide: false });
-
-  // Ground floor cover: control screens, Nova 6 barrels, crates.
-  k.aabb(-5.4, 0, -16.6, -1.2, 1.1, -15.8, 'console', { faceMats: { py: 'steel' } });
-  k.aabb(5.0, 0, -1.2, 8.6, 1.1, -0.4, 'console', { faceMats: { py: 'steel' } });
-  barrels(k, [[6.8, -14.8], [7.5, -15.2], [-11.6, -2.0]], 'barrelYellow');
-  crate(k, -12.2, -15.2, 1.2);
+  // Open 1F Interior Props (BO1 tour shots: raised concrete pad, NW boiler manifold, control consoles):
+  // Raised steppable concrete machinery pad (y = 0.40 < stepHeight 0.45 -> zero traps!).
+  k.aabb(0.8, 0, -15.4, 6.2, 0.4, -12.6, 'concreteDark', { hide: ['ny'] });
+  k.aabb(2.4, 0.4, -14.8, 4.4, 1.25, -13.4, 'concrete');
+  // Compact NW boiler & pipe manifold tucked cleanly against NW corner.
+  k.cyl(0.85, 3.0, 10, 'pipe', -11.4, 1.5, -15.0);
+  k.cyl(0.35, 3.8, 8, 'pipe', -10.8, 5.2, -15.0, { collide: false });
+  k.cyl(0.18, 6.4, 8, 'pipeYellow', -4.2, 3.2, -16.8, { collide: false });
+  k.cyl(0.18, 8.0, 8, 'pipeYellow', 0.2, 2.8, -16.8, { axis: 'x', collide: false });
+  // Control console banks & screens along back wall (step_37_shot_1).
+  k.aabb(-5.4, 0, -16.7, -1.2, 1.1, -15.8, 'console', { faceMats: { py: 'steel' } });
+  k.trim(3.8, 0.85, 0.12, 'screens', -3.3, 1.1, -16.65);
+  k.aabb(4.8, 0, -1.2, 8.6, 1.1, -0.4, 'console', { faceMats: { py: 'steel' } });
+  k.trim(3.2, 0.85, 0.12, 'screens', 6.7, 1.1, -0.46);
+  // Space Capsule / Nova 6 Containment Pod tucked in SW alcove out of main rail sightline.
+  k.cyl(0.95, 2.1, 10, 'capsule', -11.4, 1.05, -2.4);
+  k.cyl(0.55, 0.7, 10, 'steelDark', -11.4, 2.45, -2.4, { collide: false });
+  barrels(k, [[7.2, -15.0], [7.9, -15.2], [-11.8, -11.4]], 'barrelYellow');
   crate(k, 10.6, -15.2, 1.1, U); // upper floor cover
 
-  // Weathered timber lean-to porch on SE exterior (seen on Bare Load Screen WMD BO.jpg!).
+  // Weathered timber lean-to porch on SE exterior (Bare Load Screen bottom-left!).
   k.aabb(x1, 2.6, -2.8, x1 + 2.4, 2.8, 0.0, 'brownRoof');
   k.box(0.2, 2.6, 0.2, 'wood', x1 + 2.2, 0, -2.6);
   k.box(0.2, 2.6, 0.2, 'wood', x1 + 2.2, 0, -0.2);
 
   ceilingLamp(k, -10.8, -8.6, slabB, 8);
-  ceilingLamp(k, 2.0, -8.6, H, 12);
+  ceilingLamp(k, 1.2, -8.6, H, 13);
   ceilingLamp(k, -10.8, -8.6, H, 10);
   ceilingLamp(k, 10.4, -8.6, H, 9);
 }
 
 // ---------------------------------------------------------------------------------------------
-// Zone D: East Wing "2" (C4–C5), C4 Covered Loading Dock, SE Guard Shack & SE Pump Room
+// Zone D: East Wing "2" (C4–C5), Utility Shed, Twin Tanks, C4 Deck & Cable-Reel Flatbed Truck
 // ---------------------------------------------------------------------------------------------
 
 function eastWing(k: MapKit): void {
@@ -696,7 +748,7 @@ function eastWing(k: MapKit): void {
   room(k, ewX0, ewZ0, ewX1N, ewZMid, H, 'brickDark', {
     n: [door((ewX0 + ewX1N) / 2, 2.4, 2.8), win(ewX0 + 1.2, ewX1N - 1.2, U + 0.9, U + 2.5)],
     s: null,
-    w: [door(-13.5, 2.4, 2.8), win(-16.8, -10.2, U + 0.9, U + 2.5)],
+    w: [door(-15.0, 2.4, 2.6), win(-16.8, -10.2, U + 0.9, U + 2.5)],
     e: [],
     inner: 'panel',
     floor: 'floor',
@@ -711,50 +763,84 @@ function eastWing(k: MapKit): void {
   k.wall('z', ewZMid, ewZ1 - T, ewX0 + T / 2, 0, H, T, 'brickDark', [
     door(-2.5, 2.6, 2.8),
     door(8.5, 2.6, 2.8),
-    upperDoor(6.2, U, 2.2, 2.6), // exits west onto C4 Covered Dock Roof!
-    win(-7.0, 2.8, U + 0.9, U + 2.5), // iconic upper sniper window bank overlooking Curved Road!
+    upperDoor(6.2, U, 2.2, 2.6), // exits west onto walkable C4 Loading Deck!
+    win(-7.0, 2.8, U + 0.9, U + 2.5), // iconic warm-lit upper sniper windows over Curved Road!
     win(9.2, 14.8, U + 0.9, U + 2.5),
   ], { faceMats: { px: 'panel' } });
   k.wall('z', ewZMid + T, ewZ1 - T, ewX1S - T / 2, 0, H, T, 'brickDark', [], { faceMats: { nx: 'panel' } });
   k.aabb(ewX0 - 0.15, H, ewZMid, ewX1S + 0.15, H + 0.25, ewZ1 + 0.15, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   k.flatDecal(ewX1S - ewX0 - 2 * T - 0.04, ewZ1 - ewZMid - 2 * T - 0.04, 'floor', (ewX0 + ewX1S) / 2, 0.015, (ewZMid + ewZ1) / 2, { seg: 5 });
 
-  // Stenciled "2" on west brick wall facing Central Processing (Bare Load Screen WMD BO.jpg!).
-  k.wallDecal(2.8, 2.8, 'num2', ewX0 - 0.03, 4.4, -8.5, -PI / 2, { uv: 'raw', seg: 1 });
+  // Stenciled dark ringed "2" on west brick wall beside upper sniper windows (Bare Load Screen!).
+  k.wallDecal(2.6, 2.6, 'wingNum2', ewX0 - 0.03, 5.1, -9.2, -PI / 2, { uv: 'raw', seg: 1 });
+  // Warm amber upper transom strips inside sniper windows (matches warm backlit glow in tour shot).
+  k.trim(0.08, 0.32, 9.4, 'glassWarm', ewX0 + 0.36, U + 2.25, -2.1);
 
-  // Upper Sniper Gallery inside East Wing (y = 3.6) along the west wall (ewX0+T .. 35.6).
+  // Upper Sniper Gallery inside East Wing (y = 3.6) along west wall with yellow safety railings.
   k.aabb(ewX0 + T, slabB, ewZ0 + T, 35.6, U, ewZ1 - T, 'concreteDark', { faceMats: { ny: 'ceiling' } });
   for (const z of [-10.0, -1.0, 8.0]) k.box(0.28, slabB, 0.28, 'steelDark', 35.4, 0, z);
-  railing(k, 35.6, ewZ0 + T, 35.6, 5.2, U, 1.0, true);
-  railing(k, 35.6, 11.4, 35.6, ewZ1 - T, U, 1.0, true);
-  // Interior staircase rising north (-z) along the east side of the gallery (width 2.2 m, run 6.4 m).
-  k.aabb(35.6, slabB, 5.2, 37.8, U, 7.2, 'grate', { faceMats: { ny: 'steelDark' } }); // top landing
-  k.stairs(35.6, 0, 7.2, 37.8, U, 13.6, '-z', 'stairs', 16);
+  railing(k, 35.6, ewZ0 + T, 35.6, 5.2, U, 1.0, true, 'railYellow');
+  railing(k, 35.6, 11.4, 35.6, ewZ1 - T, U, 1.0, true, 'railYellow');
+  // Interior staircase rising north (-z) along the east side of the gallery.
+  k.aabb(35.6, slabB, 5.2, 37.8, U, 7.2, 'grate', { faceMats: { ny: 'steelDark' } });
+  k.stairs(35.6, 0, 7.2, 37.8, U, 13.6, '-z', 'stairs', 14);
 
-  // Ground floor cover in East Wing: pallet crates, Nova 6 drums, steel shelves.
+  // Ground floor cover in East Wing: pallet crates & Nova 6 drums.
   crate(k, 39.8, -5.0, 1.4);
   crate(k, 39.8, -3.5, 1.2);
   crate(k, 39.8, 2.5, 1.4);
   barrels(k, [[31.4, -15.4], [32.1, -15.0], [39.6, 12.6]], 'barrel');
   ceilingLamp(k, 33.2, -13.5, H, 10);
-  ceilingLamp(k, 35.6, 4.0, H, 11);
-  ceilingLamp(k, 33.2, 4.0, slabB, 9);
+  ceilingLamp(k, 34.4, -2.0, H, 11);
+  ceilingLamp(k, 33.2, 5.0, slabB, 9);
 
-  // C4 Covered Loading Dock (west of East Wing south half, x = 23.0..29.16, z = +1.0..+13.5):
-  // Open ground floor loading shelter with walkable upper deck at y = U (3.6) accessible from East Wing!
-  const dkX0 = 23.0;
+  // Low White-Trimmed Utility Shed with Rooftop AC Unit in front of East Wing north bay (step_12_shot_5!).
+  room(k, 25.2, -17.6, ewX0, -12.4, 2.85, 'concrete', {
+    n: [door(27.2, 2.0, 2.5)],
+    s: [door(27.2, 2.0, 2.5)],
+    w: [win(-16.4, -13.6, 1.1, 2.2)],
+    e: null,
+    inner: 'panel',
+    roof: 'roofSnow',
+    floor: 'floor',
+  });
+  k.trim(1.3, 0.9, 1.2, 'concrete', 27.6, 3.1, -14.8); // rooftop AC unit (step_12_shot_5)
+
+  // Lone weathered horizontal tank on concrete blocks beside the road (step_12_shot_5 & Load Screen).
+  k.aabb(25.6, 0, -10.8, 26.8, 0.45, -8.8, 'concreteDark', { hide: ['ny'] });
+  k.cyl(0.54, 2.0, 10, 'steelDark', 26.2, 0.98, -9.8, { axis: 'z' });
+
+  // Stacked Twin Horizontal Fuel Tanks beside the Curved Rail Road (step_12_shot_5 right!).
+  k.cyl(0.58, 3.8, 10, 'novaTank', 26.7, 0.82, -5.4, { axis: 'x', collide: false });
+  k.cyl(0.58, 3.8, 10, 'novaTank', 26.7, 2.15, -5.4, { axis: 'x', collide: false });
+  k.box(0.24, 2.6, 1.2, 'steelDark', 25.5, 0, -5.4, { collide: false });
+  k.box(0.24, 2.6, 1.2, 'steelDark', 27.9, 0, -5.4, { collide: false });
+  k.clip(24.7, 0, -6.1, 28.7, 2.75, -4.7, 'tanks');
+
+  // Walkable C4 Roofed Loading Deck (x = 23.2..29.16, z = +1.0..+13.5, y = 3.6 — Load Screen & step_14_shot_3).
+  const dkX0 = 23.2;
   const dkZ0 = 1.0;
   const dkZ1 = 13.5;
   k.aabb(dkX0, slabB, dkZ0, ewX0, U, dkZ1, 'concreteDark', { faceMats: { ny: 'ceiling', py: 'roofSnow' } });
   for (const z of [dkZ0 + 0.3, (dkZ0 + dkZ1) / 2, dkZ1 - 0.3]) k.box(0.32, slabB, 0.32, 'steelDark', dkX0 + 0.25, 0, z);
-  // Railings around C4 deck with an open west drop-down gap onto the curved road!
-  railing(k, dkX0, dkZ0, ewX0, dkZ0, U, 1.0, true);
-  railing(k, dkX0, dkZ1, ewX0, dkZ1, U, 1.0, true);
-  railing(k, dkX0, dkZ0, dkX0, 5.2, U, 1.0, true);
-  railing(k, dkX0, 8.6, dkX0, dkZ1, U, 1.0, true);
-  // Iconic giant wooden cable spool on the curved road (Bare Load Screen foreground!).
-  k.cyl(1.15, 1.35, 12, 'wood', px(308), 1.15, pz(286), { axis: 'x' });
-  k.cyl(0.65, 1.5, 10, 'steelDark', px(308), 1.15, pz(286), { axis: 'x', collide: false });
+  // Partial corrugated loading bay shutter in middle (wide open north & south pass-throughs under deck).
+  k.aabb(dkX0 + 0.1, 0, 5.2, dkX0 + 0.36, slabB, 9.2, 'corrDark');
+  // Rusted railings around C4 deck with open west drop-down gap onto Curved Rail Road!
+  railing(k, dkX0, dkZ0, ewX0, dkZ0, U, 1.0, true, 'rail');
+  railing(k, dkX0, dkZ1, ewX0, dkZ1, U, 1.0, true, 'rail');
+  railing(k, dkX0, dkZ0, dkX0, 5.2, U, 1.0, true, 'rail');
+  railing(k, dkX0, 8.6, dkX0, dkZ1, U, 1.0, true, 'rail');
+
+  // Thick rusted overhead exhaust pipe arching over the Curved Road into East Wing "2" (step_14_shot_3 & Load Screen!).
+  k.cyl(0.48, 5.2, 10, 'pipe', 22.6, 2.6, 14.4);
+  k.cyl(0.5, 6.8, 10, 'pipe', 25.9, 5.15, 14.4, { axis: 'x', collide: false });
+
+  // Flatbed Truck Carrying the Giant Wooden Cable Reel on the Curved Rail Road (step_14_shot_3 & Load Screen!).
+  k.aabb(11.0, 0, 7.1, 16.4, 0.72, 9.3, 'steelDark', { hide: ['ny'] });
+  k.aabb(14.6, 0.72, 7.15, 16.35, 2.32, 9.25, 'truck');
+  k.trim(0.08, 0.65, 1.7, 'glass', 16.39, 1.5, 8.2);
+  k.cyl(1.15, 1.35, 12, 'wood', 12.6, 1.88, 8.2, { axis: 'z' });
+  k.cyl(0.62, 1.5, 10, 'steelDark', 12.6, 1.88, 8.2, { axis: 'z', collide: false });
 
   // SE Guard Shack (C3–D3): x = +2.70..+7.00, z = +9.50..+17.50 (2.7 m clear to Building 3!).
   room(k, 2.7, 9.5, 7.0, 17.5, 3.8, 'concrete', {
@@ -767,9 +853,12 @@ function eastWing(k: MapKit): void {
   });
   ceilingLamp(k, 4.85, 13.5, 3.8, 7);
 
-  // Covered overhead insulated pipe spanning from SE Guard Shack (+7.0) east to SE Pump Room (+18.5).
-  k.cyl(0.55, 11.5, 8, 'pipe', 12.75, 3.8, 14.4, { axis: 'x', collide: false });
-  k.aabb(7.0, 3.25, 13.4, 18.5, 3.45, 15.4, 'corrDark', { collide: false });
+  // Weathered Wooden Plank Fence with wide 4.6 m pass-through gap beneath the thick yellow pipe (step_14_shot_3!).
+  k.aabb(7.0, 0, 15.85, 10.6, 2.2, 16.15, 'woodFence');
+  k.aabb(15.2, 0, 15.85, 18.5, 2.2, 16.15, 'woodFence');
+  // Thick yellow horizontal overhead pipe running east from Building "3"'s east gable across the curved road!
+  k.cyl(0.45, 18.8, 10, 'pipeYellow', 9.4, 4.5, 16.0, { axis: 'x', collide: false });
+  for (const fx of [3.4, 8.6, 13.8, 17.8]) k.cyl(0.52, 0.25, 10, 'steelDark', fx, 4.5, 16.0, { axis: 'x', collide: false });
 
   // SE Pump Room / Transformer Block (D4): x = +18.50..+26.50, z = +16.50..+24.50.
   room(k, 18.5, 16.5, 26.5, 24.5, 4.0, 'concreteDark', {
@@ -794,7 +883,7 @@ function eastWing(k: MapKit): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Zone E: Building 3 — SW Brown-Roofed Warehouse (D2–D3) & West Annex
+// Zone E: Building "3" — Brown Gabled Rail-Trench Warehouse (D2–D3) & West Annex
 // ---------------------------------------------------------------------------------------------
 
 function building3(k: MapKit): void {
@@ -806,7 +895,7 @@ function building3(k: MapKit): void {
   const slabB = U - 0.25;
   const H = 6.8;
 
-  // Outer walls of Building 3 (concrete/wood industrial base + dark siding, full 0..H).
+  // Outer walls of Building "3" (concrete/brick industrial base + dark siding, full 0..H).
   k.wall('x', x0, x1, z0 + T / 2, 0, H, T, 'brickDark', [
     door(-19.2, 2.4, 2.7),
     door(-6.6, 2.4, 2.7),
@@ -832,62 +921,73 @@ function building3(k: MapKit): void {
   ], { faceMats: { px: 'panel' } });
 
   k.wall('z', z0 + T, z1 - T, x1 - T / 2, 0, H, T, 'brickDark', [
-    door(21.4, 2.8, 2.8), // wide east warehouse doorway
-    win(16.0, 20.0, U + 0.9, U + 2.4), // east sniper windows over SE Plaza!
-    win(22.4, 26.6, U + 0.9, U + 2.4),
+    door(21.3, 3.0, 2.9), // wide east rail-bay doorway
+    win(15.6, 19.4, U + 0.9, U + 2.4), // east sniper windows facing Sniper Catwalk!
+    win(23.0, 27.0, U + 0.9, U + 2.4),
   ], { faceMats: { nx: 'panel' } });
 
-  // Ground-floor dividing wall separating West & East bays (stops cleanly below upper slab).
-  k.wall('z', z0 + T, z1 - T, -12.6, 0, slabB, 0.25, 'panel', [door(17.5, 2.4), door(25.2, 2.4)]);
+  // Open 1F industrial rail-trench warehouse floor (step_12_shot_4!): wide steel framing piers only.
+  k.box(0.32, slabB, 0.32, 'steelDark', -12.6, 0, 17.8);
+  k.box(0.32, slabB, 0.32, 'steelDark', -12.6, 0, 25.0);
   k.flatDecal(x1 - x0 - 2 * T - 0.04, z1 - z0 - 2 * T - 0.04, 'floor', (x0 + x1) / 2, 0.015, (z0 + z1) / 2, { seg: 6 });
+  // Recessed grated rail track running cleanly east-west down Building "3"'s 1F bay!
+  k.flatDecal(2.6, 24.4, 'indoorRails', -12.96, 0.022, 21.3, { ry: PI / 2, seg: 6 });
+  // Raised steppable barrel platform flush against north wall (y = 0.40 < stepHeight 0.45 -> zero traps!).
+  k.aabb(-20.4, 0, z0 + T, -13.6, 0.4, 16.4, 'concreteDark', { hide: ['ny'] });
+  for (const [bx, bz] of [[-19.2, 14.8], [-18.3, 15.1], [-17.4, 14.8]] as const) {
+    k.cyl(0.32, 0.94, 8, 'barrelRed', bx, 0.4 + 0.47, bz);
+  }
 
-  // Stepped Pitched Rusty-Brown Corrugated Roof (iconic centrepiece on Bird's Eye View!).
+  // Steep Stepped Gabled Rusty-Brown Corrugated Roof (Bird's Eye View, step_37_shot_4 & step_37_shot_5!).
   k.aabb(x0 - 0.25, H, z0 - 0.25, x1 + 0.25, H + 0.35, z1 + 0.25, 'brownRoof', { faceMats: { ny: 'ceiling' } });
-  k.aabb(x0 + 0.2, H + 0.35, z0 + 2.4, x1 - 0.2, H + 1.15, z1 - 2.4, 'brownRoof', { faceMats: { ny: 'ceiling' } });
-  k.aabb(x0 + 0.5, H + 1.15, z0 + 5.2, x1 - 0.5, H + 1.9, z1 - 5.2, 'brownRoof', { faceMats: { ny: 'ceiling' } });
-  // Stenciled "3" on the east gable end (exact match to Bird's Eye View!).
-  k.wallDecal(2.6, 2.6, 'num3', x1 + 0.04, 4.1, (z0 + z1) / 2, PI / 2, { uv: 'raw', seg: 1 });
+  k.aabb(x0 + 0.1, H + 0.35, z0 + 2.0, x1 - 0.1, H + 1.15, z1 - 2.0, 'brownRoof', { faceMats: { px: 'corrDark', nx: 'corrDark', ny: 'ceiling' } });
+  k.aabb(x0 + 0.15, H + 1.15, z0 + 4.2, x1 - 0.15, H + 1.95, z1 - 4.2, 'brownRoof', { faceMats: { px: 'corrDark', nx: 'corrDark', ny: 'ceiling' } });
+  k.aabb(x0 + 0.2, H + 1.95, z0 + 6.2, x1 - 0.2, H + 2.65, z1 - 6.2, 'brownRoof', { faceMats: { px: 'corrDark', nx: 'corrDark', ny: 'ceiling' } });
+  // Rooftop penthouse dormer/cupola & dark HVAC unit on south roof slope (step_37_shot_4!).
+  k.aabb(-7.4, H + 0.35, 22.8, -3.2, H + 2.25, 26.4, 'corrDark', { collide: false, faceMats: { py: 'brownRoof' } });
+  k.aabb(-11.2, H + 0.35, 23.4, -7.8, H + 1.75, 26.0, 'steelDark', { collide: false });
+  // Crisp faded white "3" & wall-mounted AC unit on east gable facing the Sniper Catwalk (step_37_shot_5!).
+  k.wallDecal(2.6, 2.6, 'bldgNum3', x1 + 0.04, 4.4, 21.3, PI / 2, { uv: 'raw', seg: 1 });
+  k.trim(0.55, 0.85, 1.0, 'concrete', x1 + 0.28, 5.2, 24.4);
 
-  // Upper Balcony Floor (y = 3.4) along north & east interior, leaving south-center stairwell atrium.
-  k.aabb(x0 + T, slabB, z0 + T, x1 - T, U, 19.6, 'grate', { faceMats: { ny: 'steelDark' } }); // full north upper gallery
-  k.aabb(x0 + T, slabB, 19.6, -21.0, U, z1 - T, 'grate', { faceMats: { ny: 'steelDark' } }); // west upper return
-  k.aabb(-4.6, slabB, 19.6, x1 - T, U, z1 - T, 'grate', { faceMats: { ny: 'steelDark' } }); // east upper return
+  // Upper Balcony / Mezzanine Floor (y = 3.4) with yellow safety railings.
+  k.aabb(x0 + T, slabB, z0 + T, x1 - T, U, 19.6, 'grate', { faceMats: { ny: 'steelDark' } }); // north gallery
+  k.aabb(x0 + T, slabB, 19.6, -21.0, U, z1 - T, 'grate', { faceMats: { ny: 'steelDark' } }); // west return
+  k.aabb(-4.6, slabB, 19.6, x1 - T, U, z1 - T, 'grate', { faceMats: { ny: 'steelDark' } }); // east return
   for (const x of [-21.2, -4.8]) k.box(0.28, slabB, 0.28, 'steelDark', x, 0, 19.8);
-  // Railings along balcony edges (with open drop gap in center!).
-  railing(k, -21.0, 19.6, -14.2, 19.6, U, 1.0, true);
-  railing(k, -11.0, 19.6, -6.8, 19.6, U, 1.0, true);
+  railing(k, -21.0, 19.6, -14.2, 19.6, U, 1.0, true, 'railYellow');
+  railing(k, -11.0, 19.6, -6.8, 19.6, U, 1.0, true, 'railYellow');
 
   // 1) Exterior West Staircase (traced on Map_WMD_BO.png at x=152..160, y=316..344!).
   const stX0 = x0 - 2.0; // -27.92 (2.86 m clear in West Alley to perimeter -30.78!)
   k.aabb(stX0, slabB, 13.8, x0, U, 16.2, 'grate', { faceMats: { ny: 'steelDark' } }); // upper landing
   k.box(0.24, slabB, 0.24, 'steelDark', stX0 + 0.16, 0, 14.0);
   k.box(0.24, slabB, 0.24, 'steelDark', stX0 + 0.16, 0, 16.05);
-  k.stairs(stX0 + 0.06, 0, 16.2, x0 - 0.06, U, 23.4, '-z', 'stairs', 15); // 7.2 m run for 3.4 m rise
-  railing(k, stX0, 13.8, x0, 13.8, U, 1.0, true);
-  railing(k, stX0, 13.8, stX0, 16.2, U, 1.0, true);
+  k.stairs(stX0 + 0.06, 0, 16.2, x0 - 0.06, U, 23.4, '-z', 'stairs', 14);
+  railing(k, stX0, 13.8, x0, 13.8, U, 1.0, true, 'railYellow');
+  railing(k, stX0, 13.8, stX0, 16.2, U, 1.0, true, 'railYellow');
 
-  // 2) Interior East Staircase rising north (-z) into the East/North Balcony (width 2.0 m, run 6.2 m).
-  k.stairs(-6.6, 0, 19.6, -4.6, U, 25.8, '-z', 'stairs', 15);
+  // 2) Interior East Staircase rising north (-z) into the East/North Balcony.
+  k.stairs(-6.6, 0, 19.6, -4.6, U, 25.8, '-z', 'stairs', 14);
 
-  // Interior cover: Nova 6 crates, tables, barrels.
-  crate(k, -23.8, 22.0, 1.3);
+  // Interior cover: Nova 6 crates, barrels (including horizontal drum beside the rail trench, step_12_shot_4!).
+  crate(k, -23.8, 22.8, 1.2);
   crate(k, -15.6, 27.6, 1.2);
   crate(k, -1.8, 15.6, 1.2);
-  barrels(k, [[-9.6, 15.2], [-8.9, 15.4], [-22.4, 27.6]], 'barrelRed');
+  k.cyl(0.32, 0.94, 8, 'barrelRed', -8.8, 0.32, 23.2, { axis: 'x' });
+  barrels(k, [[-9.6, 15.2], [-22.4, 27.6]], 'barrelRed');
   ceilingLamp(k, -19.2, 21.4, H, 10);
   ceilingLamp(k, -6.6, 21.4, H, 10);
   ceilingLamp(k, -19.2, 16.5, slabB, 8);
 
-  // Overhead yellow steam pipe exiting Building 3's east gable north-east toward C4 (Bird's Eye View!).
-  k.cyl(0.4, 14.0, 8, 'pipeYellow', 3.5, 4.6, 18.0, { axis: 'x', collide: false });
-
-  // Small Storage Hut north-west of Building 3 (traced at x=168..188, y=268..296, clear >= 2.8 m all sides).
+  // Small Storage Hut north-west of Building 3 (brown corrugated roof visible from C2 upper doorway, step_14_shot_1!).
   room(k, px(170), pz(270), px(188), pz(294), 3.4, 'corr', {
     n: [door(px(179), 1.8)],
     s: [door(px(179), 1.8)],
     w: [win(pz(276), pz(288))],
     e: [door(pz(282), 1.8)],
     inner: 'panel',
+    roof: 'brownRoof',
     floor: 'floor',
   });
   crate(k, px(208), pz(284), 1.2);
@@ -896,79 +996,141 @@ function building3(k: MapKit): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Zone F: SE Shed / Garage (D3–D4) & South Spawn Compound (E2–E4, Team 1 Spawn)
+// Zone F: Iconic D3–D4 Sniper Catwalk & Conveyor Bridge + 2F South Command Hall (E2–E4, Team 1)
 // ---------------------------------------------------------------------------------------------
 
 function southZone(k: MapKit): void {
-  // SE Shed / Covered Garage (D3–D4): open-sided brown corrugated metal shelter at x=3.5..23.2, z=30.0..39.5.
-  const shX0 = 3.5;
-  const shX1 = 23.2; // 2.72 m clear to east perimeter px(352) = +25.92!
-  const shZ0 = 30.0;
-  const shZ1 = 39.5;
-  const shH = 4.0;
-  // Roof on steel columns + partial brick side walls (wide open drive-through bays on all 4 sides!).
-  k.aabb(shX0 - 0.2, shH, shZ0 - 0.2, shX1 + 0.2, shH + 0.28, shZ1 + 0.2, 'brownRoof', { faceMats: { ny: 'ceiling' } });
-  k.aabb(shX0 + 0.3, shH + 0.28, shZ0 + 2.2, shX1 - 0.3, shH + 0.9, shZ1 - 2.2, 'brownRoof', { faceMats: { ny: 'ceiling' } });
-  k.flatDecal(shX1 - shX0 - 0.6, shZ1 - shZ0 - 0.6, 'floor', (shX0 + shX1) / 2, 0.015, (shZ0 + shZ1) / 2, { seg: 4 });
-  for (const x of [shX0 + 0.2, 10.0, 16.6, shX1 - 0.2]) {
-    k.box(0.28, shH, 0.28, 'steelDark', x, 0, shZ0 + 0.2);
-    k.box(0.28, shH, 0.28, 'steelDark', x, 0, shZ1 - 0.2);
-  }
-  // Partial brick divider & side windbreak walls (wide >= 3.5 m openings everywhere).
-  k.wall('z', shZ0 + 2.6, shZ1 - 2.6, shX0 + 0.2, 0, shH, 0.28, 'brickDark');
-  k.wall('z', shZ0 + 2.6, shZ1 - 2.6, shX1 - 0.2, 0, shH, 0.28, 'brickDark');
-  // Parked military truck & Nova 6 cargo inside the SE Shed.
-  truck(k, 17.6, 34.8, 'x', 'truckBlue');
-  crate(k, 7.6, 34.8, 1.3);
-  barrels(k, [[6.4, 34.4], [6.6, 35.3]], 'barrelYellow');
-  ceilingLamp(k, 8.2, 34.8, shH, 9);
-  ceilingLamp(k, 18.2, 34.8, shH, 9);
+  const U = L.upper; // 3.6
+  const slabB = U - 0.25;
 
-  // South Command / Shipping Hall (E2–E3): flush against south outline (z = 54.54 west, z = 57.24 east).
-  // Enterable two-part hall with wide bays facing north (South Alley), east (E4 Spawn Plaza) and west (E2 Yard).
+  // 1) ICONIC D3–D4 ELEVATED GRATED SNIPER CATWALK & TORN-ROOF CONVEYOR BRIDGE (y = 3.6)
+  // Ground pass-through beneath is WIDE OPEN (Dom C at (12.0, 34.5) sits right under the bridge!).
+  const brX0 = 2.0;
+  const brX1 = 21.0;
+  const brZ0 = 32.4;
+  const brZ1 = 37.6;
+  const roofY = 6.6;
+  k.flatDecal(brX1 - brX0 - 0.4, brZ1 - brZ0 - 0.4, 'floor', (brX0 + brX1) / 2, 0.015, (brZ0 + brZ1) / 2, { seg: 4 });
+  // Elevated metal-grating conveyor bridge deck (y = 3.6) on steel support columns.
+  k.aabb(brX0, slabB, brZ0, brX1, U, brZ1, 'grate', { faceMats: { ny: 'steelDark' } });
+  for (const x of [brX0 + 0.25, 8.4, 14.6, brX1 - 0.25]) {
+    k.box(0.28, slabB, 0.28, 'steelDark', x, 0, brZ0 + 0.25);
+    k.box(0.28, slabB, 0.28, 'steelDark', x, 0, brZ1 - 0.25);
+    // Upper canopy truss columns (non-colliding trim above deck edges so sightlines stay clean).
+    k.trim(0.2, roofY - U, 0.2, 'steelDark', x, U, brZ0 + 0.16);
+    k.trim(0.2, roofY - U, 0.2, 'steelDark', x, U, brZ1 - 0.16);
+  }
+  // Solid weathered stepped corrugated canopy roof overhead with exposed dark structural ribs (Bird's Eye & step_14_shot_3).
+  k.aabb(brX0 - 0.2, roofY, brZ0 - 0.2, brX1 + 0.2, roofY + 0.26, brZ1 + 0.2, 'brownRoof', { faceMats: { ny: 'ceiling' } });
+  k.aabb(brX0 + 0.8, roofY + 0.26, brZ0 + 1.1, brX1 - 0.8, roofY + 0.82, brZ1 - 1.1, 'brownRoof', { faceMats: { ny: 'ceiling' } });
+  // Railings along bridge deck (open west-north to Sniper Catwalk, open west-south to South Hall 2F, open north drop gap!).
+  railing(k, 4.6, brZ0, 10.6, brZ0, U, 1.0, true, 'rail');
+  railing(k, 14.0, brZ0, brX1, brZ0, U, 1.0, true, 'rail');
+  railing(k, 4.4, brZ1, brX1, brZ1, U, 1.0, true, 'rail');
+  railing(k, brX0, brZ0, brX0, brZ1, U, 1.0, true, 'rail');
+  railing(k, brX1, brZ0, brX1, 33.8, U, 1.0, true, 'rail');
+  railing(k, brX1, 36.2, brX1, brZ1, U, 1.0, true, 'rail');
+
+  // North Grated Sniper Catwalk Spur (x = 2.0..4.6, z = 22.8..32.4, y = 3.6) looking straight across at Building "3" (step_37_shot_5!).
+  k.aabb(2.0, slabB, 22.8, 4.6, U, brZ0, 'grate', { faceMats: { ny: 'steelDark' } });
+  for (const cz of [23.0, 27.6]) {
+    k.box(0.24, slabB, 0.24, 'steelDark', 2.2, 0, cz);
+    k.box(0.24, slabB, 0.24, 'steelDark', 4.4, 0, cz);
+  }
+  railing(k, 2.0, 22.8, 2.0, brZ0, U, 1.0, true, 'rail');
+  railing(k, 2.0, 22.8, 4.6, 22.8, U, 1.0, true, 'rail');
+  railing(k, 4.6, 26.2, 4.6, brZ0, U, 1.0, true, 'rail'); // open east drop gap 22.8..26.2!
+  // Thick rusted overhead pipe framing the south alley between Building "3" and the catwalk (step_37_shot_4!).
+  k.cyl(0.42, 5.2, 8, 'pipe', 1.8, 6.2, 28.4, { axis: 'x', collide: false });
+
+  // South Connector Bridge from Conveyor Bridge straight into South Command Hall 2F (x = 2.0..4.4, z = 37.6..43.74).
+  k.aabb(2.0, slabB, brZ1, 4.4, U, pz(418), 'grate', { faceMats: { ny: 'steelDark' } });
+  k.box(0.24, slabB, 0.24, 'steelDark', 2.2, 0, 40.6);
+  k.box(0.24, slabB, 0.24, 'steelDark', 4.2, 0, 40.6);
+  railing(k, 2.0, brZ1, 2.0, pz(418), U, 1.0, true, 'railYellow');
+  railing(k, 4.4, brZ1, 4.4, pz(418), U, 1.0, true, 'railYellow');
+
+  // SE Yard Exterior Stairs rising north (-z) onto the Conveyor Bridge east landing (2.72 m clear to east fence!).
+  k.aabb(brX1, slabB, 33.8, 23.2, U, 36.2, 'grate', { faceMats: { ny: 'steelDark' } });
+  k.box(0.24, slabB, 0.24, 'steelDark', 23.0, 0, 34.0);
+  k.box(0.24, slabB, 0.24, 'steelDark', 23.0, 0, 36.0);
+  railing(k, brX1, 33.8, 23.2, 33.8, U, 1.0, true, 'railYellow');
+  railing(k, 23.2, 33.8, 23.2, 36.2, U, 1.0, true, 'railYellow');
+  k.stairs(brX1, 0, 36.2, 23.2, U, 42.6, '-z', 'stairs', 14);
+
+  // Ground-level cover underneath the Conveyor Bridge (clear of Dom C at (12.0, 34.5)!).
+  crate(k, 6.2, 35.0, 1.3);
+  crate(k, 17.6, 35.2, 1.3);
+  barrels(k, [[5.0, 34.6], [18.9, 34.8]], 'barrelYellow');
+  ceilingLamp(k, 11.5, 35.0, slabB, 10);
+  ceilingLamp(k, 11.5, 35.0, roofY, 9);
+
+  // 2) TWO-STOREY SOUTH COMMAND HALL (E2–E3): flush against south outline (step_37_shot_2 & Bird's Eye View!).
   const scX0 = px(176); // -21.60
   const scXMid = px(222); // -9.18
   const scX1 = px(304); // +12.96
   const scZ0 = pz(418); // +43.74
   const scZ1W = pz(458); // +54.54 (flush with E2 south outline!)
   const scZ1E = pz(468); // +57.24 (flush with E3 south outline!)
-  const scH = 5.2;
+  const scHW = 6.0;
+  const scHE = 7.4;
 
-  // West wing of South Hall (open east into East wing).
-  room(k, scX0, scZ0, scXMid, scZ1W, scH, 'wallWhite', {
+  // West wing of South Hall (single-height bay with twin beige rooftop HVAC units, open east into East wing 1F).
+  room(k, scX0, scZ0, scXMid, scZ1W, scHW, 'wallWhite', {
     n: [door(-15.4, 2.8, 3.0), win(-20.4, -17.6), win(-13.0, -10.4)],
     s: [],
     w: [door(49.2, 2.6, 3.0), win(45.2, 47.0)],
     e: null,
     inner: 'panel',
+    roof: null,
     floor: 'floor',
   });
-  // East wing of South Hall (open west into West wing for z = scZ0..scZ1W).
-  k.wall('x', scXMid, scX1, scZ0 + T / 2, 0, scH, T, 'wallWhite', [
+  k.aabb(scX0 - 0.15, scHW, scZ0 - 0.15, scXMid, scHW + 0.25, scZ1W + 0.15, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  // Two beige rooftop HVAC units on E2 roof (exact match to Map_WMD_BO.png & Bird's Eye View!).
+  k.trim(3.2, 1.2, 2.6, 'concrete', -17.6, scHW + 0.25, 48.0);
+  k.trim(3.2, 1.2, 2.6, 'concrete', -12.6, scHW + 0.25, 48.0);
+
+  // East wing of South Hall: TRUE TWO-STOREY white-roofed command building with accessible 2F room (y = 3.6)!
+  k.wall('x', scXMid, scX1, scZ0 + T / 2, 0, scHE, T, 'wallWhite', [
     door(-3.2, 2.8, 3.0),
-    door(6.6, 2.8, 3.0),
+    door(7.4, 2.8, 3.0),
     win(-0.4, 3.8),
+    upperDoor(3.2, U, 2.4, 2.6), // exits north straight onto D3–D4 Sniper Catwalk!
+    win(-7.4, -1.2, U + 0.9, U + 2.4), // upper north windows overlooking South Alley
+    win(6.0, 11.4, U + 0.9, U + 2.4), // upper north windows overlooking SE Yard
   ], { faceMats: { pz: 'panel' } });
-  k.wall('x', scXMid, scX1, scZ1E - T / 2, 0, scH, T, 'wallWhite', [], { faceMats: { nz: 'panel' } });
-  k.wall('z', scZ1W, scZ1E - T, scXMid + T / 2, 0, scH, T, 'wallWhite', [], { faceMats: { px: 'panel' } });
-  k.wall('z', scZ0 + T, scZ1E - T, scX1 - T / 2, 0, scH, T, 'wallWhite', [
+  k.wall('x', scXMid, scX1, scZ1E - T / 2, 0, scHE, T, 'wallWhite', [], { faceMats: { nz: 'panel' } });
+  // West wall of East wing: full height on south jog scZ1W..scZ1E, upper-only (y = slabB..scHE) on scZ0..scZ1W so 1F stays wide open!
+  k.wall('z', scZ1W, scZ1E - T, scXMid + T / 2, 0, scHE, T, 'wallWhite', [], { faceMats: { px: 'panel' } });
+  k.wall('z', scZ0 + T, scZ1W, scXMid + T / 2, slabB, scHE - slabB, T, 'wallWhite', [], { faceMats: { px: 'panel' } });
+  k.wall('z', scZ0 + T, scZ1E - T, scX1 - T / 2, 0, scHE, T, 'wallWhite', [
     door(47.2, 2.6, 3.0),
     door(53.2, 2.6, 3.0),
     win(49.4, 51.2),
+    win(45.8, 50.6, U + 0.9, U + 2.4),
+    win(52.2, 55.4, U + 0.9, U + 2.4),
   ], { faceMats: { nx: 'panel' } });
-  k.aabb(scXMid, scH, scZ0 - 0.15, scX1 + 0.15, scH + 0.25, scZ1E + 0.15, 'roofSnow', { faceMats: { ny: 'ceiling' } });
+  k.aabb(scXMid, scHE, scZ0 - 0.15, scX1 + 0.15, scHE + 0.25, scZ1E + 0.15, 'roofSnow', { faceMats: { ny: 'ceiling' } });
   k.flatDecal(scX1 - scXMid - 2 * T - 0.04, scZ1E - scZ0 - 2 * T - 0.04, 'floor', (scXMid + scX1) / 2, 0.015, (scZ0 + scZ1E) / 2, { seg: 5 });
 
-  // Two beige rooftop HVAC units on E2 roof (exact match to Map_WMD_BO.png!).
-  k.trim(3.2, 1.2, 2.6, 'concrete', -17.6, scH + 0.25, 48.0);
-  k.trim(3.2, 1.2, 2.6, 'concrete', -12.6, scH + 0.25, 48.0);
+  // 2F Concrete Floor Deck (y = 3.6) with interior stairwell & yellow safety railings (step_37_shot_2!).
+  k.aabb(scXMid + T, slabB, scZ0 + T, 6.4, U, scZ1E - T, 'concreteDark', { faceMats: { ny: 'ceiling' } }); // main 2F room
+  k.aabb(6.4, slabB, scZ0 + T, scX1 - T, U, 46.8, 'concreteDark', { faceMats: { ny: 'ceiling' } }); // north stair landing
+  k.aabb(8.8, slabB, 46.8, scX1 - T, U, scZ1E - T, 'concreteDark', { faceMats: { ny: 'ceiling' } }); // east 2F gallery
+  k.aabb(6.4, slabB, 53.2, 8.8, U, scZ1E - T, 'concreteDark', { faceMats: { ny: 'ceiling' } }); // south stair return
+  k.stairs(6.4, 0, 46.8, 8.8, U, 53.2, '-z', 'stairs', 14);
+  railing(k, 6.4, 46.8, 6.4, 53.2, U, 1.0, true, 'railYellow');
+  railing(k, 8.8, 46.8, 8.8, 53.2, U, 1.0, true, 'railYellow');
+  railing(k, 6.4, 53.2, 8.8, 53.2, U, 1.0, true, 'railYellow');
 
-  // Interior cover in South Hall.
+  // Interior cover in South Hall (1F & 2F).
   crate(k, -17.6, 52.8, 1.3);
   crate(k, 1.6, 54.6, 1.4);
-  k.box(3.4, 1.0, 1.0, 'console', 2.0, 0, 50.2);
-  ceilingLamp(k, -15.4, 49.0, scH, 10);
-  ceilingLamp(k, 2.0, 50.4, scH, 11);
+  k.box(3.4, 1.0, 1.0, 'console', 1.0, 0, 50.2);
+  crate(k, -5.8, 53.8, 1.2, U);
+  ceilingLamp(k, -15.4, 49.0, scHW, 10);
+  ceilingLamp(k, 0.5, 50.4, slabB, 10);
+  ceilingLamp(k, 0.5, 50.4, scHE, 11);
 
   // South-East Spawn Plaza (E4) & SW Yard (E2) cover.
   k.aabb(16.6, 0, 45.4, 19.6, 1.0, 46.2, 'sandbag');
@@ -1052,7 +1214,7 @@ export function buildWmd(): MapData {
 
   // Team 0 (North Compound / A3–A4 Silo Yard): 10 spawns, >= 3.5 m apart, facing south.
   const team0Coords: P2[] = [
-    [-6.8, -52.8], [-6.8, -47.0], [-6.8, -41.0], [2.0, -51.4], [10.4, -48.6],
+    [-6.8, -52.8], [-6.8, -47.0], [-6.8, -41.0], [2.0, -50.6], [10.4, -48.6],
     [11.2, -43.2], [17.8, -37.6], [24.6, -39.6], [32.4, -41.8], [31.2, -37.2],
   ];
   const team0 = team0Coords.map(([x, z]) => sp(x, 0, z, S));
@@ -1060,17 +1222,17 @@ export function buildWmd(): MapData {
   // Team 1 (South Compound / E2–E4 Plaza & Alley): 10 spawns, >= 3.5 m apart, > 72 m from every Team 0 spawn!
   const team1Coords: P2[] = [
     [15.4, 53.6], [19.8, 53.6], [15.4, 48.2], [19.8, 48.2], [16.0, 42.8],
-    [20.6, 42.8], [-3.6, 41.2], [-12.0, 41.2], [-23.4, 40.6], [-26.0, 35.2],
+    [20.6, 44.6], [-3.6, 41.2], [-12.0, 41.2], [-23.4, 40.6], [-26.0, 35.2],
   ];
   const team1 = team1Coords.map(([x, z]) => sp(x, 0, z, 0));
 
-  // FFA: 18 spawns across all landmarks including every upper floor.
+  // FFA: 18 spawns across all landmarks including every upper floor & Sniper Catwalk.
   const ffaAt: [number, number, number][] = [
     [-6.5, 0, -48.0], [18.0, 0, -37.5], [-20.0, 0, -29.0], [-36.0, 0, -6.0],
     [-25.4, L.bridge, -13.0], [-20.0, L.bridge, -21.0], [2.0, 0, -5.5], [-10.5, L.upper, -14.8],
     [10.4, L.upper, -8.6], [21.5, 0, -10.5], [34.5, 0, -2.0], [32.5, L.upper, 0.0],
     [34.0, 0, 26.0], [-10.0, 0, 8.5], [-16.0, 0, 21.5], [-16.0, L.barracksUpper, 16.5],
-    [12.0, 0, 34.5], [17.6, 0, 50.5],
+    [3.3, L.upper, 27.5], [17.6, 0, 50.5],
   ];
   const ffa = ffaAt.map(([x, y, z]) => sp(x, y, z, yawTo(x, z, 0, 0)));
 
@@ -1126,6 +1288,9 @@ export function buildWmd(): MapData {
     hot(-16.5, 0, 21.5),
     hot(-16.0, L.barracksUpper, 16.5),
     hot(-29.2, 0, 24.0),
+    hot(3.3, L.upper, 27.5),
+    hot(12.0, L.upper, 35.0),
+    hot(0.5, L.upper, 48.0),
     hot(34.0, 0, 26.0),
     hot(17.6, 0, 50.5),
   ];
