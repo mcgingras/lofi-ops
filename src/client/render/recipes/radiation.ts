@@ -1,10 +1,13 @@
 /**
  * Texture recipes for Radiation (recreation of Black Ops 1's Vorkuta uranium processing plant,
  * src/shared/maps/radiation.ts): `rd_*` ids. Dusty quarry earth, riveted steel blast doors with
- * yellow/black hazard borders, weathered concrete hazard walls, rusty orange-brown reaction tank
- * plating, cast silo concrete, Soviet industrial brick, glowing green waste vats, ribbed conveyor
- * belting, Cyrillic radiation warning signs, the stenciled "4" on Building 4, factory wall clocks,
- * and Ural quarry skies (overcast day & industrial evening).
+ * yellow/black hazard borders, weathered concrete hazard walls, corrugated hazard balcony parapet,
+ * olive ribbed utility cladding, rusty orange-brown reaction tank plating, pale grey cylindrical
+ * uranium vat plating, cast silo concrete, Soviet industrial brick & institutional interior plaster,
+ * glowing green waste vats, ribbed conveyor belting, hazard-striped stair treads, red & yellow
+ * tubular safety railings, ribbed skylight glass, Cyrillic signs ("РАДИАЦИЯ", "ШЛЮЗ-Б", "СТОП!",
+ * "ШАХТА ВОРКУТА" gantry, red chevrons, Soviet relief emblem, orange placards), bold stenciled "4"
+ * on Building 4, factory wall clocks, and Ural quarry skies (overcast day & industrial evening).
  * Photos: Poly Haven CC0 (assets/textures); no new photos were added for this map.
  */
 import { blotch, dirtBottom, drips, grain, stencil, stencilText, streaks } from '../developer';
@@ -341,21 +344,387 @@ registerTexture('rd_radSign', {
   photo: 'small',
 });
 
-/** Stenciled dark industrial "4" painted on Building 4 (visible in the BO1 loading screen). */
+/** Stenciled bold industrial "4" painted on Building 4 (BO1 loading screen & step_16_shot_3). */
 registerTexture('rd_num4', {
-  w: 32,
+  w: 64,
+  h: 64,
+  wrap: false,
+  posterize: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(20,19,17,.92)';
+    g.font = '900 56px "Arial Black","Impact",sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('4', w / 2, h / 2 + 2);
+  },
+  photo: 'none',
+});
+
+/** Red-painted tubular industrial safety railing (Main Factory 2F catwalk, step_16_shot_7). */
+registerTexture('rd_railRed', {
+  w: 64,
+  h: 48,
+  posterize: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#8b241d';
+    g.fillRect(0, 3, w, 4);
+    g.fillRect(0, 21, w, 3);
+    g.fillRect(0, h - 5, w, 5);
+    for (const x of [4, 34]) g.fillRect(x, 3, 4, h - 3);
+    g.fillStyle = 'rgba(218,86,70,.55)';
+    g.fillRect(0, 3, w, 1);
+    g.fillRect(0, 21, w, 1);
+    g.fillStyle = 'rgba(30,10,8,.45)';
+    g.fillRect(0, 6, w, 1);
+    g.fillRect(0, 23, w, 1);
+  },
+  photo: 'none',
+});
+
+/** Yellow-painted tubular safety railing (Switch Balcony, West terrace & tank stairs, step_46_shot_2/5). */
+registerTexture('rd_railYellow', {
+  w: 64,
+  h: 48,
+  posterize: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#c89b24';
+    g.fillRect(0, 3, w, 4);
+    g.fillRect(0, 21, w, 3);
+    g.fillRect(0, h - 4, w, 4);
+    for (const x of [4, 34]) g.fillRect(x, 3, 4, h - 3);
+    g.fillStyle = 'rgba(248,220,120,.65)';
+    g.fillRect(0, 3, w, 1);
+    g.fillRect(0, 21, w, 1);
+    g.fillStyle = 'rgba(66,48,12,.45)';
+    g.fillRect(0, 6, w, 1);
+    g.fillRect(0, 23, w, 1);
+  },
+  photo: 'none',
+});
+
+/** Corrugated steel balcony parapet with yellow-black hazard top trim (Switch Balcony, step_14_shot_3). */
+registerTexture('rd_parapetHazard', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#787a74', 0.08);
+    for (let x = 0; x < w; x += 4) {
+      g.fillStyle = x % 8 === 0 ? 'rgba(28,30,28,.45)' : 'rgba(180,182,174,.24)';
+      g.fillRect(x, 12, 2, h - 12);
+    }
+    const bh = 11;
+    g.fillStyle = '#c89b1e';
+    g.fillRect(0, 0, w, bh);
+    g.fillStyle = '#1a1b1d';
+    for (let x = -bh; x < w + bh; x += 10) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x + 5, 0);
+      g.lineTo(x - bh + 5, bh);
+      g.lineTo(x - bh, bh);
+      g.fill();
+    }
+    streaks(g, R, w, bh, 10, 32, 0.3, '48,40,30');
+  },
+  photos: ['worn_corrugated_iron'],
+  photo: (c) =>
+    c.fromPhoto('worn_corrugated_iron', {
+      filter: 'saturate(.45) brightness(.88) contrast(1.12)',
+      over: (g, w, h) => {
+        const bh = Math.round(h * 0.17);
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, w, bh);
+        g.clip();
+        g.fillStyle = '#c89b1e';
+        g.fillRect(0, 0, w, bh);
+        g.fillStyle = '#181a1c';
+        for (let x = -bh; x < w + bh; x += 48) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x + 24, 0);
+          g.lineTo(x - bh + 24, bh);
+          g.lineTo(x - bh, bh);
+          g.closePath();
+          g.fill();
+        }
+        g.restore();
+        g.fillStyle = 'rgba(20,20,22,.7)';
+        g.fillRect(0, bh, w, 5);
+        drips(g, c, w, bh, 22, h * 0.55, 0.32);
+        dirtBottom(g, w, h, 0.72, 0.5);
+      },
+    }),
+});
+
+/** Industrial concrete/steel stairs with yellow-and-black striped risers (step_46_shot_1 & shot_5). */
+registerTexture('rd_hazardStairs', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#6e706c', 0.08);
+    g.fillStyle = '#c89b1e';
+    g.fillRect(0, 0, w, 14);
+    g.fillRect(0, 32, w, 14);
+    g.fillStyle = '#1c1d1f';
+    for (const y0 of [0, 32]) {
+      for (let x = -14; x < w + 14; x += 12) {
+        g.beginPath();
+        g.moveTo(x, y0);
+        g.lineTo(x + 6, y0);
+        g.lineTo(x - 6, y0 + 14);
+        g.lineTo(x - 12, y0 + 14);
+        g.fill();
+      }
+    }
+  },
+  photos: ['concrete_floor_worn_001'],
+  photo: (c) =>
+    c.fromPhoto('concrete_floor_worn_001', {
+      filter: 'saturate(.35) brightness(.86) contrast(1.1)',
+      over: (g, w, h) => {
+        for (const y0 of [0, Math.round(h * 0.5)]) {
+          const bh = Math.round(h * 0.2);
+          g.save();
+          g.beginPath();
+          g.rect(0, y0, w, bh);
+          g.clip();
+          g.fillStyle = 'rgba(206,158,28,.86)';
+          g.fillRect(0, y0, w, bh);
+          g.fillStyle = 'rgba(22,22,24,.88)';
+          for (let x = -bh; x < w + bh; x += 48) {
+            g.beginPath();
+            g.moveTo(x, y0);
+            g.lineTo(x + 24, y0);
+            g.lineTo(x - bh + 24, y0 + bh);
+            g.lineTo(x - bh, y0 + bh);
+            g.closePath();
+            g.fill();
+          }
+          g.restore();
+        }
+      },
+    }),
+});
+
+/** Weathered olive-drab ribbed steel utility shed cladding (step_14_shot_3). */
+registerTexture('rd_corrOlive', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#676b50', 0.07);
+    for (let x = 0; x < w; x += 4) {
+      g.fillStyle = x % 8 === 0 ? 'rgba(32,36,24,.45)' : 'rgba(156,164,126,.22)';
+      g.fillRect(x, 0, 2, h);
+    }
+    blotch(g, R, w, h, 8, '#444834', 0.35, 3, 10);
+    streaks(g, R, w, 0, 10, 32, 0.28, '42,38,26');
+  },
+  photos: ['box_profile_metal_sheet'],
+  photo: (c) =>
+    c.fromPhoto('box_profile_metal_sheet', {
+      filter: 'sepia(.55) hue-rotate(28deg) saturate(.88) brightness(.72) contrast(1.08)',
+      over: (g, w, h) => {
+        drips(g, c, w, 0, 20, h * 0.55, 0.32);
+        dirtBottom(g, w, h, 0.74, 0.52);
+      },
+    }),
+});
+
+/** Pale grey-white riveted cylindrical uranium vat plating (Main Factory 1F, step_16_shot_5/7). */
+registerTexture('rd_tankGrey', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#9ba0a2', 0.06);
+    blotch(g, R, w, h, 10, '#6a7074', 0.34, 3, 10);
+    g.fillStyle = 'rgba(36,40,44,.5)';
+    for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 1);
+    for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 1, h);
+    streaks(g, R, w, 0, 10, 30, 0.28, '48,50,52');
+  },
+  photos: ['blue_metal_plate'],
+  photo: (c) =>
+    c.fromPhoto('blue_metal_plate', {
+      filter: 'grayscale(.78) brightness(1.12) contrast(1.08)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(34,38,42,.42)';
+        for (let y = 0; y < h; y += h / 4) g.fillRect(0, y, w, 3);
+        for (let x = 0; x < w; x += w / 4) g.fillRect(x, 0, 3, h);
+        drips(g, c, w, 0, 22, h * 0.5, 0.32);
+        dirtBottom(g, w, h, 0.72, 0.48);
+      },
+    }),
+});
+
+/** Ribbed translucent industrial skylight glazing (Main Factory & sawtooth monitors, step_14_shot_3). */
+registerTexture('rd_skylight', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#bcc8ce', 0.05);
+    for (let x = 0; x < w; x += 8) {
+      g.fillStyle = 'rgba(42,48,52,.78)';
+      g.fillRect(x, 0, 2, h);
+      g.fillStyle = 'rgba(235,244,248,.48)';
+      g.fillRect(x + 2, 0, 2, h);
+    }
+    g.fillStyle = 'rgba(42,48,52,.65)';
+    for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 2);
+  },
+  photo: 'small',
+});
+
+/** Two-tone Soviet institutional interior wall: dusty olive dado + pale plaster upper (step_14_shot_6). */
+registerTexture('rd_interiorWall', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, 34, '#9a9f94', 0.06);
+    grain(g, R, 0, 34, w, 30, '#4f5d4e', 0.07);
+    g.fillStyle = '#384238';
+    g.fillRect(0, 33, w, 2);
+    blotch(g, R, w, h, 10, '#464a40', 0.3, 3, 9);
+  },
+  photos: ['painted_plaster_wall'],
+  photo: (c) =>
+    c.fromPhoto('painted_plaster_wall', {
+      filter: 'saturate(.45) brightness(.94) contrast(1.06)',
+      over: (g, w, h) => {
+        const split = Math.round(h * 0.52);
+        g.fillStyle = 'rgba(54,72,56,.62)';
+        g.fillRect(0, split, w, h - split);
+        g.fillStyle = 'rgba(34,42,36,.72)';
+        g.fillRect(0, split - 3, w, 6);
+        drips(g, c, w, 0, 18, h * 0.5, 0.25);
+        dirtBottom(g, w, h, 0.78, 0.45);
+      },
+    }),
+});
+
+/** Iconic "ШАХТА ВОРКУТА" overhead steel gantry sign above the West perimeter gate (step_14_shot_5). */
+registerTexture('rd_vorkutaGate', {
+  w: 192,
   h: 32,
   wrap: false,
   posterize: false,
   draw(g, w, h) {
     g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(26,24,22,.85)';
-    g.font = 'bold 26px "Courier New",monospace';
+    g.fillStyle = 'rgba(34,36,38,.88)';
+    g.fillRect(0, 2, w, 3);
+    g.fillRect(0, h - 5, w, 3);
+    g.fillStyle = '#2a2c2e';
+    g.font = 'bold 21px "Arial Narrow","Courier New",sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('4', w / 2, h / 2 + 1);
+    g.fillText('ШАХТА ВОРКУТА', w / 2, h / 2 + 1);
   },
   photo: 'none',
+});
+
+/** Weathered red painted directional chevrons on the concrete perimeter wall (step_14_shot_5). */
+registerTexture('rd_chevrons', {
+  w: 96,
+  h: 32,
+  wrap: false,
+  posterize: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(136,42,34,.82)';
+    for (let i = 0; i < 4; i++) {
+      const x = 8 + i * 22;
+      g.beginPath();
+      g.moveTo(x, 4);
+      g.lineTo(x + 9, 4);
+      g.lineTo(x + 17, h / 2);
+      g.lineTo(x + 9, h - 4);
+      g.lineTo(x, h - 4);
+      g.lineTo(x + 8, h / 2);
+      g.closePath();
+      g.fill();
+    }
+  },
+  photo: 'none',
+});
+
+/** Bold red-and-white industrial "СТОП!" Cyrillic warning sign (Underground Bunker, step_16_shot_1). */
+registerTexture('rd_stopSign', {
+  w: 64,
+  h: 32,
+  wrap: false,
+  draw(g, w, h) {
+    g.fillStyle = '#a82620';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ece6d8';
+    g.lineWidth = 3;
+    g.strokeRect(3, 3, w - 6, h - 6);
+    stencil(g, 'СТОП!', 9, 22, 14, '#f2ece0');
+  },
+  photo: 'small',
+});
+
+/** Circular stone/metal Soviet industrial crest relief (SE Warehouse front facade, step_14_shot_1). */
+registerTexture('rd_sovietEmblem', {
+  w: 64,
+  h: 64,
+  wrap: false,
+  posterize: false,
+  draw(g, w, h) {
+    g.clearRect(0, 0, w, h);
+    const c = w / 2;
+    g.fillStyle = '#4c4c48';
+    g.beginPath();
+    g.arc(c, c, 29, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#8e8c84';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(c, c, 25, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = '#2d2d2a';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(c, c, 18, 0, Math.PI * 2);
+    g.stroke();
+    // Stylized star & wheat wreath arcs inside emblem.
+    g.strokeStyle = '#a8a59a';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(c, c, 13, 0.35, Math.PI - 0.35);
+    g.stroke();
+    g.fillStyle = '#b4b0a4';
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 11 : 4.5;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const px = c + Math.cos(a) * r;
+      const py = c - 1 + Math.sin(a) * r;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+  },
+  photo: 'none',
+});
+
+/** Weathered orange industrial warning placard (Olive Utility Shed & Factory wall, step_14_shot_3). */
+registerTexture('rd_orangeSign', {
+  w: 64,
+  h: 36,
+  wrap: false,
+  draw(g, w, h) {
+    g.fillStyle = '#c86424';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#26201c';
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    stencilText(g, ['ОПАСНО', 'ЗОНА-4'], 8, 15, [10, 9], '#f2ead8');
+  },
+  photo: 'small',
 });
 
 /** Soviet industrial wall clock (SE two-storey building beside the truck). */

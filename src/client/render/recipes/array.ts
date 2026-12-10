@@ -318,6 +318,103 @@ registerTexture('ar_dishTruss', {
   photo: 'none',
 });
 
+/** Olive-drab Soviet ribbed insulated steel wall panels (SW Control Annex). */
+registerTexture('ar_olive', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#5b634a', 0.07);
+    blotch(g, R, w, h, 14, '#444b36', 0.36, 3, 10);
+    for (let x = 0; x < w; x += 8) {
+      g.fillStyle = '#363b2a';
+      g.fillRect(x, 0, 1, h);
+      g.fillStyle = '#747e60';
+      g.fillRect(x + 1, 0, 1, h);
+    }
+    streaks(g, R, w, 0, 10, 14, 0.22, '38,34,26');
+  },
+  photos: ['box_profile_metal_sheet'],
+  photo: (c) =>
+    c.fromPhoto('box_profile_metal_sheet', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'sepia(.55) hue-rotate(36deg) saturate(.75) brightness(.72) contrast(1.12)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(72,82,54,.32)';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = 'rgba(32,36,24,.42)';
+        for (let y = 0; y < h; y += 128) g.fillRect(0, y, w, 3);
+        for (let i = 0; i < 24; i++) {
+          g.fillStyle = `rgba(226,232,238,${c.rr(0.12, 0.28)})`;
+          g.fillRect(c.rr(0, w), c.rr(0, 28), c.rr(6, 20), c.rr(2, 5));
+        }
+      },
+    }),
+});
+
+/** Soviet acoustic drop-ceiling grid tiles (Central Roundhouse 2F Enclosed Control Room). */
+registerTexture('ar_ceilingTile', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#a8b0b4', 0.05);
+    blotch(g, R, w, h, 10, '#8d969a', 0.28, 3, 8);
+    g.fillStyle = '#5a6268';
+    for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 1, h);
+    for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 1);
+    g.fillStyle = '#c4ccd0';
+    for (let x = 1; x < w; x += 16) g.fillRect(x, 0, 1, h);
+    for (let y = 1; y < h; y += 16) g.fillRect(0, y, w, 1);
+  },
+  photos: ['concrete'],
+  photo: (c) =>
+    c.fromPhoto('concrete', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'saturate(.2) brightness(1.18) contrast(.92)',
+      over: (g, w, h) => {
+        g.fillStyle = 'rgba(74,82,88,.55)';
+        for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 3, h);
+        for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 3);
+        g.fillStyle = 'rgba(232,238,242,.4)';
+        for (let x = 3; x < w; x += 64) g.fillRect(x, 0, 2, h);
+        for (let y = 3; y < h; y += 64) g.fillRect(0, y, w, 2);
+      },
+    }),
+});
+
+/** Dark snow-dusted industrial sloped roofing (West Industrial Building & annexes). */
+registerTexture('ar_darkRoof', {
+  w: 64,
+  h: 64,
+  draw(g, w, h, R) {
+    grain(g, R, 0, 0, w, h, '#484e54', 0.07);
+    blotch(g, R, w, h, 14, '#343a40', 0.35, 4, 12);
+    for (let x = 0; x < w; x += 8) {
+      g.fillStyle = '#2a3036';
+      g.fillRect(x, 0, 2, h);
+      g.fillStyle = 'rgba(220,228,236,.52)';
+      g.fillRect(x + 3, 0, 3, h);
+    }
+  },
+  photos: ['grey_roof_01'],
+  photo: (c) =>
+    c.fromPhoto('grey_roof_01', {
+      w: 256,
+      h: 256,
+      tile: 256,
+      filter: 'saturate(.35) brightness(.78) contrast(1.18)',
+      over: (g, w, h) => {
+        for (let i = 0; i < 42; i++) {
+          g.fillStyle = `rgba(228,236,244,${c.rr(0.24, 0.56)})`;
+          g.fillRect(c.rr(0, w), c.rr(0, h), c.rr(14, 48), c.rr(6, 22));
+        }
+      },
+    }),
+});
+
 // ----- skies (dome textures; the horizon sits at the middle) -----
 
 /** Crisp high-altitude snowy mountain sky with pale overcast mist. */
